@@ -1,0 +1,37 @@
+{
+  "ustGecit": [
+    1236004507
+  ],
+  "silBina": [
+    538324121,
+    538324164,
+    538324165,
+    538324166,
+    548225179,
+    543517098,
+    549910435,
+    555295650,
+    556253059
+  ],
+  "silYol": [
+    1493616088,
+    1499244645,
+    1086068949
+  ],
+  "yolGenislik": {},
+  "not": {
+    "1236004507": "Güvenlik kulübesi, altından servis yolu geçiyor",
+    "538324121": "Alp Sokak içinden 31 m geçiyor",
+    "538324164": "1. Dut Sokak içinden geçiyor",
+    "538324165": "1. Dut Sokak içinden geçiyor",
+    "538324166": "1. Dut Sokak içinden 26 m geçiyor",
+    "548225179": "1. Demir ve Akarsu Sokak içinden geçiyor",
+    "543517098": "Sokak köşesini kesiyor",
+    "549910435": "Özay Sokak köşesini kesiyor",
+    "555295650": "3. Aşık Veysel Sokak köşesini kesiyor",
+    "556253059": "Ersin Sokağı içinden geçiyor",
+    "1493616088": "Hastane içinde kalan servis yolu",
+    "1499244645": "Hastane içinde kalan servis yolu",
+    "1086068949": "20 katlı bloğun içine giren kısa servis yolu"
+  }
+}

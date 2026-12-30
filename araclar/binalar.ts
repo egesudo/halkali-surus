@@ -1,0 +1,54 @@
+import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../src/ortak/geo";
+import { kutuda, type Ham, type Oge } from "./oku";
+
+export type BinaTuru = "konut" | "cami" | "sanayi" | "kamu";
+export interface Bina { kimlik: number; tur: BinaTuru; p: Nokta[]; delik: Nokta[][]; taban: number; h: number; gercek: boolean; dukkan: boolean }
+/** ustGecit: altindan yol gecen bina, tabani 4,5 m'ye kalkar. */
+export interface Duzeltmeler { ustGecit: number[]; silBina: number[]; silYol: number[]; yolGenislik: Record<string, number> }
+export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [], yolGenislik: {} };
+
+export const UST_GECIT = 4.5;
+const SANAYI = ["warehouse", "industrial", "roof", "garage", "garages", "shed", "service"];
+const KAMU = ["school", "kindergarten", "university", "hospital", "commercial", "office", "retail", "train_station"];
+const DUKKAN = ["pharmacy", "cafe", "fast_food", "restaurant", "bank"];
+
+export function sayi(v?: string): number | undefined {
+  const s = parseFloat((v ?? "").replace(",", "."));
+  return Number.isFinite(s) && s > 0 ? s : undefined;
+}
+
+export function binaKur(h: Ham, d: Duzeltmeler): Bina[] {
+  const sil = new Set(d.silBina), ust = new Set(d.ustGecit);
+  const yeralti = (b: Oge) => b.etiket.location === "underground" || parseInt(b.etiket.layer ?? "0", 10) < 0;
+  const l = h.binalar.filter((b) => !sil.has(b.kimlik) && !yeralti(b)).map((b) => ({ b, m: ortalama(b.p), a: Math.abs(alan(b.p)), kat: sayi(b.etiket["building:levels"]), y: sayi(b.etiket.height) })).filter((q) => kutuda(q.m));
+  const bilinen = l.filter((q) => q.kat);
+  const dukkan = h.noktalar.filter((n) => n.etiket.shop || DUKKAN.includes(n.etiket.amenity)).map((n) => n.p[0]);
+  const cadde = h.yollar.filter((y) => ["secondary", "tertiary"].includes(y.etiket.highway)).flatMap((y) => y.p);
+  const camiMi = (b: Oge) => b.etiket.building === "mosque" || b.etiket.amenity === "place_of_worship";
+
+  const katTahmin = (q: (typeof l)[number]): number => {
+    const t = q.b.etiket.building;
+    if (t === "house" || t === "detached") return 2;
+    if (t === "kiosk" || SANAYI.includes(t)) return 1.5;
+    if (t === "school" || t === "kindergarten") return 4;
+    if (camiMi(q.b)) return 3;
+    if (q.a < 45) return 1;
+    const k = bilinen.filter((x) => uzaklik(x.m, q.m) < 150 && x.a / q.a > 0.4 && x.a / q.a < 2.5).map((x) => x.kat!).sort((a, b) => a - b);
+    if (k.length >= 3) return k[k.length >> 1];
+    if (t === "apartments") return 6 + Math.floor(sabitRastgele(q.b.kimlik) * 4);
+    if (q.a > 1500) return 3;
+    return 4 + Math.floor(sabitRastgele(q.b.kimlik) * 3);
+  };
+
+  return l.map((q) => {
+    const t = q.b.etiket.building, kat = q.kat ?? katTahmin(q);
+    const tur: BinaTuru = camiMi(q.b) ? "cami" : KAMU.includes(t) ? "kamu" : SANAYI.includes(t) || q.a > 2500 ? "sanayi" : "konut";
+    const taban = ust.has(q.b.kimlik) || t === "roof" || t === "gate" ? UST_GECIT : 0;
+    const boy = q.y ?? Math.round((kat * 3 + (kat > 1 ? 0.8 : 0)) * 10) / 10;
+    return {
+      kimlik: q.b.kimlik, tur, p: alan(q.b.p) > 0 ? q.b.p : [...q.b.p].reverse(), delik: q.b.delik ?? [], taban,
+      h: q.y || !taban ? Math.max(boy, taban + (taban ? 0.6 : 0)) : t === "roof" || t === "gate" ? taban + 0.8 : Math.max(boy, taban + 3), gercek: !!(q.kat || q.y),
+      dukkan: dukkan.some((n) => icinde(n, q.b.p)) || (tur === "konut" && cadde.some((n) => uzaklik(n, q.m) < 24)),
+    };
+  });
+}
