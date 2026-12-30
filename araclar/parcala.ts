@@ -7,7 +7,7 @@ import { SURULEBILIR, type Yol } from "./yollar";
 const dm = (v: number) => Math.round(v * 10);
 const dmN = (p: Nokta): [number, number] => [dm(p[0]), dm(p[1])];
 
-function alanTuru(t: Record<string, string>): AlanTuru | undefined {
+export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.natural === "water" || t.leisure === "swimming_pool") return "su";
   if (["pitch", "track"].includes(t.leisure)) return "saha";
   if (["park", "garden", "playground"].includes(t.leisure) || ["grass", "forest", "meadow", "farmland", "greenfield"].includes(t.landuse) || ["wood", "scrub", "grassland"].includes(t.natural)) return "yesil";

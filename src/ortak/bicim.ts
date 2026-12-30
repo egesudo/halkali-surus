@@ -10,7 +10,13 @@ export interface YolParcasi { i: number; s: number; g: number; k: -1 | 0 | 1; t:
 export interface Kavsak { p: [number, number]; y: number; r: number; s: number; n: number }
 export type NoktaTuru = "agac" | "isik" | "durak" | "gecit" | "gar";
 export interface NoktaKaydi { t: NoktaTuru; p: [number, number]; ad?: string }
-export interface Parca { b: BinaKaydi[]; y: YolParcasi[]; d: Kavsak[]; n: NoktaKaydi[] }
+export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "toprak" | "saha" | "su";
+/** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
+export interface ZeminKaydi { m: ZeminTuru; r: number[][] }
+/** Yaya gecidi: orta nokta ve yolun yonu (radyan), asfalt eni; olcu cm, dunya koordinati. */
+export interface GecitKaydi { p: [number, number]; a: number; g: number }
+/** z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
+export interface Parca { b: BinaKaydi[]; y: YolParcasi[]; d: Kavsak[]; n: NoktaKaydi[]; z?: ZeminKaydi[]; k?: number[][]; c?: GecitKaydi[] }
 export type AlanTuru = "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
 export interface AlanKaydi { t: AlanTuru; p: number[] }
 export interface Temel { surum: number; parcalar: string[]; adlar: string[]; alanlar: AlanKaydi[]; raylar: number[][]; bariyer: [x: number, z: number, aci: number][]; sinirlar: { ad: string; p: number[] }[] }
