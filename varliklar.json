@@ -1,0 +1,433 @@
+[
+ {
+  "ad": "asfalt",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/asphalt_02",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/asfalt/renk.webp",
+    "doku/yuksek/asfalt/kabartma.webp",
+    "doku/yuksek/asfalt/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/asfalt/renk.webp",
+    "doku/dusuk/asfalt/kabartma.webp",
+    "doku/dusuk/asfalt/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "asfalt_eski",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/asphalt_06",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/asfalt_eski/renk.webp",
+    "doku/yuksek/asfalt_eski/kabartma.webp",
+    "doku/yuksek/asfalt_eski/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/asfalt_eski/renk.webp",
+    "doku/dusuk/asfalt_eski/kabartma.webp",
+    "doku/dusuk/asfalt_eski/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "parke",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/concrete_pavers_02",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/parke/renk.webp",
+    "doku/yuksek/parke/kabartma.webp",
+    "doku/yuksek/parke/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/parke/renk.webp",
+    "doku/dusuk/parke/kabartma.webp",
+    "doku/dusuk/parke/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "kilit_tas",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/interlocking_concrete_pavers",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/kilit_tas/renk.webp",
+    "doku/yuksek/kilit_tas/kabartma.webp",
+    "doku/yuksek/kilit_tas/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/kilit_tas/renk.webp",
+    "doku/dusuk/kilit_tas/kabartma.webp",
+    "doku/dusuk/kilit_tas/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "siva",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/painted_plaster_wall",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/siva/renk.webp",
+    "doku/yuksek/siva/kabartma.webp",
+    "doku/yuksek/siva/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/siva/renk.webp",
+    "doku/dusuk/siva/kabartma.webp",
+    "doku/dusuk/siva/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "siva_gri",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/grey_plaster_02",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/siva_gri/renk.webp",
+    "doku/yuksek/siva_gri/kabartma.webp",
+    "doku/yuksek/siva_gri/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/siva_gri/renk.webp",
+    "doku/dusuk/siva_gri/kabartma.webp",
+    "doku/dusuk/siva_gri/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "siva_hasarli",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/damaged_plaster",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/siva_hasarli/renk.webp",
+    "doku/yuksek/siva_hasarli/kabartma.webp",
+    "doku/yuksek/siva_hasarli/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/siva_hasarli/renk.webp",
+    "doku/dusuk/siva_hasarli/kabartma.webp",
+    "doku/dusuk/siva_hasarli/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "kiremit",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/clay_roof_tiles_02",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/kiremit/renk.webp",
+    "doku/yuksek/kiremit/kabartma.webp",
+    "doku/yuksek/kiremit/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/kiremit/renk.webp",
+    "doku/dusuk/kiremit/kabartma.webp",
+    "doku/dusuk/kiremit/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "beton",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/concrete_wall_004",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/beton/renk.webp",
+    "doku/yuksek/beton/kabartma.webp",
+    "doku/yuksek/beton/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/beton/renk.webp",
+    "doku/dusuk/beton/kabartma.webp",
+    "doku/dusuk/beton/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "toprak",
+  "tur": "doku",
+  "kaynak": "https://polyhaven.com/a/sparse_grass",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "doku/yuksek/toprak/renk.webp",
+    "doku/yuksek/toprak/kabartma.webp",
+    "doku/yuksek/toprak/orm.webp"
+   ],
+   "dusuk": [
+    "doku/dusuk/toprak/renk.webp",
+    "doku/dusuk/toprak/kabartma.webp",
+    "doku/dusuk/toprak/orm.webp"
+   ]
+  }
+ },
+ {
+  "ad": "gok",
+  "tur": "gok",
+  "kaynak": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "gok/isik.hdr",
+    "gok/gorunum-yuksek.webp"
+   ],
+   "dusuk": [
+    "gok/isik.hdr",
+    "gok/gorunum-dusuk.webp"
+   ]
+  }
+ },
+ {
+  "ad": "esarpli",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/esarpli-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/esarpli-dusuk.glb"
+   ]
+  },
+  "ucgen": 6992
+ },
+ {
+  "ad": "hirkali",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/hirkali-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/hirkali-dusuk.glb"
+   ]
+  },
+  "ucgen": 8896
+ },
+ {
+  "ad": "ceketli",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/ceketli-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/ceketli-dusuk.glb"
+   ]
+  },
+  "ucgen": 8724
+ },
+ {
+  "ad": "genc_kadin",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/genc_kadin-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/genc_kadin-dusuk.glb"
+   ]
+  },
+  "ucgen": 8288
+ },
+ {
+  "ad": "takim_elbiseli",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/takim_elbiseli-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/takim_elbiseli-dusuk.glb"
+   ]
+  },
+  "ucgen": 7200
+ },
+ {
+  "ad": "montlu",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/montlu-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/montlu-dusuk.glb"
+   ]
+  },
+  "ucgen": 7588
+ },
+ {
+  "ad": "yelekli",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/yelekli-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/yelekli-dusuk.glb"
+   ]
+  },
+  "ucgen": 6710
+ },
+ {
+  "ad": "genc_erkek",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/genc_erkek-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/genc_erkek-dusuk.glb"
+   ]
+  },
+  "ucgen": 7120
+ },
+ {
+  "ad": "esarpli_genc",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/esarpli_genc-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/esarpli_genc-dusuk.glb"
+   ]
+  },
+  "ucgen": 6870
+ },
+ {
+  "ad": "erkek_cocuk",
+  "tur": "insan",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/erkek_cocuk-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/erkek_cocuk-dusuk.glb"
+   ]
+  },
+  "ucgen": 6660
+ },
+ {
+  "ad": "hareketler",
+  "kaynak": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "lisans": "MIT",
+  "yazar": "Microsoft",
+  "dosyalar": {
+   "yuksek": [
+    "model/hareket.glb",
+    "model/hareket.json"
+   ],
+   "dusuk": [
+    "model/hareket.glb",
+    "model/hareket.json"
+   ]
+  }
+ },
+ {
+  "ad": "otomobil",
+  "tur": "arac",
+  "kaynak": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
+  "lisans": "CC-BY",
+  "yazar": "Unity Fan, Eric Chadwick, Darmstadt Graphics Group",
+  "not": "CC BY 4.0; logolar cikarildi, sadelestirildi",
+  "dosyalar": {
+   "yuksek": [
+    "model/otomobil-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/otomobil-dusuk.glb"
+   ]
+  },
+  "ucgen": 82989
+ },
+ {
+  "ad": "agac",
+  "tur": "agac",
+  "kaynak": "https://polyhaven.com/a/tree_small_02",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "model/agac-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/agac-dusuk.glb"
+   ]
+  },
+  "ucgen": 27751
+ },
+ {
+  "ad": "bariyer",
+  "tur": "esya",
+  "kaynak": "https://polyhaven.com/a/concrete_road_barrier",
+  "lisans": "CC0",
+  "yazar": "Poly Haven",
+  "dosyalar": {
+   "yuksek": [
+    "model/bariyer-yuksek.glb"
+   ],
+   "dusuk": [
+    "model/bariyer-dusuk.glb"
+   ]
+  }
+ }
+]
