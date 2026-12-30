@@ -1,0 +1,24 @@
+// Harita araci ile oyun arasindaki dosya bicimi. Koordinatlar desimetre tam sayi, [x,z,x,z...].
+import type { Nokta } from "./geo";
+
+export const PARCA = 250;
+export type BinaTuru = "konut" | "cami" | "sanayi" | "kamu";
+export interface BinaKaydi { i: number; t: BinaTuru; p: number[]; d?: number[][]; a?: number; h: number; s?: 1 }
+/** once/sonra: komsu dugum (ek yerinde kose acisi ayni ciksin); m0: yolun basindan uzaklik, metre. */
+export interface YolParcasi { i: number; s: number; g: number; k: -1 | 0 | 1; t: 0 | 1; n: number; ad?: number; p: number[]; y?: number[]; once?: [number, number]; sonra?: [number, number]; m0: number }
+/** Uc veya daha cok kolun birlestigi dugum. */
+export interface Kavsak { p: [number, number]; y: number; r: number; s: number; n: number }
+export type NoktaTuru = "agac" | "isik" | "durak" | "gecit" | "gar";
+export interface NoktaKaydi { t: NoktaTuru; p: [number, number]; ad?: string }
+export interface Parca { b: BinaKaydi[]; y: YolParcasi[]; d: Kavsak[]; n: NoktaKaydi[] }
+export type AlanTuru = "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
+export interface AlanKaydi { t: AlanTuru; p: number[] }
+export interface Temel { surum: number; parcalar: string[]; adlar: string[]; alanlar: AlanKaydi[]; raylar: number[][]; bariyer: [x: number, z: number, aci: number][]; sinirlar: { ad: string; p: number[] }[] }
+
+export const parcaAdi = (x: number, z: number) => `${Math.floor(x / PARCA)}_${Math.floor(z / PARCA)}`;
+export const duz = (p: Nokta[]) => p.flatMap((q) => [Math.round(q[0] * 10), Math.round(q[1] * 10)]);
+export function noktalar(d: number[]): Nokta[] {
+  const r: Nokta[] = [];
+  for (let i = 0; i < d.length; i += 2) r.push([d[i] / 10, d[i + 1] / 10]);
+  return r;
+}

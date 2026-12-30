@@ -1,0 +1,89 @@
+import { duz, parcaAdi, type AlanTuru, type Kavsak, type NoktaTuru, type Parca, type Temel, type YolParcasi } from "../src/ortak/bicim";
+import { ortalama, uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import type { Bina } from "./binalar";
+import { kutuda, type Ham } from "./oku";
+import { SURULEBILIR, type Yol } from "./yollar";
+
+const dm = (v: number) => Math.round(v * 10);
+const dmN = (p: Nokta): [number, number] => [dm(p[0]), dm(p[1])];
+
+function alanTuru(t: Record<string, string>): AlanTuru | undefined {
+  if (t.natural === "water" || t.leisure === "swimming_pool") return "su";
+  if (["pitch", "track"].includes(t.leisure)) return "saha";
+  if (["park", "garden", "playground"].includes(t.leisure) || ["grass", "forest", "meadow", "farmland", "greenfield"].includes(t.landuse) || ["wood", "scrub", "grassland"].includes(t.natural)) return "yesil";
+  if (t.amenity === "parking" && !["underground", "multi-storey"].includes(t.parking)) return "otopark";
+  if (t.landuse === "construction") return "toprak";
+  if (t.railway === "platform") return "peron";
+}
+
+function noktaTuru(t: Record<string, string>): NoktaTuru | undefined {
+  if (t.natural === "tree") return "agac";
+  if (t.highway === "traffic_signals") return "isik";
+  if (t.highway === "bus_stop") return "durak";
+  if (t.highway === "crossing") return "gecit";
+  if (t.railway === "station") return "gar";
+}
+
+export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel; parcalar: Map<string, Parca> } {
+  const P = new Map<string, Parca>();
+  const al = (p: Nokta) => {
+    const a = parcaAdi(p[0], p[1]);
+    if (!P.has(a)) P.set(a, { b: [], y: [], d: [], n: [] });
+    return P.get(a)!;
+  };
+  const adlar: string[] = [], adNo = new Map<string, number>();
+  const ad = (s: string) => {
+    if (!adNo.has(s)) { adNo.set(s, adlar.length); adlar.push(s); }
+    return adNo.get(s)!;
+  };
+
+  for (const b of binalar)
+    al(ortalama(b.p)).b.push({ i: b.kimlik, t: b.tur, p: duz(b.p), ...(b.delik.length && { d: b.delik.map(duz) }), ...(b.taban && { a: dm(b.taban) }), h: dm(b.h), ...(b.dukkan && { s: 1 as const }) });
+
+  const bariyer: Temel["bariyer"] = [];
+  const dugum = new Map<number, { p: Nokta; y: number; n: number; r: number; s: number }>();
+  for (const y of yollar) {
+    const orta = (i: number): Nokta => [(y.p[i][0] + y.p[i + 1][0]) / 2, (y.p[i][1] + y.p[i + 1][1]) / 2];
+    let m = 0;
+    for (let i = 0; i < y.p.length - 1; ) {
+      const kenarParca = parcaAdi(...orta(i));
+      let j = i + 1;
+      while (j < y.p.length - 1 && parcaAdi(...orta(j)) === kenarParca) j++;
+      const p = y.p.slice(i, j + 1), kot = y.y.slice(i, j + 1);
+      if (p.some((q) => Math.abs(q[0]) < YARIM_X + 50 && Math.abs(q[1]) < YARIM_Z + 50)) {
+        const k: YolParcasi = { i: y.kimlik, s: y.sinif, g: dm(y.g), k: y.kot, t: y.tekYon ? 1 : 0, n: y.serit, ...(y.ad && { ad: ad(y.ad) }), p: duz(p), ...(kot.some(Boolean) && { y: kot.map(dm) }), ...(i > 0 && { once: dmN(y.p[i - 1]) }), ...(j < y.p.length - 1 && { sonra: dmN(y.p[j + 1]) }), m0: Math.round(m * 100) / 100 };
+        al(orta(i)).y.push(k);
+      }
+      for (let k = i; k < j; k++) m += uzaklik(y.p[k], y.p[k + 1]);
+      i = j;
+    }
+    if (y.sinif > SURULEBILIR) continue;
+    y.dugum.forEach((d, i) => {
+      const e = dugum.get(d) ?? { p: y.p[i], y: y.y[i], n: 0, r: 0, s: 9 };
+      e.n += i > 0 && i < y.p.length - 1 ? 2 : 1; e.r = Math.max(e.r, y.g / 2); e.s = Math.min(e.s, y.sinif);
+      dugum.set(d, e);
+      const o = y.p[i - 1], s = y.p[i];
+      if (i && kutuda(o) !== kutuda(s)) {
+        // Kutu kenarini gectigi nokta, ikiye bolerek.
+        let [ic, dis] = kutuda(o) ? [o, s] : [s, o];
+        const aci = Math.atan2(dis[1] - ic[1], dis[0] - ic[0]);
+        for (let t = 0; t < 30; t++) { const c: Nokta = [(ic[0] + dis[0]) / 2, (ic[1] + dis[1]) / 2]; if (kutuda(c)) ic = c; else dis = c; }
+        bariyer.push([dm(ic[0]), dm(ic[1]), Math.round(aci * 1000) / 1000]);
+      }
+    });
+  }
+  for (const e of dugum.values()) if (e.n > 2 && kutuda(e.p)) al(e.p).d.push({ p: dmN(e.p), y: dm(e.y), r: dm(e.r), s: e.s, n: e.n } satisfies Kavsak);
+  for (const n of h.noktalar) {
+    const t = noktaTuru(n.etiket);
+    if (t && kutuda(n.p[0])) al(n.p[0]).n.push({ t, p: dmN(n.p[0]), ...((t === "gar" || t === "durak") && n.etiket.name && { ad: n.etiket.name }) });
+  }
+
+  const parcalar = new Map([...P].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const temel: Temel = {
+    surum: 1, parcalar: [...parcalar.keys()], adlar,
+    alanlar: h.alanlar.flatMap((a) => { const t = alanTuru(a.etiket); return t && !a.etiket.building && a.p.some(kutuda) ? [{ t, p: duz(a.p) }] : []; }),
+    raylar: h.raylar.filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no" && r.p.some(kutuda)).map((r) => duz(r.p)),
+    bariyer, sinirlar: h.sinirlar.map((s) => ({ ad: s.etiket.name, p: duz(s.p) })),
+  };
+  return { temel, parcalar };
+}

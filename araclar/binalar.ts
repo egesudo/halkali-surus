@@ -1,7 +1,8 @@
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../src/ortak/geo";
+import type { BinaTuru } from "../src/ortak/bicim";
 import { kutuda, type Ham, type Oge } from "./oku";
 
-export type BinaTuru = "konut" | "cami" | "sanayi" | "kamu";
+export type { BinaTuru } from "../src/ortak/bicim";
 export interface Bina { kimlik: number; tur: BinaTuru; p: Nokta[]; delik: Nokta[][]; taban: number; h: number; gercek: boolean; dukkan: boolean }
 /** ustGecit: altindan yol gecen bina, tabani 4,5 m'ye kalkar. */
 export interface Duzeltmeler { ustGecit: number[]; silBina: number[]; silYol: number[]; yolGenislik: Record<string, number> }
