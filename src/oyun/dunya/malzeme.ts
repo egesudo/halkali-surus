@@ -5,7 +5,7 @@ export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan";
 export interface Malzemeler {
   asfalt: THREE.Material; bordur: THREE.Material; kaldirim: THREE.Material; yaya: THREE.Material; avlu: THREE.Material; cim: THREE.Material; toprak: THREE.Material; saha: THREE.Material; su: THREE.Material;
   boya: THREE.Material; iz: THREE.Material; yama: THREE.Material; catlak: THREE.Material; rogar: THREE.Material; metal: THREE.Material; hissedilir: THREE.Material;
-  siva: THREE.Material; beton: THREE.Material; kiremit: THREE.Material;
+  siva: THREE.Material; beton: THREE.Material; kiremit: THREE.Material; parca: THREE.Material; parcaSiva: THREE.Material; cam: THREE.Material; camDukkan: THREE.Material; uzakCephe: THREE.Material;
   levha(tur: LevhaTuru, metin?: string, renk?: number): THREE.Material;
 }
 
@@ -16,7 +16,8 @@ export function bosMalzemeler(): Malzemeler {
   return {
     asfalt: d(0x55565a), bordur: d(0xa8a59c), kaldirim: d(0x98948b), yaya: d(0x9c9488), avlu: d(0x8f8c85), cim: d(0x6d7348), toprak: d(0x8d7a5f), saha: d(0x4f7f56), su: d(0x35525a, 0.1),
     boya: d(0xe4e2d8, 0.7, cik), iz: d(0x1b1b1d, 0.8, { ...cik, opacity: 0.25 }), yama: d(0x3f4043, 0.95, { ...cik, transparent: false, depthWrite: true }), catlak: d(0x1c1c1c, 1, { ...cik, opacity: 0.6 }), rogar: d(0x4b4a48, 0.55, { ...cik, metalness: 0.6 }),
-    metal: d(0x9a9da0, 0.42, { metalness: 0.85 }), hissedilir: d(0xc9a63a, 0.8), siva: d(0xd9cfbd), beton: d(0xa3a19b), kiremit: d(0xa4553a),
+    metal: d(0x9a9da0, 0.42, { metalness: 0.85 }), hissedilir: d(0xc9a63a, 0.8), siva: d(0xffffff, 0.92, { vertexColors: true }), beton: d(0xa3a19b), kiremit: d(0xa4553a, 0.9, { vertexColors: true }), parca: d(0xffffff, 0.55, { vertexColors: true, side: THREE.DoubleSide }), parcaSiva: d(0xffffff, 0.9, { vertexColors: true }),
+    cam: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.06, ior: 2.2 }), camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }), uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
     levha: () => levha,
   };
 }
@@ -36,6 +37,8 @@ function ekle(m: THREE.MeshStandardMaterial, ad: string, govde: string, bas = ""
   m.customProgramCacheKey = () => ad;
 }
 
+/** Siva dokusunun ortalamasi koyudur; bina rengi asil rengine yakin ciksin. */
+const SIVA_ISIK = 1.75;
 type Ciz = (c: CanvasRenderingContext2D, w: number, h: number) => void;
 function tuval(w: number, h: number, ciz: Ciz, renk = true): THREE.CanvasTexture {
   const t = document.createElement("canvas"); t.width = w; t.height = h; ciz(t.getContext("2d")!, w, h);
@@ -60,16 +63,15 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
     };
     bekleyen.push(t(0).then(() => a.bitti?.(++inen, hepsi)));
   };
-  const doku = (k: keyof Malzemeler, ad: string, renk = 0xffffff, kabartma = 1) => {
+  const doku = (k: keyof Malzemeler, ad: string, renk = 0xffffff, kabartma = 1, aydinlat = 1) => {
     const y = S(k), kok = `doku/${a.kalite}/${ad}/`; y.normalScale.set(kabartma, kabartma);
-    yukle(kok + "renk.webp", true, (t) => { y.map = t; y.color.set(renk); y.needsUpdate = true; });
+    yukle(kok + "renk.webp", true, (t) => { y.map = t; y.color.set(renk).multiplyScalar(aydinlat); y.needsUpdate = true; });
     yukle(kok + "kabartma.webp", false, (t) => { y.normalMap = t; y.needsUpdate = true; });
     yukle(kok + "orm.webp", false, (t) => { y.roughnessMap = y.aoMap = t; y.roughness = 1; y.needsUpdate = true; });
   };
   const eski: THREE.IUniform = { value: null }, eskiVar: THREE.IUniform = { value: 0 };
   yukle(`doku/${a.kalite}/asfalt_eski/renk.webp`, true, (t) => { eski.value = t; eskiVar.value = 1; });
-  doku("asfalt", "asfalt", 0xb9b7b4, 1.1); doku("kaldirim", "parke", 0xc3c4bd); doku("yaya", "kilit_tas", 0xcfc8be); doku("avlu", "beton", 0xc4bfb5, 0.7); doku("bordur", "beton", 0xe2ddd2, 0.8); doku("cim", "toprak", 0x9db37a); doku("siva", "siva", 0xffffff, 0.8); doku("beton", "beton", 0xffffff, 0.8); doku("kiremit", "kiremit", 0xe8d8cc);
-  S("yama").onBeforeCompile = S("asfalt").onBeforeCompile;
+  doku("asfalt", "asfalt", 0xb9b7b4, 1.1); doku("kaldirim", "parke", 0xc3c4bd); doku("yaya", "kilit_tas", 0xcfc8be); doku("avlu", "beton", 0xc4bfb5, 0.7); doku("bordur", "beton", 0xe2ddd2, 0.8); doku("cim", "toprak", 0x8fb26a, 1, 1.35); doku("siva", "siva", 0xf2f6ff, 0.8, SIVA_ISIK); doku("beton", "beton", 0xffffff, 0.8); doku("kiremit", "kiremit", 0xe8d8cc);
   // Asfalt: iki doku, lekeler, kenarda toz; kenar = bombeden gelen kenara uzaklik (0..1)
   const asfalt = /* glsl */ `
 vec2 q=vDunya.xz; float b=fb(q*.045), o=fb(q*.31+40.), i=fb(q*1.7);
@@ -77,10 +79,23 @@ vec3 e=mix(diffuseColor.rgb,texture2D(uEski,vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8)/3.
 diffuseColor.rgb=e*(.78+.34*b)*(.88+.22*o);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vKenar))*(.25+.5*i)*.75);`;
   ekle(S("asfalt"), "asfalt", asfalt, "\nvarying float vKenar;uniform sampler2D uEski;uniform float uEskiVar;", { uEski: eski, uEskiVar: eskiVar }, "vKenar=kenar;", "\nattribute float kenar;varying float vKenar;");
+  ekle(S("yama"), "yama", "{vec2 q=vDunya.xz;vec3 t=texture2D(uEski,q/2.1).rgb;diffuseColor.rgb=mix(vec3(.05),t*.17,uEskiVar)*(.8+.4*fb(q*1.3));vec2 k=min(vYama,1.-vYama);diffuseColor.rgb*=smoothstep(0.,.03,min(k.x,k.y)+.006*gr(q*30.));}", "\nuniform sampler2D uEski;uniform float uEskiVar;varying vec2 vYama;", { uEski: eski, uEskiVar: eskiVar }, "vYama=uv;", "\nvarying vec2 vYama;");
   const leke = (k: keyof Malzemeler, olcu = 1, guc = 0.35) => ekle(S(k), `leke${k}`, `{float b=fb(vDunya.xz*${(0.12 * olcu).toFixed(3)}),o=fb(vDunya.xz*${(1.3 * olcu).toFixed(3)});diffuseColor.rgb*=${(1 - guc).toFixed(2)}+${guc.toFixed(2)}*(b*1.1+o*.7);}`);
   leke("kaldirim"); leke("yaya"); leke("avlu", 1.4, 0.45); leke("cim", 0.6, 0.6); leke("toprak");
   // Bordur: renk ozniteligi sari-siyah boyayi tasir, asinma beton gosterir
   ekle(S("bordur"), "bordur", `{float s=step(.5,fract(vBoy/1.)),a=smoothstep(.35,.55,fb(vDunya.xz*5.+vDunya.y*9.)+.12);float d=min(fract(vBoy/.5),1.-fract(vBoy/.5));diffuseColor.rgb*=mix(.45,1.,smoothstep(0.,.03,d));vec3 bo=mix(vec3(.035),vec3(.72,.47,.03),s);diffuseColor.rgb=mix(diffuseColor.rgb*(.75+.4*fb(vDunya.xz*1.1)),bo,vBoya*a*.88);diffuseColor.rgb*=mix(.62,1.,smoothstep(0.,.12,vDunya.y));}`, "\nvarying float vBoy;varying float vBoya;", {}, "vBoy=boy.x;vBoya=boy.y;", "\nattribute vec2 boy;varying float vBoy;varying float vBoya;");
+  // Siva: dipte ve sacak altinda kir, dikey su izleri
+  const kir = "{vec2 q=vec2(vDunya.x+vDunya.z,vDunya.y);float iz=fb(vec2(q.x*2.3,q.y*.16)),b=fb(vDunya.xz*.35+vDunya.y*.2);diffuseColor.rgb*=.80+.16*b+.14*iz;float dip=1.-smoothstep(0.,1.3,vDunya.y-.15+(iz-.5)*.9);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.57,.52),dip*.75);diffuseColor.rgb*=mix(1.,.80,smoothstep(.60,.80,iz)*.8);}";
+  ekle(S("siva"), "siva", kir); ekle(S("parcaSiva"), "psiva", kir); ekle(S("kiremit"), "kiremit", "diffuseColor.rgb*=.62+.6*fb(vDunya.xz*.9+vDunya.y);");
+  // Cam: arkasinda perspektifi dogru bir oda ve perde
+  const oda = (dukkan: boolean) => `{
+vec3 d=normalize(vYon);d.z=min(d.z,-.04);vec2 yari=vBoyut*.5+vec2(${dukkan ? ".3,.0" : ".7,.35"});float D=${dukkan ? "4.5" : "3.4"};
+float tz=D/-d.z,tx=((d.x>0.?yari.x:-yari.x)-vYer.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?yari.y:-yari.y)-vYer.y)/(abs(d.y)<1e-4?1e-4:d.y),t=min(tz,min(tx,ty));vec3 p=vec3(vYer,0.)+d*t;
+vec3 du=mix(vec3(.42,.37,.31),vec3(.36,.39,.40),vTohum);vec3 r=t==tz?du*.8:t==ty?(d.y>0.?vec3(.5):vec3(.24,.17,.12)):du*.6;float f=exp(p.z*${dukkan ? ".22" : ".55"});r*=${dukkan ? ".75" : ".42"}*f+.05;
+${dukkan ? `if(t!=ty||d.y<0.){vec2 raf=vec2((t==tz?p.x:p.z)*5.5,(p.y+yari.y)*2.9);vec2 h=floor(raf);if(fract(raf.y)>.12&&p.y<yari.y*.45){float k=hs(h+vTohum*37.);vec3 u=mix(vec3(.55,.16,.12),vec3(.72,.62,.30),step(.35,k));u=mix(u,vec3(.20,.36,.24),step(.6,k));u=mix(u,vec3(.70,.70,.66),step(.8,k));r=mix(r,u*(.55*f+.1),step(.1,fract(raf.x))*.85);}}` : `float tp=.14/-d.z;vec2 c=vYer+d.xy*tp;float ac=vTohum<.28?0.:vTohum<.75?vBoyut.x*(.12+.2*fract(vTohum*7.)):vBoyut.x;float ka=step(ac,abs(c.x+(fract(vTohum*13.)-.5)*.2));float kv=.80+.20*sin(c.x*46.+3.*sin(c.x*7.+vTohum*40.));vec3 pr=mix(vec3(.78,.77,.73),mix(vec3(.60,.50,.38),vec3(.50,.55,.58),fract(vTohum*5.)),step(.62,fract(vTohum*3.)));r=mix(r,pr*kv*.8,ka*.93);if(fract(vTohum*11.)>.7&&c.y>vBoyut.y*(.5-.55*fract(vTohum*17.)))r=vec3(.68,.67,.62)*(.88+.12*step(.12,fract(c.y*18.)));`}
+diffuseColor.rgb=r;}`;
+  const camK = "{vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);mat3 R=mat3(normalize(instanceMatrix[0].xyz),normalize(instanceMatrix[1].xyz),normalize(instanceMatrix[2].xyz));vBoyut=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));vYer=position.xy*vBoyut;vYon=(w.xyz-cameraPosition)*R;vTohum=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.99,78.23,37.72)))*4375.5);}", camB = "\nvarying vec2 vYer;varying vec2 vBoyut;varying vec3 vYon;varying float vTohum;";
+  ekle(S("cam"), "cam", oda(false), camB, {}, camK, camB); ekle(S("camDukkan"), "camd", oda(true), camB, {}, camK, camB);
   S("boya").alphaTest = 0.02;
   ekle(S("boya"), "boya", `{float a=fb(vDunya.xz*3.1),b=gr(vDunya.xz*38.),k=fb(vDunya.xz*.22+9.);float w=smoothstep(.16,.42,a*.55+b*.3+k*.3);diffuseColor.a*=w*.93;diffuseColor.rgb*=.62+.4*k;}`);
   if (typeof document === "undefined") return { ...m, hazir: Promise.all(bekleyen).then(() => {}), kapat() {} };
@@ -98,6 +113,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vK
     c.font = `700 ${r * 0.2}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ATIK SU", r, r);
   };
   Object.assign(S("rogar"), { map: tuval(256, 256, rogar(false)), bumpMap: tuval(256, 256, rogar(true), false), bumpScale: 2, alphaTest: 0.4 }); S("rogar").color.set(0xffffff);
+
+  // Uzak cephe: bir bolme x bir kat; alfa 1 olan yerde kendi rengi, 0 olan yerde siva rengi
+  const uz = tuval(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 2; i++) { const x = i * 128; if (i) { c.fillStyle = "#6d6a64"; c.fillRect(x + 8, 8, 112, 6); c.fillStyle = "#2b3238"; c.fillRect(x + 24, 26, 80, 94); c.fillStyle = "#e3e4e2"; for (const k of [24, 62, 100]) c.fillRect(x + k, 26, 4, 94); c.fillStyle = "rgba(60,62,64,.75)"; c.fillRect(x + 6, 74, 116, 4); for (let k = 0; k < 18; k++) c.fillRect(x + 8 + k * 6.4, 76, 2, 44); c.fillStyle = "#a9a498"; c.fillRect(x + 4, 119, 120, 7); } else { c.fillStyle = "#e6e7e5"; c.fillRect(x + 34, 28, 60, 60); c.fillStyle = "#39434b"; c.fillRect(x + 38, 32, 25, 52); c.fillStyle = "#4b555c"; c.fillRect(x + 66, 32, 24, 52); c.fillStyle = "#b5b1a6"; c.fillRect(x + 31, 88, 66, 4); } } });
+  uz.wrapS = uz.wrapT = THREE.RepeatWrapping; S("uzakCephe").map = uz;
+  ekle(S("uzakCephe"), "uzak", "diffuseColor.rgb*=.80+.25*fb(vec2((vDunya.x+vDunya.z)*.8,vDunya.y*.2));");
+  S("uzakCephe").onBeforeCompile = ((once) => (s: THREE.WebGLProgramParametersWithUniforms, rr: THREE.WebGLRenderer) => { once.call(S("uzakCephe"), s, rr); s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "vec4 sampledDiffuseColor=texture2D(map,vMapUv);").replace("#include <color_fragment>", "diffuseColor.rgb=mix(vColor.rgb,sampledDiffuseColor.rgb,sampledDiffuseColor.a);"); })(S("uzakCephe").onBeforeCompile);
 
   const levhalar = new Map<string, THREE.Material>();
   m.levha = (tur, metin = "", renk = 0) => {

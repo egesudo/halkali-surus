@@ -117,6 +117,13 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
   const K = kavsaklar.map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10, s: k.s, n: k.n })), gec = parcalar.flatMap((p) => p.c ?? []).map((g) => ({ p: [g.p[0] / 100, g.p[1] / 100] as Nokta, a: g.a, g: g.g / 100 }));
   const izgara = new Map<string, typeof K>(); for (const k of K) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = `${Math.floor(k.p[0] / 25) + a},${Math.floor(k.p[1] / 25) + b}`; izgara.set(q, [...(izgara.get(q) ?? []), k]); }
   const yakin = (p: Nokta, pay: number) => (izgara.get(`${Math.floor(p[0] / 25)},${Math.floor(p[1] / 25)}`) ?? []).some((k) => uzaklik(k.p, p) < k.r + pay) || gec.some((g) => uzaklik(g.p, p) < GECIT_BOYU / 2 + pay - 0.4 && pay > 0);
+  // Baska bir yolun ustune dusen serit cizgisi cizilmez
+  const yi = new Map<string, { y: YolParcasi; p: Nokta[]; j: number }[]>();
+  for (const pr of parcalar) for (const y of pr.y) if (y.s <= 5 && !y.y) { const p = noktalar(y.p); for (let j = 1; j < p.length; j++) for (const [x, z] of ornekle([p[j - 1], p[j]], 0, uzaklik(p[j - 1], p[j]), 8).map((q) => q.p)) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${Math.floor(x / 10) + a},${Math.floor(z / 10) + b}`, l = yi.get(k); if (!l) yi.set(k, [{ y, p, j }]); else if (l.at(-1)!.p !== p || l.at(-1)!.j !== j) l.push({ y, p, j }); } }
+  const baskaYolda = (q: Nokta, y: YolParcasi) => (yi.get(`${Math.floor(q[0] / 10)},${Math.floor(q[1] / 10)}`) ?? []).some((o) => {
+    if (o.y.i === y.i) return false; const a = o.p[o.j - 1], b = o.p[o.j], dx = b[0] - a[0], dz = b[1] - a[1], t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1);
+    return t > 0 && t < 1 && Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]) < o.y.g / 20 - 0.3;
+  });
   /** Cizgi boyunca, yandan `yan` kadar kaymis, `en` genislikte, yuzeye yapisan serit. */
   const serit = (y: Yigin, l: ReturnType<typeof ornekle>, yan: number, en: number, bol = 1, vOlcu = 4) => {
     l.forEach((q, i) => {
@@ -134,7 +141,7 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
     // Lastik ve yag izleri
     for (let i = 0; i < n; i++) if (y.s <= 4) serit(iz, ornekle(p, 0, L, 2.5), (i + 0.5) * se - g / 2, Math.min(3, se), 2, 6);
     if (y.s <= 3) {
-      const cizgi = (yan: number, en: number, dolu: number, bos: number, pay: number) => { for (let a = bos ? Math.ceil(y.m0 / (dolu + bos)) * (dolu + bos) - y.m0 : 0; a < L; a += dolu + bos) { const l = ornekle(p, a, Math.min(L, a + dolu), 1); if (l.length > 1 && !l.some((q) => yakin(q.p, pay))) serit(boya, l, yan, en); } };
+      const cizgi = (yan: number, en: number, dolu: number, bos: number, pay: number) => { for (let a = bos ? Math.ceil(y.m0 / (dolu + bos)) * (dolu + bos) - y.m0 : 0; a < L; a += dolu + bos) { const l = ornekle(p, a, Math.min(L, a + dolu), 1); if (l.length > 1 && !l.some((q) => yakin(q.p, pay) || baskaYolda([q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan], y))) serit(boya, l, yan, en); } };
       for (let i = 1; i < n; i++) { const o = i * se - g / 2; if (!y.t && n % 2 === 0 && i === n / 2) { if (n > 2) { cizgi(o - 0.12, 0.12, 1, 0, 2); cizgi(o + 0.12, 0.12, 1, 0, 2); } else cizgi(o, 0.12, 3, 3, 1); } else cizgi(o, 0.12, 3, 4.5, 1); }
       if (y.s <= 2) { cizgi(g / 2 - 0.3, 0.12, 1, 0, 4); cizgi(0.3 - g / 2, 0.12, 1, 0, 4); }
     }

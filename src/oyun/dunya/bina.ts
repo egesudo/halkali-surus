@@ -1,0 +1,135 @@
+import * as THREE from "three";
+import { ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import type { Malzemeler } from "./malzeme";
+import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
+import type { Aciklik, BinaPlani, Cephe } from "./plan";
+
+const GIRINTI = 0.12, SIVA = 2.4;
+export const DUKKANLAR: [ad: string, renk: number][] = [["UMUT BAKKAL|Tekel Bayi • Şarküteri", 0xb3202a], ["HALK EKMEK FIRINI|Taş Fırın • Simit • Pide", 0xe0a126], ["MERKEZ ECZANESİ", 0xc4121d], ["KARDEŞLER ERKEK KUAFÖRÜ", 0x123f7d], ["DOSTLAR ÇAY OCAĞI|Oyun Salonu", 0x0b5a33], ["BEREKET MANAV|Sebze • Meyve", 0x2c7430], ["USTA TERZİ|Tadilat Yapılır", 0x5d2a52], ["ANADOLU LOKANTASI|Ev Yemekleri • Döner", 0x9a3014], ["GÜVEN KASAP|Dana • Kuzu • Tavuk", 0x86131e], ["ÖZLEM KIRTASİYE|Fotokopi • Oyuncak", 0x0d6e73], ["YILDIZ EMLAK|Kiralık • Satılık", 0x1c2d4f], ["CAN TELEFON|Tamir • Aksesuar", 0x2a2a2e]];
+const TENTE = [0x9c2a24, 0x1f5c3a, 0x274c84, 0xb0752a, 0x6d2b4d];
+
+class Yuzey {
+  k: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; s: number[] = [];
+  dortgen(p: number[][], n: number[], uv: number[][], c: THREE.Color) { const o = this.k.length / 3; p.forEach((q, i) => { this.k.push(q[0], q[1], q[2]); this.n.push(n[0], n[1], n[2]); this.uv.push(uv[i][0], uv[i][1]); this.c.push(c.r, c.g, c.b); }); this.s.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.k, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.s); g.computeBoundingSphere(); return g; }
+}
+type Tekrar = Map<string, { m: THREE.Matrix4[]; c: THREE.Color[] }>;
+const beyaz = new THREE.Color(1, 1, 1);
+
+/** Cephe duzleminde (x, y, disa) noktasini dunyaya cevirir; o: cephenin iceri alinma payi. */
+const nokta = (c: Cephe, x: number, y: number, o: number): number[] => [c.a[0] + c.u[0] * x + c.d[0] * o, y, c.a[1] + c.u[1] * x + c.d[1] * o];
+
+/** Aciklikli duvar: her bolme acikligin cevresinde dort dortgen ve dort girinti yuzu. */
+function duvar(y: Yuzey, c: Cephe, x0: number, x1: number, y0: number, y1: number, l: Aciklik[], o: number, renk: THREE.Color) {
+  const n = [c.d[0], 0, c.d[1]], uv = (x: number, h: number) => [x / SIVA, h / SIVA], q = (a: number, b: number, d: number, e: number) => { if (d - a > 1e-3 && e - b > 1e-3) y.dortgen([nokta(c, a, b, o), nokta(c, d, b, o), nokta(c, d, e, o), nokta(c, a, e, o)], n, [uv(a, b), uv(d, b), uv(d, e), uv(a, e)], renk); };
+  let bas = x0;
+  l.forEach((a, i) => {
+    const son = i === l.length - 1 ? x1 : (a.x1 + l[i + 1].x0) / 2;
+    q(bas, y0, son, a.y0); q(bas, a.y1, son, y1); q(bas, a.y0, a.x0, a.y1); q(a.x1, a.y0, son, a.y1);
+    const g = o - GIRINTI, u = [c.u[0], 0, c.u[1]], t = [-c.u[0], 0, -c.u[1]], k = (p: number[][], m: number[], w: number, h: number) => y.dortgen(p, m, [[0, 0], [w / SIVA, 0], [w / SIVA, h / SIVA], [0, h / SIVA]], renk), W = a.x1 - a.x0, H = a.y1 - a.y0;
+    k([nokta(c, a.x0, a.y0, o), nokta(c, a.x0, a.y0, g), nokta(c, a.x0, a.y1, g), nokta(c, a.x0, a.y1, o)], u, GIRINTI, H); k([nokta(c, a.x1, a.y0, g), nokta(c, a.x1, a.y0, o), nokta(c, a.x1, a.y1, o), nokta(c, a.x1, a.y1, g)], t, GIRINTI, H);
+    k([nokta(c, a.x0, a.y1, g), nokta(c, a.x1, a.y1, g), nokta(c, a.x1, a.y1, o), nokta(c, a.x0, a.y1, o)], [0, -1, 0], W, GIRINTI); k([nokta(c, a.x0, a.y0, o), nokta(c, a.x1, a.y0, o), nokta(c, a.x1, a.y0, g), nokta(c, a.x0, a.y0, g)], [0, 1, 0], W, GIRINTI);
+    bas = son;
+  });
+  if (!l.length) q(x0, y0, x1, y1);
+}
+
+function kiremitCati(p: BinaPlani, kiremit: Yuzey, sacak: Yuzey) {
+  const e = 0.45, u = p.ust, k = u.map((q, i): Nokta => { const a = p.cepheler[(i + 3) % 4].d, b = p.cepheler[i].d; return [q[0] + (a[0] + b[0]) * e, q[1] + (a[1] + b[1]) * e]; });
+  const kisa = uzaklik(k[0], k[1]) < uzaklik(k[1], k[2]) ? 0 : 1, A = k[kisa], B = k[kisa + 1], C = k[(kisa + 2) % 4], D = k[(kisa + 3) % 4], en = (uzaklik(A, B) + uzaklik(C, D)) / 2, by = (uzaklik(B, C) + uzaklik(D, A)) / 2, h0 = p.h + 0.12, h1 = h0 + en * 0.5 * 0.42, t = Math.min(0.49, en / 2 / by);
+  const m1: Nokta = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], m2: Nokta = [(C[0] + D[0]) / 2, (C[1] + D[1]) / 2], r1 = [m1[0] + (m2[0] - m1[0]) * t, h1, m1[1] + (m2[1] - m1[1]) * t], r2 = [m2[0] + (m1[0] - m2[0]) * t, h1, m2[1] + (m1[1] - m2[1]) * t], y = (q: Nokta) => [q[0], h0, q[1]], c = new THREE.Color().setScalar(0.82 + 0.3 * sabitRastgele(p.i, 40));
+  const yuz = (a: number[], b: number[], d: number[], f: number[]) => { const v = new THREE.Vector3(b[0] - a[0], 0, b[2] - a[2]).normalize(), w = new THREE.Vector3((d[0] + f[0]) / 2 - (a[0] + b[0]) / 2, (d[1] - a[1]), (d[2] + f[2]) / 2 - (a[2] + b[2]) / 2), n = new THREE.Vector3().crossVectors(v, w).normalize(), s = new THREE.Vector3().crossVectors(n, v), uv = (q: number[]) => { const g = new THREE.Vector3(q[0] - a[0], q[1] - a[1], q[2] - a[2]); return [g.dot(v) / 2, g.dot(s) / 2]; }; kiremit.dortgen([a, b, d, f], n.toArray(), [uv(a), uv(b), uv(d), uv(f)], c); };
+  yuz(y(A), y(B), r1, r1); yuz(y(B), y(C), r2, r1); yuz(y(C), y(D), r2, r2); yuz(y(D), y(A), r1, r2);
+  // Sacak alti ve alni
+  const g = new THREE.Color(0xd8d2c4), alt = p.h - 0.03;
+  k.forEach((q, i) => { const s = k[(i + 1) % 4], a = u[i], b = u[(i + 1) % 4], d = p.cepheler[i].d; sacak.dortgen([[q[0], alt, q[1]], [s[0], alt, s[1]], [s[0], h0 + 0.02, s[1]], [q[0], h0 + 0.02, q[1]]], [d[0], 0, d[1]], [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], g); sacak.dortgen([[a[0], alt, a[1]], [b[0], alt, b[1]], [s[0], alt, s[1]], [q[0], alt, q[1]]], [0, -1, 0], [[0, 0], [1, 0], [1, 0.2], [0, 0.2]], g); });
+  return { r1, r2, h1 };
+}
+/** Duz cati: cokgen yuzey ve 0,9 m korkuluk duvari. */
+function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean) {
+  const o = y.k.length / 3, gri = new THREE.Color(0x8d8a83), h = p.h - 0.02;
+  for (const q of p.ust) { y.k.push(q[0], h, q[1]); y.n.push(0, 1, 0); y.uv.push(q[0] / 3, q[1] / 3); y.c.push(gri.r, gri.g, gri.b); }
+  for (const f of THREE.ShapeUtils.triangulateShape(p.ust.map((q) => new THREE.Vector2(q[0], q[1])), [])) { const [a, b, c] = f, A = p.ust[a], B = p.ust[b], C = p.ust[c], s = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]); if (s > 0) y.s.push(o + a, o + b, o + c); else y.s.push(o + a, o + c, o + b); }
+  if (!korkuluk) return;
+  for (const c of p.cepheler) { const H = p.h + 0.85, uv = [[0, 0], [c.L / SIVA, 0], [c.L / SIVA, 0.36], [0, 0.36]], e = 0.18; y.dortgen([nokta(c, 0, p.h, 0), nokta(c, c.L, p.h, 0), nokta(c, c.L, H, 0), nokta(c, 0, H, 0)], [c.d[0], 0, c.d[1]], uv, renk); y.dortgen([nokta(c, c.L, p.h, -e), nokta(c, 0, p.h, -e), nokta(c, 0, H, -e), nokta(c, c.L, H, -e)], [-c.d[0], 0, -c.d[1]], uv, renk); y.dortgen([nokta(c, 0, H, 0), nokta(c, c.L, H, 0), nokta(c, c.L, H, -e), nokta(c, 0, H, -e)], [0, 1, 0], uv, beyaz); }
+}
+
+let geoBellek: Record<ParcaAdi, THREE.BufferGeometry> | undefined;
+const camGeo = new THREE.PlaneGeometry(1, 1), tabelaGeo = new THREE.BoxGeometry(1, 1, 1);
+
+export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "uzak"): THREE.Group {
+  const g = new THREE.Group(), siva = new Yuzey(), kiremit = new Yuzey();
+  const koy = (geo: THREE.BufferGeometry, mt: THREE.Material | THREE.Material[], golge = true) => { const o = new THREE.Mesh(geo, mt); o.castShadow = golge; o.receiveShadow = true; g.add(o); };
+  if (a === "uzak") {
+    const cephe = new Yuzey();
+    for (const p of planlar) {
+      const r = new THREE.Color(p.renk);
+      for (const c of p.cepheler) {
+        const uv = c.tur === "bitisik" || !c.n ? 0 : 1, y0 = p.taban, L = c.L;
+        // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
+        const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02), V = (h: number) => (h - p.zeminH) / p.katH;
+        cephe.dortgen([nokta(c, 0, y0, 0), nokta(c, L, y0, 0), nokta(c, L, p.h, 0), nokta(c, 0, p.h, 0)], [c.d[0], 0, c.d[1]], [[U(0), V(y0)], [U(L), V(y0)], [U(L), V(p.h)], [U(0), V(p.h)]], r);
+      }
+      if (p.cati === "kiremit") kiremitCati(p, kiremit, siva); else terasCati(p, siva, r, false);
+    }
+    koy(cephe.geo(), m.uzakCephe); koy(siva.geo(), m.siva); koy(kiremit.geo(), m.kiremit); return g;
+  }
+
+  const T: Tekrar = new Map(), G = (geoBellek ??= parcaGeometrileri());
+  const ekle = (ad: string, x: THREE.Matrix4, c: THREE.Color = beyaz) => { let l = T.get(ad); if (!l) T.set(ad, (l = { m: [], c: [] })); l.m.push(x); l.c.push(c); };
+  for (const p of planlar) {
+    const r = (t: number) => sabitRastgele(p.i, t), renk = new THREE.Color(p.renk), vurgu = new THREE.Color(p.vurgu), zeminRenk = r(30) < 0.4 ? vurgu : renk.clone().multiplyScalar(0.88);
+    p.cepheler.forEach((c, ci) => {
+      const yon = new THREE.Matrix4().makeBasis(new THREE.Vector3(c.u[0], 0, c.u[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(c.d[0], 0, c.d[1]));
+      /** Cephe uzerindeki (x, y, o) noktasina olcekli parca matrisi. */
+      const M = (x: number, y: number, o: number, sx = 1, sy = 1, sz = 1) => { const q = nokta(c, x, y, o); return yon.clone().scale(new THREE.Vector3(sx, sy, sz)).setPosition(q[0], q[1], q[2]); };
+      const ic = c.iceri, z0 = (p.zemin[ci][0] - c.a[0]) * c.u[0] + (p.zemin[ci][1] - c.a[1]) * c.u[1], s = p.zemin[(ci + 1) % p.zemin.length], z1 = (s[0] - c.a[0]) * c.u[0] + (s[1] - c.a[1]) * c.u[1];
+      const kat = (f: number) => c.acikliklar.filter((q) => q.kat === f).sort((x, y) => x.x0 - y.x0);
+      if (!p.taban) duvar(siva, c, z0, z1, 0.02, p.zeminH, kat(0), -ic, p.kat > 1 ? zeminRenk : renk);
+      if (ic) siva.dortgen([nokta(c, z0, p.zeminH, -ic), nokta(c, z1, p.zeminH, -ic), nokta(c, c.L, p.zeminH, 0), nokta(c, 0, p.zeminH, 0)], [0, -1, 0], [[0, 0], [c.L / SIVA, 0], [c.L / SIVA, ic / SIVA], [0, ic / SIVA]], renk);
+      for (let f = 1; f < p.kat + (p.taban ? 1 : 0); f++) { const y = (p.taban || p.zeminH) + (f - 1) * p.katH; duvar(siva, c, 0, c.L, y, y + p.katH, kat(f), 0, renk); }
+      if (p.kat > 1 && c.tur !== "bitisik" && r(31) < 0.6) for (let f = 1; f <= p.kat - 1; f++) if (f === 1 || r(32) < 0.4) ekle("kutu", M(c.L / 2, p.zeminH + (f - 1) * p.katH, 0.03, c.L + 0.06, 0.14, 0.06), r(33) < 0.5 ? vurgu : beyaz.clone().multiplyScalar(0.82));
+
+      let dn = 0;
+      for (const q of c.acikliklar) {
+        const x = (q.x0 + q.x1) / 2, y = (q.y0 + q.y1) / 2, w = q.x1 - q.x0, h = q.y1 - q.y0, o = -(q.kat ? 0 : ic), s = (t: number) => sabitRastgele(p.i, 1000 + ci * 211 + Math.round(q.x0 * 7) + q.kat * 37 + t * 1009);
+        ekle(q.t, M(x, y, o - GIRINTI + 0.035, w, h, 1)); ekle(q.t === "vitrin" ? "camDukkan" : "cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
+        if (q.t === "vitrin") {
+          const n = Math.floor(sabitRastgele(p.i, 50 + ci * 7 + (dn++ >> 1)) * DUKKANLAR.length); ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
+          if (dn % 2) { const cift = c.acikliklar.find((d) => d.t === "vitrin" && d.x0 > q.x1 && d.x0 - q.x1 < 0.7), x2 = cift ? cift.x1 : q.x1, W = x2 - q.x0 + 0.3; ekle(`tabela${n}`, M((q.x0 + x2) / 2, Math.min(p.zeminH - 0.26, q.y1 + 0.52), o + 0.1, Math.min(W, 6.4), 0.62, 0.16)); if (s(1) < 0.6) ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length])); }
+        }
+        if (q.t === "pencere" && !q.kat && p.tur === "konut") ekle("parmaklik", M(x, y, o, w, h, 1));
+        if (q.t === "pencere" && q.kat && p.tur === "konut") { if (s(2) < 0.2) ekle("klima", M(x + (w / 2 + 0.55 < c.bolme / 2 ? w / 2 + 0.5 : 0), q.y0 - 0.42, 0)); else if (s(3) < 0.18) ekle("saksi", M(x, q.y0 + 0.01, 0.12, w, 1, 1)); }
+      }
+      for (const b of c.balkonlar) {
+        const x = (b.x0 + b.x1) / 2, w = b.x1 - b.x0, s = (t: number) => sabitRastgele(p.i, 5000 + ci * 211 + Math.round(b.x0 * 7) + Math.round(b.y * 37) + t * 1009);
+        ekle(b.t, M(x, b.y, 0, w, 1, 1), b.t === "demir" ? beyaz : r(34) < 0.5 ? vurgu : renk);
+        if (b.t === "kapali") { ekle("cam", M(x, b.y + 1.86, b.der - 0.06, w - 0.04, 1.6, 1)); for (const yn of [-1, 1]) { const k = nokta(c, x + yn * (w * 0.485), b.y + 1.86, b.der / 2); ekle("cam", new THREE.Matrix4().makeBasis(new THREE.Vector3(-c.d[0] * yn, 0, -c.d[1] * yn), new THREE.Vector3(0, 1, 0), new THREE.Vector3(c.u[0] * yn, 0, c.u[1] * yn)).scale(new THREE.Vector3(b.der - 0.1, 1.6, 1)).setPosition(k[0], k[1], k[2])); } }
+        else { if (s(1) < 0.28) ekle("camasir", M(x, b.y + 1.16, b.der + 0.12, w * 0.86, 1, 1)); if (s(2) < 0.4) ekle("saksi", M(x, b.y + 1.05, b.der - 0.06, w * 0.8, 1, 1)); if (s(3) < 0.2) ekle("canak", M(b.x1 - 0.3, b.y + 1.45, b.der)); if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05)); }
+      }
+      // Dogalgaz kutusu ve sari boru; yagmur inisi
+      const gr = c.acikliklar.find((q) => q.t === "giris");
+      if (gr) { const x = gr.x1 + 0.42, sari = new THREE.Color(0xd6a514); ekle("gazKutusu", M(x, 1.1, -ic)); if (p.kat > 1) { ekle("kutu", M(x + 0.1, (1.3 + p.zeminH) / 2, -ic + 0.05, 0.034, p.zeminH - 1.3, 0.034), sari); if (ic) ekle("kutu", M(x + 0.1, p.zeminH - 0.05, -ic / 2 + 0.05, 0.034, 0.034, ic), sari); const son = p.zeminH + (p.kat - 2) * p.katH + 0.5; if (!c.balkonlar.some((b) => b.x0 < x + 0.2 && b.x1 > x)) ekle("kutu", M(x + 0.1, (p.zeminH + son) / 2 - 0.05, 0.05, 0.034, son - p.zeminH + 0.1, 0.034), sari); } }
+      if (c.tur !== "bitisik" && c.L > 5 && !c.balkonlar.some((b) => b.x0 < 0.35)) ekle("kutu", M(Math.max(0, z0) + 0.16, (p.h + (ic ? p.zeminH : 0.3)) / 2, 0.06, 0.09, p.h - (ic ? p.zeminH : 0.3), 0.09), new THREE.Color(r(35) < 0.5 ? 0x8f9293 : 0xd8d5cc));
+    });
+    const [ox, oz] = ortalama(p.ust), don = Math.atan2(p.cepheler[0].u[0], p.cepheler[0].u[1]), dur = (x: number, y: number, z: number, ry: number, o = 1) => new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(o, o, o)).setPosition(x, y, z);
+    if (p.cati === "kiremit") { const k = kiremitCati(p, kiremit, siva), t = 0.3 + 0.4 * r(36), bx = k.r1[0] + (k.r2[0] - k.r1[0]) * t, bz = k.r1[2] + (k.r2[2] - k.r1[2]) * t; ekle("baca", dur(bx, k.h1 - 0.35, bz, don)); if (r(37) < 0.6) ekle("canak", dur(bx + 0.9, k.h1 + 0.35, bz, 0.5)); }
+    else { terasCati(p, siva, renk, p.h > 4); if (p.kat > 2) { ekle("kutu", new THREE.Matrix4().makeRotationY(don).scale(new THREE.Vector3(2.6, 2.4, 3.2)).setPosition(ox, p.h + 1.2, oz), renk); ekle("baca", dur(ox + 2, p.h, oz + 1.3, don)); } if (r(38) < 0.4 && p.kat > 1) ekle("gunes", dur(ox - 2.2, p.h, oz - 1, 0)); for (let j = 0; j < 3; j++) if (r(41 + j) < 0.5 && p.kat > 1) ekle("canak", dur(ox + (r(44 + j) - 0.5) * 5, p.h + 0.7, oz + (r(47 + j) - 0.5) * 4, 0.4 + r(50 + j) * 0.3)); }
+  }
+  koy(siva.geo(), m.siva); koy(kiremit.geo(), m.kiremit);
+  for (const [ad, l] of T) {
+    const tab = ad.startsWith("tabela"), cam = ad.startsWith("cam") && ad !== "camasir", d = tab ? DUKKANLAR[Number(ad.slice(6))] : undefined, metal = m.metal;
+    const o = new THREE.InstancedMesh(tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi], d ? [metal, metal, metal, metal, m.levha("dukkan", d[0], d[1]), metal] : ad === "cam" ? m.cam : ad === "camDukkan" ? m.camDukkan : ["duvar", "kapali", "kutu"].includes(ad) ? m.parcaSiva : m.parca, l.m.length);
+    l.m.forEach((x, i) => o.setMatrixAt(i, x)); if (l.c.some((c) => c !== beyaz)) l.c.forEach((c, i) => o.setColorAt(i, c));
+    o.castShadow = !cam && ad !== "parmaklik"; o.receiveShadow = true; o.name = ad; o.computeBoundingSphere(); g.add(o);
+  }
+  return g;
+}
+
+/** Duvarlar: zemin kati iceride, ust katlar dista; cikmanin alti bos kalir. */
+export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: Uint32Array } {
+  const k: number[] = [], s: number[] = [];
+  const halka = (p: Nokta[], y0: number, y1: number) => p.forEach((a, i) => { const b = p[(i + 1) % p.length], o = k.length / 3; k.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]); s.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+  for (const p of planlar) { if (!p.taban) halka(p.zemin, -0.5, p.zeminH); if (p.kat > 1 || p.taban) halka(p.ust, p.taban || p.zeminH, p.h); }
+  return { kose: Float32Array.from(k), sira: Uint32Array.from(s) };
+}
