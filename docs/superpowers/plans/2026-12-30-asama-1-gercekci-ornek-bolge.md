@@ -51,7 +51,7 @@ Next.js 16 eğitim verisinden farklıdır: sayfa kodundan önce `node_modules/ne
 
 ---
 
-### Görev 1: Proje, ham veri ve okuma
+### Task 1: Proje, ham veri ve okuma
 
 **Files:** Create: `src/ortak/bicim.ts`, `src/ortak/geo.ts`, `araclar/indir.ts`, `araclar/oku.ts`, `veri/ham/*.json.gz`. Test: `test/geo.test.ts`, `test/oku.test.ts`
 
@@ -86,7 +86,7 @@ expect(h.binalar[1].delik).toHaveLength(1);                       // multipolygo
 - [ ] Çalıştır, başarısız olduğunu gör; `geo.ts` ve `oku.ts`'yi yaz; `npm test` geçsin. Eksik düğümlü yol, elde olan ardışık düğümlerle tutulur; yalnızca eksik düğümlü bina atlanır.
 - [ ] Commit: `harita: proje, ham veri ve okuma`
 
-### Görev 2: Bina yüksekliği, yol genişliği ve kotlar
+### Task 2: Bina yüksekliği, yol genişliği ve kotlar
 
 **Files:** Create: `araclar/binalar.ts`, `araclar/yollar.ts`, `veri/duzeltmeler.json`. Test: `test/binalar.test.ts`, `test/yollar.test.ts`
 
@@ -113,7 +113,7 @@ expect(enDik(yollar)).toBeLessThanOrEqual(0.08 + 1e-6);
 - [ ] Uygula. Kot yayılımı, köprü ve tünel düğümlerinden yol ağı üzerinde en kısa mesafeyle iner (örnek: `yay()`). Son test için 16 binayı tek tek incele: içinden servis yolu geçen bina `ustGecit`, yolun yanlış genişliği `yolGenislik`, çakışan mükerrer bina `silBina`. Her kararın nedenini dosyada `not` alanına yaz.
 - [ ] `npm test` geçsin; commit: `harita: yukseklik, genislik ve kotlar`
 
-### Görev 3: Parçalara bölme ve çıktı
+### Task 3: Parçalara bölme ve çıktı
 
 **Files:** Create: `araclar/parcala.ts`, `araclar/isle.ts`. Modify: `src/ortak/bicim.ts`. Test: `test/parcala.test.ts`
 
@@ -132,7 +132,7 @@ parcala(b: Bina[], y: Yol[], h: Ham): { temel: Temel; parcalar: Map<string, Parc
 - [ ] Uygula; `npm run harita` raporu bina, gerçek yükseklik, km, atlanan öğe ve en dik rampayı yazar.
 - [ ] `npm test` geçsin; commit: `harita: parcalar ve rapor`
 
-### Görev 4: Doku ve model hattı
+### Task 4: Doku ve model hattı
 
 **Files:** Create: `araclar/varlik.ts`, `varliklar.json`. Test: `test/varlik.test.ts`
 
@@ -146,7 +146,7 @@ interface Varlik { ad: string; kaynak: string; lisans: 'CC0' | 'MIT' | 'CC-BY'; 
 - [ ] İnsanlar: Rocketbox'tan 8 yetişkin ve 2 çocuk, FBX → GLB; yürüme, bekleme ve kaçma hareketleri. Otomobil: Khronos `CarConcept` (CC-BY 4.0, 11,8 MB; en çok 3 MB'a küçültülür). Lisans logoları kapsamaz: Khronos logoları modelden çıkarılır, yapanlar "Emeği geçenler"e yazılır.
 - [ ] `npm test` geçsin; commit: `varlik: doku, insan ve arac hatti`
 
-### Görev 5: Gerçekçi yol
+### Task 5: Gerçekçi yol
 
 **Files:** Create: `src/oyun/dunya/serit.ts`, `yol.ts`, `malzeme.ts`. Test: `test/serit.test.ts`, `test/yol.test.ts`
 
@@ -160,7 +160,7 @@ yukseklik(x: number, z: number): number; // yol, kaldırım veya zemin kotu
 - [ ] Uygula. Asfaltta iki doku ve büyük ölçekli leke karışımı tekrarı gizler; yama, çatlak ve rögar yüzeye çıkartma olarak biner; şerit boyası aşınma maskelidir; bordürler sarı siyah boyalı, kılavuz şerit kabartmalıdır. DUR, yaya geçidi ve mavi sokak adı levhaları gerçek ölçülerindedir (0,60 m taban).
 - [ ] `npm test` geçsin; commit: `yol: gercekci yuzey ve carpisma`
 
-### Görev 6: Gerçekçi bina
+### Task 6: Gerçekçi bina
 
 **Files:** Create: `src/oyun/dunya/bina.ts`. Test: `test/bina.test.ts`
 
@@ -170,7 +170,7 @@ yukseklik(x: number, z: number): number; // yol, kaldırım veya zemin kotu
 - [ ] Uygula. Tekrarlanan parçalar (pencere, korkuluk, klima, çanak, saksı, çamaşır, tente) örneklemeyle çizilir. Camın arkasında derinlik yanılsamalı oda ve perde vardır. Sıva rengi bina başına değişir; dipte ve denizlik altında kir artar. Dükkân adları spec'teki gibi geneldir.
 - [ ] `npm test` geçsin; commit: `bina: gercekci cephe`
 
-### Görev 7: Next.js ekranı, ışık ve kalite
+### Task 7: Next.js ekranı, ışık ve kalite
 
 **Files:** Create: `src/bilesen/OyunEkrani.tsx`, `src/oyun/oyun.ts`, `isik.ts`, `kalite.ts`, `playwright.config.ts`. Modify: `src/app/page.tsx`. Test: `test/kalite.test.ts`, `e2e/ekran.spec.ts`
 
@@ -186,7 +186,7 @@ Yüksek: 3 kademeli 2048 gölge, N8AO, SMAA, hafif ışıma. Orta (telefon başl
 - [ ] Uygula. `OyunEkrani` yalnızca istemcide yüklenir. Dikey telefonda "Telefonu yan çevir" yazar.
 - [ ] `npm test && npm run e2e && npm run build` geçsin; commit: `ekran: isik, efekt ve kalite`
 
-### Görev 8: Otomobil fiziği ve sürüş
+### Task 8: Otomobil fiziği ve sürüş
 
 **Files:** Create: `src/oyun/fizik/dunya.ts`, `lastik.ts`, `motor.ts`, `arac.ts`, `src/oyun/kamera.ts`, `girdi.ts`. Test: `test/lastik.test.ts`, `test/arac.test.ts`
 
@@ -210,7 +210,7 @@ expect(enBuyukYanalIvme).toBeCloseTo(0.88, 1);                                  
 - [ ] Uygula. Direksiyon hıza göre yavaşlar ve kendine döner. Kamera arkadan yumuşak takip eder, hızla açısı genişler, duvarın içine girmez. Klavye: WASD/oklar, boşluk, C, R. Telefon: solda direksiyon, sağda gaz ve fren. Tekerler dönüş hızı ve süspansiyonla birebir hareket eder.
 - [ ] `npm test` geçsin; commit: `arac: fizik ve surus`
 
-### Görev 9: Yürüyen yayalar
+### Task 9: Yürüyen yayalar
 
 **Files:** Create: `src/oyun/yaya/insan.ts`, `yuruyus.ts`. Test: `test/yuruyus.test.ts`
 
@@ -223,7 +223,7 @@ interface AracDurumu { x: number; z: number; hiz: [number, number] }
 - [ ] Uygula. Sayı: yüksek 24, orta 14, düşük 8. Kasket, eşarp ve pardösü kemiklere bağlı ek parçalardır; insanlar aynı anda aynı adımı atmaz.
 - [ ] `npm test` geçsin; commit: `yaya: yuruyen insanlar`
 
-### Görev 10: Kalite kapısı ve telefon denemesi
+### Task 10: Kalite kapısı ve telefon denemesi
 
 **Files:** Create: `e2e/kontrol.spec.ts`, `docs/asama-1-deneme.md`
 
