@@ -37,3 +37,11 @@ test("yayalar gelir ve yurur", async ({ page }, bilgi) => {
   await ac(page); type Y = { insanlar(): { yuruyus: { liste: { x: number; z: number }[] } } | undefined; ilerlet(sn: number): void }; await page.waitForFunction(() => !!(window as unknown as { __oyun: { insanlar(): unknown } }).__oyun.insanlar());
   const yol = await page.evaluate(() => { const o = (window as unknown as { __oyun: Y }).__oyun, l = o.insanlar()!.yuruyus.liste, a = l.map((y) => [y.x, y.z]); o.ilerlet(3); return l.map((y, i) => Math.hypot(y.x - a[i][0], y.z - a[i][1])); }); expect(yol.length).toBeGreaterThanOrEqual(8); expect(yol.filter((u) => u > 1.5).length).toBeGreaterThan(yol.length / 2);
 });
+test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "masaustu"); await ac(page);
+  type A = { arac: { konum: { x: number; y: number; z: number }; hizVer(h: number): void; yerlestir(k: { x: number; y: number; z: number }, yon: number): void }; ilerlet(sn: number): void; cevre: { parcalar: Map<string, unknown>; seritYeri(x: number, z: number, y: number): { x: number; z: number; yon: number }; hazir(x: number, z: number): boolean; akit(x: number, z: number): void } };
+  const son = await page.evaluate(async () => { const o = (window as unknown as { __oyun: A }).__oyun; let enAlt = 9, enCok = 0; const ilk = [...o.cevre.parcalar.keys()];
+    for (const [x, z] of [[-300, -430], [-60, -420], [200, -380], [420, -330], [640, -300]]) { for (let i = 0; i < 1500 && !o.cevre.hazir(x, z); i++) { o.cevre.akit(x, z); await new Promise((r) => setTimeout(r, 5)); } const y = o.cevre.seritYeri(x, z, 1.57); o.arac.yerlestir({ x: y.x, y: 0.1, z: y.z }, y.yon); o.ilerlet(0.7); enAlt = Math.min(enAlt, o.arac.konum.y); enCok = Math.max(enCok, o.cevre.parcalar.size); }
+    return { enAlt, enCok, kalan: ilk.filter((k) => o.cevre.parcalar.has(k)).length, ilk: ilk.length }; });
+  console.log(JSON.stringify(son)); expect(son.enAlt).toBeGreaterThan(-0.3); expect(son.enCok).toBeLessThan(26); expect(son.kalan).toBeLessThan(son.ilk);
+});

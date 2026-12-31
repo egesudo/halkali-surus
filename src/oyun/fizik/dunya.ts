@@ -7,9 +7,10 @@ export class FizikDunya {
   static hazirla() { return (hazir ??= RAPIER.init()); }
   readonly dunya = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   constructor() { this.dunya.timestep = ADIM; }
-  yuzey(kose: Float32Array, sira: Uint32Array, surtunme = 0.35) { this.dunya.createCollider(RAPIER.ColliderDesc.trimesh(kose, sira).setFriction(surtunme).setRestitution(0.05).setCollisionGroups(GRUP.zemin)); }
-  silindir(x: number, y: number, z: number, r: number, h: number) { this.dunya.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
-  kutu(x: number, y: number, z: number, w: number, h: number, d: number) { this.dunya.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
+  yuzey(kose: Float32Array, sira: Uint32Array, surtunme = 0.35) { return this.dunya.createCollider(RAPIER.ColliderDesc.trimesh(kose, sira).setFriction(surtunme).setRestitution(0.05).setCollisionGroups(GRUP.zemin)); }
+  silindir(x: number, y: number, z: number, r: number, h: number) { return this.dunya.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
+  kutu(x: number, y: number, z: number, w: number, h: number, d: number) { return this.dunya.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
+  sil(c: RAPIER.Collider) { this.dunya.removeCollider(c, false); }
   adim() { this.dunya.step(); }
   /** Zemin, duvar ve direklere isin; carpma uzakligi ve normali. */
   isin(b: { x: number; y: number; z: number }, y: { x: number; y: number; z: number }, boy: number): { u: number; n: { x: number; y: number; z: number } } | null {

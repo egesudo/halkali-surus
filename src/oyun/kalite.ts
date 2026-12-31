@@ -1,11 +1,11 @@
 import { secenek } from "./yukle";
 export type Basamak = "yuksek" | "orta" | "dusuk";
 const SIRA: Basamak[] = ["dusuk", "orta", "yuksek"];
-export interface KaliteAyari { doku: "yuksek" | "dusuk"; golge: number; golgeAlani: number; ao: boolean; isima: boolean; oran: number; yakin: number; yaya: number; keskinlik: number }
+export interface KaliteAyari { doku: "yuksek" | "dusuk"; golge: number; golgeAlani: number; ao: boolean; isima: boolean; oran: number; yakin: number; /** parca yukleme uzakligi, metre */ yaricap: number; yaya: number; keskinlik: number }
 export const AYARLAR: Record<Basamak, KaliteAyari> = {
-  yuksek: { doku: "yuksek", golge: 4096, golgeAlani: 150, ao: true, isima: true, oran: 1.5, yakin: 80, yaya: 24, keskinlik: 8 },
-  orta: { doku: "dusuk", golge: 2048, golgeAlani: 90, ao: false, isima: false, oran: 1.5, yakin: 42, yaya: 14, keskinlik: 4 },
-  dusuk: { doku: "dusuk", golge: 1024, golgeAlani: 70, ao: false, isima: false, oran: 1, yakin: 30, yaya: 8, keskinlik: 2 },
+  yuksek: { doku: "yuksek", golge: 4096, golgeAlani: 150, ao: true, isima: true, oran: 1.5, yakin: 80, yaricap: 480, yaya: 24, keskinlik: 8 },
+  orta: { doku: "dusuk", golge: 2048, golgeAlani: 90, ao: false, isima: false, oran: 1.5, yakin: 42, yaricap: 330, yaya: 14, keskinlik: 4 },
+  dusuk: { doku: "dusuk", golge: 1024, golgeAlani: 70, ao: false, isima: false, oran: 1, yakin: 30, yaricap: 260, yaya: 8, keskinlik: 2 },
 };
 
 /** Kare surelerine bakip basamagi degistirir. */

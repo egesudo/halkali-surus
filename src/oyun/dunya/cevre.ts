@@ -1,18 +1,15 @@
-// Haritadan kurulan dunya: zemin, binalar (yakin ve uzak gorunum), sokak esyalari.
+// Haritadan akan dunya: yakin parcalar iscide hesaplanir, kucuk islere bolunup eklenir; uzaklasan silinir.
 import * as THREE from "three";
-import { noktalar, type Parca, type Temel } from "../../ortak/bicim";
-import { icinde, uzaklik, type Nokta } from "../../ortak/geo";
-import { json } from "../yukle";
-import { binaCarpisma } from "./bina";
-import { PARCALAR } from "./bolum";
+import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
+import { uzaklik, type Nokta } from "../../ortak/geo";
+import type { FizikDunya } from "../fizik/dunya";
+import { dene, json } from "../yukle";
+import { CanliAg, doluluk } from "../yaya/yuruyus";
+import { Esyalar } from "./esya";
 import { BinaKatmani } from "./katman";
-import { Esyalar, esyaPlani, type EsyaPlani } from "./esya";
 import type { Malzemeler } from "./malzeme";
-import { binaPlani, type BinaPlani } from "./plan";
-import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
-import { yolKur, type AdliParca, type YolSonucu } from "./yol";
-
-const ara = () => new Promise<void>((r) => setTimeout(r, 0));
+import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
+import { kotOku } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
 export function seritYeri(sokaklar: { p: Nokta[] }[], kot: (x: number, z: number) => number, x: number, z: number, yon: number): { x: number; z: number; yon: number } {
@@ -22,34 +19,79 @@ export function seritYeri(sokaklar: { p: Nokta[] }[], kot: (x: number, z: number
   const sag = acik(1), sol = acik(-1), o = sag > 2.5 ? Math.min(3.2, sag / 2) : Math.max((sag - sol) / 2, sag - 1.25); return { x: r.x + c * o, z: r.z + n * o, yon: r.yon };
 }
 
+/** Parca verisini ureten yer: isci ya da (isci acilamazsa) ana is parcacigi. */
+export interface Uretici { iste(ad: string): Promise<ParcaVerisi>; kapat(): void }
+export function isciUretici(kok: string, temel: Temel, s: AbortSignal): Uretici {
+  const yerinde = (): Uretici => { const k = new ParcaKurucu(temel, (ad) => dene(() => json<Parca>(`${kok}harita/${ad}.json`, s), s, 5)); return { iste: (ad) => k.kur(ad), kapat() {} }; };
+  let w: Worker | undefined, yedek: Uretici | undefined; const bekleyen = new Map<string, { ver(v: ParcaVerisi): void; bozul(e: unknown): void }>();
+  const bozuldu = () => { w?.terminate(); w = undefined; yedek ??= yerinde(); for (const [ad, b] of bekleyen) yedek.iste(ad).then(b.ver, b.bozul); bekleyen.clear(); };
+  try {
+    w = new Worker(`${kok}isci/parca.js`); w.onerror = bozuldu; w.postMessage({ kok, temel });
+    w.onmessage = ({ data: d }: MessageEvent<{ ad: string; veri?: ParcaVerisi; hata?: string }>) => { const b = bekleyen.get(d.ad); bekleyen.delete(d.ad); if (d.veri) b?.ver(d.veri); else b?.bozul(new Error(d.hata)); };
+  } catch { yedek = yerinde(); }
+  return { iste: (ad) => (yedek ? yedek.iste(ad) : new Promise((ver, bozul) => { bekleyen.set(ad, { ver, bozul }); w!.postMessage({ ad }); })), kapat() { w?.terminate(); bekleyen.clear(); } };
+}
+
+type Carpisma = ReturnType<FizikDunya["yuzey"]>;
+interface Yuklu { v: ParcaVerisi; grup: THREE.Group; dolu: (x: number, z: number, r: number) => boolean; carpisma: Carpisma[] | null }
+const FIZIK = 90, FIZIK_BIRAK = 150;
+/** Noktanin parca karesine uzakligi. */
+const uzak = (ad: string, x: number, z: number) => { const [u, v] = ad.split("_").map(Number); return Math.hypot(Math.max(u * PARCA - x, 0, x - (u + 1) * PARCA), Math.max(v * PARCA - z, 0, z - (v + 1) * PARCA)); };
+
 export class Cevre {
-  readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; private sokaklar: { ad: string; p: Nokta[] }[] = [];
-  private constructor(readonly parcalar: AdliParca[], readonly planlar: BinaPlani[], readonly yol: YolSonucu, readonly esya: Esyalar, readonly esyaPlan: EsyaPlani, readonly binaDuvar: ReturnType<typeof binaCarpisma>, m: Malzemeler, adlar: string[]) {
-    this.binalar = new BinaKatmani(planlar, m); this.grup.add(yol.gorsel, esya.grup, this.binalar.grup);
-    for (const p of parcalar) for (const y of p.y) if (y.ad !== undefined && y.s <= 5) this.sokaklar.push({ ad: adlar[y.ad], p: noktalar(y.p) });
+  readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; readonly esya: Esyalar; readonly ag: CanliAg; readonly parcalar = new Map<string, Yuklu>(); private yolda = new Map<string, number>(); private isler: { ad: string; f: () => void }[] = []; private kapali = false; private sayac = 0;
+  constructor(readonly temel: Temel, private m: Malzemeler, private uretici: Uretici, private fizik: FizikDunya | null, public yaricap: number, private saat = () => performance.now()) {
+    this.binalar = new BinaKatmani(m); this.esya = new Esyalar(m); this.grup.add(this.binalar.grup, this.esya.grup);
+    this.ag = new CanliAg(new Map(temel.parcalar.map((ad, i) => [ad, i])), (x, z) => this.asfaltta(x, z), (x, z, r) => this.dolu(x, z, r));
   }
-  static async kur(kok: string, m: Malzemeler, s: AbortSignal, ilerle: (o: number) => void): Promise<Cevre> {
-    const temel = await json<Temel>(`${kok}harita/temel.json`, s), adlar: string[] = []; for (let u = PARCALAR.u[0]; u <= PARCALAR.u[1]; u++) for (let v = PARCALAR.v[0]; v <= PARCALAR.v[1]; v++) if (temel.parcalar.includes(`${u}_${v}`)) adlar.push(`${u}_${v}`);
-    let n = 0; const ps = await Promise.all(adlar.map(async (ad): Promise<AdliParca> => { const p = await json<Parca>(`${kok}harita/${ad}.json`, s); ilerle((++n / adlar.length) * 0.5); return { ad, ...p }; }));
-    await ara(); const yol = yolKur(ps, m, temel.adlar); ilerle(0.65); await ara(); s.throwIfAborted();
-    const planlar = binaPlani(ps.flatMap((p) => p.b), yol.yukseklik); ilerle(0.75); await ara(); s.throwIfAborted();
-    const iz = new Map<string, Nokta[][]>(); for (const p of planlar) for (let u = Math.floor((p.orta[0] - 40) / 20); u <= Math.floor((p.orta[0] + 40) / 20); u++) for (let v = Math.floor((p.orta[1] - 40) / 20); v <= Math.floor((p.orta[1] + 40) / 20); v++) { if (p.ust.every((q) => q[0] < u * 20 || q[0] > u * 20 + 20) && p.ust.every((q) => q[1] < v * 20 || q[1] > v * 20 + 20) && !icinde([u * 20 + 10, v * 20 + 10], p.ust)) continue; const k = `${u},${v}`, l = iz.get(k); if (l) l.push(p.ust); else iz.set(k, [p.ust]); }
-    const icerde = (q: Nokta) => (iz.get(`${Math.floor(q[0] / 20)},${Math.floor(q[1] / 20)}`) ?? []).some((h) => icinde(q, h)), ep = esyaPlani(ps, planlar, yol.yukseklik, icerde), es = new Esyalar(ep, m, yol.yukseklik); ilerle(0.85); await ara(); s.throwIfAborted();
-    const c = new Cevre(ps, planlar, yol, es, ep, binaCarpisma(planlar), m, temel.adlar); ilerle(1); return c;
+  /** Baslangic cevresi hazir olana kadar bekler. */
+  static async kur(kok: string, m: Malzemeler, s: AbortSignal, ilerle: (o: number) => void, fizik: FizikDunya, yaricap: number, yer: { x: number; z: number }): Promise<Cevre> {
+    const temel = await json<Temel>(`${kok}harita/temel.json`, s), c = new Cevre(temel, m, isciUretici(kok, temel, s), fizik, yaricap), ilk = temel.parcalar.filter((ad) => uzak(ad, yer.x, yer.z) < 130); ilerle(0.1);
+    let hata = 0; while (ilk.some((ad) => !c.parcalar.has(ad))) { s.throwIfAborted(); c.akit(yer.x, yer.z, 30); hata = ilk.some((ad) => (c.yolda.get(ad) ?? 0) < 0) ? hata + 1 : 0; if (hata > 3) { c.kapat(); throw new Error("harita parcasi inmedi"); } ilerle(0.1 + (0.9 * ilk.filter((ad) => c.parcalar.has(ad)).length) / ilk.length); await new Promise((r) => setTimeout(r, 8)); }
+    c.fizikAyarla(yer.x, yer.z); return c;
   }
+  /** Her karede cagrilir: eksik parcayi ister, gelenin islerini sureye bolerek yapar. */
+  akit(x: number, z: number, sure = 5) {
+    if (this.sayac++ % 12 === 0) {
+      const istenen = this.temel.parcalar.map((ad) => [uzak(ad, x, z), ad] as const).filter(([u]) => u < this.yaricap).sort((a, b) => a[0] - b[0]); let acik = [...this.yolda.values()].filter((t) => t > 0).length;
+      for (const [, ad] of istenen) { if (acik >= 3) break; const t = this.yolda.get(ad) ?? 0; if (this.parcalar.has(ad) || t > 0 || (t < 0 && this.saat() < -t)) continue; acik++; this.yolda.set(ad, 1); this.uretici.iste(ad).then((v) => this.geldi(v), () => this.yolda.set(ad, -(this.saat() + 4000))); }
+      for (const ad of this.parcalar.keys()) if (uzak(ad, x, z) > this.yaricap + 110) this.sil(ad);
+      if (this.fizik) this.fizikAyarla(x, z);
+    }
+    const son = this.saat() + sure; while (this.isler.length && this.saat() < son) this.isler.shift()!.f();
+  }
+  private geldi(v: ParcaVerisi) {
+    if (this.kapali) return; const grup = new THREE.Group(), ad = v.ad, y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null }, is = (f: () => void) => this.isler.push({ ad, f });
+    is(() => { this.parcalar.set(ad, y); this.grup.add(grup); }); for (let i = 0; i < v.mesh.length; i += 4) is(() => { for (const q of v.mesh.slice(i, i + 4)) grup.add(meshKur(q, this.m)); });
+    is(() => this.binalar.ekle(ad, v.planlar)); is(() => this.esya.ekle(ad, v.esya, (x, z) => this.yukseklik(x, z))); is(() => this.ag.ekle(ad, v.yaya)); is(() => { this.yolda.delete(ad); v.mesh = []; });
+  }
+  private sil(ad: string) {
+    if (this.yolda.has(ad)) return; const y = this.parcalar.get(ad)!; this.parcalar.delete(ad); this.fizikSil(y); this.binalar.cikar(ad); this.esya.cikar(ad); this.ag.cikar(ad);
+    y.grup.traverse((o) => { const n = o as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); if ((n as THREE.Mesh).isMesh) n.geometry.dispose(); }); y.grup.removeFromParent();
+  }
+  private fizikSil(y: Yuklu) { y.carpisma?.forEach((c) => this.fizik!.sil(c)); y.carpisma = null; }
+  private fizikAyarla(x: number, z: number) {
+    let hak = 1; for (const [ad, y] of [...this.parcalar].sort((a, b) => uzak(a[0], x, z) - uzak(b[0], x, z))) {
+      const u = uzak(ad, x, z); if (y.carpisma) { if (u > FIZIK_BIRAK) this.fizikSil(y); continue; } if (u > FIZIK || (hak-- <= 0 && u > 25)) continue;
+      const f = this.fizik!, l: Carpisma[] = (y.carpisma = [f.yuzey(y.v.kot.kose, y.v.kot.sira)]); if (y.v.duvar.sira.length) l.push(f.yuzey(y.v.duvar.kose, y.v.duvar.sira)); for (const e of y.v.esya.engeller) l.push(f.silindir(e.x, this.yukseklik(e.x, e.z) - 0.2, e.z, e.r, e.h));
+    }
+  }
+  /** Noktanin altinda carpisma yuzeyi kurulu mu. Harita disi hazir sayilir: orada sinir duvari var. */
+  hazir(x: number, z: number) { const ad = parcaAdi(x, z); return !this.ag.var(ad) || !!this.parcalar.get(ad)?.carpisma; }
+  private yanlar(x: number, z: number, pay: number): Yuklu[] { const r: Yuklu[] = [], a = Math.floor((x - pay) / PARCA), b = Math.floor((x + pay) / PARCA), c = Math.floor((z - pay) / PARCA), d = Math.floor((z + pay) / PARCA); for (let u = a; u <= b; u++) for (let v = c; v <= d; v++) { const y = this.parcalar.get(`${u}_${v}`); if (y) r.push(y); } return r; }
+  yukseklik = (x: number, z: number, ust?: number): number => { let e = -Infinity; for (const y of this.yanlar(x, z, 0.5)) { const [h, i] = kotOku(y.v.kot, x, z, ust); if (i >= 0 && h > e) e = h; } return e === -Infinity ? 0 : e; };
+  asfaltta = (x: number, z: number): boolean => { let e = -Infinity, a = false; for (const y of this.yanlar(x, z, 0.5)) { const [h, i] = kotOku(y.v.kot, x, z); if (i >= 0 && h > e) { e = h; a = !!y.v.kot.asfalt[i / 3]; } } return a; };
+  dolu = (x: number, z: number, r: number): boolean => this.yanlar(x, z, 12).some((y) => y.dolu(x, z, r));
   /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */
   guncelle(k: THREE.PerspectiveCamera, yakin: number, hepsi = false) { this.binalar.guncelle(k, yakin, hepsi); // Uzaktaki yol cizgisi ve yama gozle secilmez
-    for (const o of this.yol.gorsel.children) if (!o.userData.zemin) { const b = (o as THREE.Mesh).geometry?.boundingSphere; if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * 3; }
+    for (const y of this.parcalar.values()) for (const o of y.grup.children) if (!o.userData.zemin) { const b = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).boundingSphere : (o as THREE.Mesh).geometry.boundingSphere; if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * 3; }
     this.esya.guncelle(k.position, yakin); }
-  private birak(g: THREE.Object3D) { g.traverse((o) => { const n = o as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if ((n as THREE.Mesh).isMesh) (n as THREE.Mesh).geometry.dispose(); }); g.removeFromParent(); }
+  private sokaklar(x: number, z: number, pay: number) { return this.yanlar(x, z, pay).flatMap((y) => y.v.sokaklar); }
   sokakAdi(x: number, z: number): string {
-    let e = 14, ad = ""; for (const s of this.sokaklar) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = uzaklik([a[0] + dx * t, a[1] + dz * t], [x, z]); if (d < e) { e = d; ad = s.ad; } }
+    let e = 14, ad = ""; for (const s of this.sokaklar(x, z, 60)) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = uzaklik([a[0] + dx * t, a[1] + dz * t], [x, z]); if (d < e) { e = d; ad = s.ad; } }
     return ad;
   }
   /** En yakin sokakta sag serit: yer ve yon (yone en yakin gidis). */
-  seritYeri(x: number, z: number, yon: number) { return seritYeri(this.sokaklar, this.yol.yukseklik, x, z, yon); }
-  /** Yuruyus agi; ilk istekte kurulur. */
-  yayaAgi(): YayaAgi { return (this.ag ??= yayaAgi(this.parcalar, { asfaltta: this.yol.asfaltta, dolu: doluluk(this.planlar, this.esyaPlan.engeller) })); }
-  private ag?: YayaAgi;
-  kapat() { this.esya.kapat(); this.binalar.kapat(); this.birak(this.grup); }
+  seritYeri(x: number, z: number, yon: number) { return seritYeri(this.sokaklar(x, z, 120), this.yukseklik, x, z, yon); }
+  kapat() { if (this.kapali) return; this.kapali = true; this.uretici.kapat(); this.isler = []; this.yolda.clear(); for (const ad of [...this.parcalar.keys()]) this.sil(ad); this.esya.kapat(); this.binalar.kapat(); this.grup.removeFromParent(); }
 }

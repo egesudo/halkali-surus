@@ -58,12 +58,29 @@ function itme(a: AracDurumu, x: number, z: number, pay: number): Nokta | null {
   if (W < U) { const t = W * (Math.sign(w) || 1); return [c * t, -s * t]; } const t = U * (Math.sign(u) || 1); return [s * t, c * t];
 }
 
+/** Parcalar geldikce buyuyen, gittikce kuculen yuruyus agi. Dugum numaralari parca basina sabit araliktadir. */
+export class CanliAg implements YayaAgi {
+  readonly dugum: Dugum[] = []; gecit: Gecit[] = []; surum = 0; private p = new Map<string, { bas: number; n: number; gecit: Gecit[] }>();
+  constructor(private sira: Map<string, number>, readonly asfaltta: YayaAgi["asfaltta"], readonly dolu: YayaAgi["dolu"]) {}
+  ekle(ad: string, a: Pick<YayaAgi, "dugum" | "gecit">) {
+    const bas = this.sira.get(ad)! * 20000, [u, v] = ad.split("_").map(Number), sinir = (d: Dugum) => Math.min(Math.abs(d.x - u * PARCA), Math.abs(d.x - (u + 1) * PARCA), Math.abs(d.z - v * PARCA), Math.abs(d.z - (v + 1) * PARCA)) < 3.4, komsu: number[] = [];
+    for (const [k, q] of this.p) { const [s, t] = k.split("_").map(Number); if (Math.abs(s - u) < 2 && Math.abs(t - v) < 2) for (let i = q.bas; i < q.bas + q.n; i++) { const d = this.dugum[i]; if (d.k.length < 3 && d.x > u * PARCA - 4 && d.x < (u + 1) * PARCA + 4 && d.z > v * PARCA - 4 && d.z < (v + 1) * PARCA + 4) komsu.push(i); } }
+    a.dugum.forEach((d, i) => { this.dugum[bas + i] = { x: d.x, z: d.z, k: d.k.map((k) => k + bas) }; });
+    a.dugum.forEach((d, i) => { if (d.k.length > 1 || !sinir(d)) return; let e = 4.2, no = -1; for (const j of komsu) { const q = this.dugum[j], m = Math.hypot(q.x - d.x, q.z - d.z); if (m < e && !this.asfaltta((q.x + d.x) / 2, (q.z + d.z) / 2) && !this.dolu((q.x + d.x) / 2, (q.z + d.z) / 2, 0.3)) { e = m; no = j; } } if (no >= 0) { this.dugum[bas + i].k.push(no); this.dugum[no].k.push(bas + i); } });
+    this.p.set(ad, { bas, n: a.dugum.length, gecit: a.gecit.map((g) => ({ ...g, uc: [g.uc[0] + bas, g.uc[1] + bas] })) }); this.gecit = [...this.p.values()].flatMap((q) => q.gecit); this.surum++;
+  }
+  var(ad: string) { return this.sira.has(ad); }
+  cikar(ad: string) { const q = this.p.get(ad); if (!q) return; this.p.delete(ad); for (let i = q.bas; i < q.bas + q.n; i++) { for (const k of this.dugum[i].k) if (k < q.bas || k >= q.bas + q.n) { const d = this.dugum[k]; if (d) d.k = d.k.filter((j) => j !== i); } delete this.dugum[i]; } this.gecit = [...this.p.values()].flatMap((r) => r.gecit); this.surum++; }
+}
+
 export class Yayalar {
-  readonly liste: Yaya[] = []; private tohum: number; private gecitUcu = new Map<number, Gecit>(); private dolu: number[];
+  readonly liste: Yaya[] = []; private tohum: number; private gecitUcu = new Map<number, Gecit>(); private dolu: number[] = [];
   constructor(readonly ag: YayaAgi, sayi: number, turler: YayaTuru[], merkez: { x: number; z: number }, tohum = 1) {
-    this.tohum = tohum; for (const g of ag.gecit) { this.gecitUcu.set(g.uc[0], g); this.gecitUcu.set(g.uc[1], g); } this.dolu = [...ag.dugum.keys()].filter((i) => ag.dugum[i].k.length && !this.gecitUcu.has(i));
+    this.tohum = tohum; this.yenile();
     for (let i = 0; i < sayi; i++) { const tur = turler[i % turler.length], r = this.r(), y: Yaya = { x: 0, z: 0, yon: 0, hiz: 0, dogal: tur === "yasli" ? 0.83 + r * 0.14 : tur === "cocuk" ? 1.12 + r * 0.16 : 1.13 + r * 0.27, tur, hal: "yuru", faz: (i * 0.618 + this.r() * 0.01) % 1, gercek: 0, son: -1, hedef: 0, yan: 0, sure: 0, takili: 0 }; this.liste.push(y); this.yerlestir(y, merkez, 8, 62); }
   }
+  /** Ag degisti: yuklenen ve silinen parcalar. Yolu silinen yaya yeniden yerlestirilir. */
+  yenile() { const { ag } = this; this.gecitUcu.clear(); for (const g of ag.gecit) { this.gecitUcu.set(g.uc[0], g); this.gecitUcu.set(g.uc[1], g); } this.dolu = Object.keys(ag.dugum).map(Number).filter((i) => ag.dugum[i].k.length && !this.gecitUcu.has(i)); for (const y of this.liste) if (!ag.dugum[y.hedef] || (y.son >= 0 && !ag.dugum[y.son])) { y.x = 1e6; y.son = -1; y.hedef = this.dolu[0] ?? 0; } }
   private r() { this.tohum = (this.tohum * 1664525 + 1013904223) >>> 0; return this.tohum / 4294967296; }
   private yerlestir(y: Yaya, m: { x: number; z: number }, az: number, cok: number) {
     const aday = this.dolu.filter((i) => { const d = this.ag.dugum[i], u = Math.hypot(d.x - m.x, d.z - m.z); return u >= az && u <= cok; }); if (!aday.length) return;
@@ -81,7 +98,7 @@ export class Yayalar {
   private gecitte(y: Yaya) { const g = this.gecitUcu.get(y.hedef); return g && g === this.gecitUcu.get(y.son) && (g.uc[0] === y.hedef ? g.uc[1] : g.uc[0]) === y.son ? g : undefined; }
   adim(dt: number, araclar: AracDurumu[], merkez?: { x: number; z: number }) {
     const { ag } = this;
-    for (const y of this.liste) {
+    if (!this.dolu.length) return; for (const y of this.liste) {
       if (merkez && Math.hypot(y.x - merkez.x, y.z - merkez.z) > UZAK) this.yerlestir(y, merkez, 48, 88);
       const h = ag.dugum[y.hedef], s = ag.dugum[y.son] ?? h, L = Math.hypot(h.x - s.x, h.z - s.z) || 1, karsi = this.gecitte(y), yolda = ag.asfaltta(y.x, y.z), yan = karsi ? y.yan * 2 : y.yan; let hx = h.x - ((h.z - s.z) / L) * yan, hz = h.z + ((h.x - s.x) / L) * yan, hedefHiz = y.dogal;
       if (Math.hypot(hx - y.x, hz - y.z) < 0.55 && y.hal === "yuru") { this.sonraki(y); const q = ag.dugum[y.hedef]; hx = q.x; hz = q.z; }

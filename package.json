@@ -3,15 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "tsx araclar/isci.ts && next dev",
+    "build": "tsx araclar/isci.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "harita": "tsx araclar/isle.ts",
     "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts",
     "e2e": "playwright test --trace off",
-    "yayin": "NEXT_PUBLIC_PAKET=1 next build && tsx araclar/yayin.ts"
+    "yayin": "NEXT_PUBLIC_PAKET=1 tsx araclar/isci.ts && NEXT_PUBLIC_PAKET=1 next build && tsx araclar/yayin.ts",
+    "isci": "tsx araclar/isci.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -34,6 +35,7 @@
     "@types/three": "^0.180.0",
     "clipper-lib": "^6.4.2",
     "draco3dgltf": "^1.5.9",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "meshoptimizer": "^1.3.0",

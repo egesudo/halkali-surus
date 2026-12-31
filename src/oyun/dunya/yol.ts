@@ -7,7 +7,10 @@ import type { Malzemeler } from "./malzeme";
 import { boy, kenar, ornekle } from "./serit";
 
 export type AdliParca = Parca & { ad: string };
-export interface YolSonucu { gorsel: THREE.Group; carpisma: { kose: Float32Array; sira: Uint32Array }; yukseklik(x: number, z: number): number; asfaltta(x: number, z: number): boolean }
+export interface YolSonucu { gorsel: THREE.Group; carpisma: { kose: Float32Array; sira: Uint32Array }; yukseklik(x: number, z: number, ust?: number): number; asfaltta(x: number, z: number): boolean; kot: KotVerisi }
+/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1/0. */
+export interface KotVerisi { kose: Float32Array; sira: Uint32Array; asfalt: Uint8Array; u0: number; v0: number; nu: number; nv: number; bas: Uint32Array; oge: Uint32Array }
+export interface YolBaglami { parcalar: AdliParca[]; kotlar: KotVerisi[] }
 /** Bir doku karesinin metre karsiligi. */
 const KARE: Record<ZeminTuru, number> = { asfalt: 3, bordur: 1.6, kaldirim: 1.8, yaya: 1.6, avlu: 2.6, cim: 3, toprak: 3, saha: 3, su: 8 };
 const YUKARI = 0.008;
@@ -26,31 +29,39 @@ class Yigin {
   }
 }
 
+const H = 4;
 /** Ucgenlerin icinden kot okuyan izgara. */
-function kotOkuyucu(k: Float32Array, s: Uint32Array, asfalt?: Set<number>) {
-  const H = 4, g = new Map<number, number[]>(), an = (u: number, v: number) => (u + 4096) * 8192 + v + 4096;
-  for (let i = 0; i < s.length; i += 3) {
-    const x = [k[s[i] * 3], k[s[i + 1] * 3], k[s[i + 2] * 3]], z = [k[s[i] * 3 + 2], k[s[i + 1] * 3 + 2], k[s[i + 2] * 3 + 2]];
-    if (Math.abs((x[1] - x[0]) * (z[2] - z[0]) - (x[2] - x[0]) * (z[1] - z[0])) < 1e-7) continue;
-    for (let u = Math.floor(Math.min(...x) / H); u <= Math.floor(Math.max(...x) / H); u++) for (let v = Math.floor(Math.min(...z) / H); v <= Math.floor(Math.max(...z) / H); v++) { const q = an(u, v), l = g.get(q); if (l) l.push(i); else g.set(q, [i]); }
+export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Set<number>): KotVerisi {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < k.length; i += 3) { x0 = Math.min(x0, k[i]); x1 = Math.max(x1, k[i]); z0 = Math.min(z0, k[i + 2]); z1 = Math.max(z1, k[i + 2]); }
+  const n = s.length / 3, bayrak = new Uint8Array(n); asfalt.forEach((i) => (bayrak[i / 3] = 1)); if (!n) return { kose: k, sira: s, asfalt: bayrak, u0: 0, v0: 0, nu: 0, nv: 0, bas: new Uint32Array(1), oge: new Uint32Array(0) };
+  const u0 = Math.floor(x0 / H), v0 = Math.floor(z0 / H), nu = Math.floor(x1 / H) - u0 + 1, nv = Math.floor(z1 / H) - v0 + 1, say = new Uint32Array(nu * nv + 1);
+  const gez = (f: (hucre: number, ucgen: number) => void) => { for (let i = 0; i < s.length; i += 3) {
+    const a = s[i] * 3, b = s[i + 1] * 3, c = s[i + 2] * 3; if (Math.abs((k[b] - k[a]) * (k[c + 2] - k[a + 2]) - (k[c] - k[a]) * (k[b + 2] - k[a + 2])) < 1e-7) continue;
+    const ua = Math.floor(Math.min(k[a], k[b], k[c]) / H) - u0, ub = Math.floor(Math.max(k[a], k[b], k[c]) / H) - u0, va = Math.floor(Math.min(k[a + 2], k[b + 2], k[c + 2]) / H) - v0, vb = Math.floor(Math.max(k[a + 2], k[b + 2], k[c + 2]) / H) - v0; for (let u = ua; u <= ub; u++) for (let v = va; v <= vb; v++) f(u * nv + v, i); } };
+  gez((h) => say[h + 1]++); for (let i = 1; i < say.length; i++) say[i] += say[i - 1]; const bas = say.slice(), oge = new Uint32Array(say[say.length - 1]); gez((h, i) => (oge[say[h]++] = i)); return { kose: k, sira: s, asfalt: bayrak, u0, v0, nu, nv, bas, oge };
+}
+/** ust: bu kotun ustundeki yuzeyler (kopru) sayilmaz. Yuzey yoksa ucgen -1, kot 0. */
+export function kotOku({ kose: k, sira: s, u0, v0, nu, nv, bas, oge }: KotVerisi, x: number, z: number, ust = 3): [kot: number, ucgen: number] {
+  const u = Math.floor(x / H) - u0, v = Math.floor(z / H) - v0; let e = -Infinity, no = -1; if (u < 0 || v < 0 || u >= nu || v >= nv) return [0, -1];
+  for (let j = bas[u * nv + v]; j < bas[u * nv + v + 1]; j++) {
+    const i = oge[j], a = s[i] * 3, b = s[i + 1] * 3, c = s[i + 2] * 3, d = (k[b + 2] - k[c + 2]) * (k[a] - k[c]) + (k[c] - k[b]) * (k[a + 2] - k[c + 2]);
+    const p = ((k[b + 2] - k[c + 2]) * (x - k[c]) + (k[c] - k[b]) * (z - k[c + 2])) / d, q = ((k[c + 2] - k[a + 2]) * (x - k[c]) + (k[a] - k[c]) * (z - k[c + 2])) / d, r = 1 - p - q;
+    if (p >= -1e-4 && q >= -1e-4 && r >= -1e-4) { const h = p * k[a + 1] + q * k[b + 1] + r * k[c + 1]; if (h > e && h <= ust) { e = h; no = i; } }
   }
-  const ara = (x: number, z: number): [kot: number, ucgen: number] => {
-    let e = -Infinity, no = -1;
-    for (const i of g.get(an(Math.floor(x / H), Math.floor(z / H))) ?? []) {
-      const a = s[i] * 3, b = s[i + 1] * 3, c = s[i + 2] * 3, d = (k[b + 2] - k[c + 2]) * (k[a] - k[c]) + (k[c] - k[b]) * (k[a + 2] - k[c + 2]);
-      const p = ((k[b + 2] - k[c + 2]) * (x - k[c]) + (k[c] - k[b]) * (z - k[c + 2])) / d, q = ((k[c + 2] - k[a + 2]) * (x - k[c]) + (k[a] - k[c]) * (z - k[c + 2])) / d, r = 1 - p - q;
-      if (p >= -1e-4 && q >= -1e-4 && r >= -1e-4) { const h = p * k[a + 1] + q * k[b + 1] + r * k[c + 1]; if (h > e) { e = h; no = i; } }
-    }
-    return [e === -Infinity ? 0 : e, no];
-  };
-  return { yukseklik: (x: number, z: number) => ara(x, z)[0], asfaltta: (x: number, z: number) => !!asfalt?.has(ara(x, z)[1]) };
+  return [no < 0 ? 0 : e, no];
+}
+/** Birkac parcanin en ustteki yuzeyi. */
+export function kotCoklu(l: KotVerisi[]) {
+  const ara = (x: number, z: number, ust?: number) => { let e = -Infinity, as = false; for (const v of l) { const [h, i] = kotOku(v, x, z, ust); if (i >= 0 && h > e) { e = h; as = !!v.asfalt[i / 3]; } } return [e, as] as const; };
+  return { yukseklik: (x: number, z: number, ust?: number) => { const e = ara(x, z, ust)[0]; return e === -Infinity ? 0 : e; }, asfaltta: (x: number, z: number) => ara(x, z)[1] };
 }
 
-export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[]): YolSonucu {
+/** baglam: komsu parcalar; kavsak, gecit ve kot bilgisi verir, kendileri cizilmez. */
+export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[], baglam: YolBaglami = { parcalar: [], kotlar: [] }, yalnizKot = false): YolSonucu {
   const gorsel = new THREE.Group(), ck: number[] = [], cs: number[] = [];
   const asfalt = new Set<number>(), carp = (y: Yigin, yolMu = true) => { const o = ck.length / 3; if (yolMu) for (let i = 0; i < y.s.length; i += 3) asfalt.add(cs.length + i); for (const v of y.k) ck.push(v); for (const i of y.s) cs.push(o + i); };
-  const koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek: Record<string, unknown> = {}, sira = 0) => { const o = new THREE.Mesh(g, mt); o.receiveShadow = true; o.renderOrder = sira; Object.assign(o.userData, ek); gorsel.add(o); return o; };
-  const kavsaklar = parcalar.flatMap((p) => p.d), buyuk = kavsaklar.filter((k) => k.s <= 2).map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10 }));
+  const koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek: Record<string, unknown> = {}, sira = 0) => { const o = new THREE.Mesh(g, mt); if (yalnizKot) return o; o.receiveShadow = true; o.renderOrder = sira; Object.assign(o.userData, ek); gorsel.add(o); return o; };
+  const hepsi = [...parcalar, ...baglam.parcalar], kavsaklar = hepsi.flatMap((p) => p.d), buyuk = kavsaklar.filter((k) => k.s <= 2).map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10 }));
 
   for (const p of parcalar) {
     const [X, Z] = p.ad.split("_").map((v) => Number(v) * PARCA), tur = new Map<ZeminTuru, Yigin>();
@@ -73,14 +84,14 @@ export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[]): Y
       });
     }
     for (const [t, y] of tur) {
-      if (t === "bordur") bordurUstuneYay(y, p, X, Z, buyuk);
-      koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true }); carp(y, t === "asfalt");
+      if (t === "bordur" && !yalnizKot) bordurUstuneYay(y, p, X, Z, buyuk);
+      if (!yalnizKot) koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true }); carp(y, t === "asfalt");
     }
     kotluYol(p, m, koy, carp);
   }
-  const kose = Float32Array.from(ck), sira = Uint32Array.from(cs), { yukseklik, asfaltta } = kotOkuyucu(kose, sira, asfalt);
-  ustuneCiz(parcalar, kavsaklar, m, adlar, yukseklik, koy, gorsel);
-  return { gorsel, carpisma: { kose, sira }, yukseklik, asfaltta };
+  const kose = Float32Array.from(ck), sira = Uint32Array.from(cs), kot = kotDizini(kose, sira, asfalt), { yukseklik, asfaltta } = kotCoklu([kot, ...baglam.kotlar]);
+  if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, yukseklik, koy, gorsel);
+  return { gorsel, carpisma: { kose, sira }, yukseklik, asfaltta, kot };
 }
 
 /** Bordur tasinin ust yuzune, en yakin yuz kosesinin uzunluk ve boya bilgisini tasir. */
@@ -113,15 +124,15 @@ function kotluYol(p: AdliParca, m: Malzemeler, koy: Koy, carp: (y: Yigin) => voi
   if (ust.s.length) { koy(ust.geo("kenar"), m.asfalt, { kotlu: true }); koy(yan.geo(), m.beton, { kotlu: true }); carp(ust); carp(yan); }
 }
 
-function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, adlar: string[], kot: (x: number, z: number) => number, koy: Koy, gorsel: THREE.Group) {
+function ustuneCiz(parcalar: AdliParca[], hepsi: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, adlar: string[], kot: (x: number, z: number) => number, koy: Koy, gorsel: THREE.Group) {
   const yeni = () => ({ boya: new Yigin(), iz: new Yigin(), yama: new Yigin(), catlak: new Yigin(), rogar: new Yigin(), hissedilir: new Yigin() }), yiginlar = new Map(parcalar.map((p) => [p.ad, yeni()])); let { boya, iz, yama, catlak, rogar, hissedilir } = yeni();
   const gec_ = (ad: string) => ({ boya, iz, yama, catlak, rogar, hissedilir } = yiginlar.get(ad) ?? [...yiginlar.values()][0]);
-  const K = kavsaklar.map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10, s: k.s, n: k.n })), gec = parcalar.flatMap((p) => p.c ?? []).map((g) => ({ p: [g.p[0] / 100, g.p[1] / 100] as Nokta, a: g.a, g: g.g / 100 }));
+  const K = kavsaklar.map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10, s: k.s, n: k.n })), gecitler = (l: AdliParca[]) => l.flatMap((p) => p.c ?? []).map((g) => ({ p: [g.p[0] / 100, g.p[1] / 100] as Nokta, a: g.a, g: g.g / 100 })), gec = gecitler(parcalar), butunGec = gecitler(hepsi);
   const izgara = new Map<string, typeof K>(); for (const k of K) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = `${Math.floor(k.p[0] / 25) + a},${Math.floor(k.p[1] / 25) + b}`; izgara.set(q, [...(izgara.get(q) ?? []), k]); }
-  const yakin = (p: Nokta, pay: number) => (izgara.get(`${Math.floor(p[0] / 25)},${Math.floor(p[1] / 25)}`) ?? []).some((k) => uzaklik(k.p, p) < k.r + pay) || gec.some((g) => uzaklik(g.p, p) < GECIT_BOYU / 2 + pay - 0.4 && pay > 0);
+  const yakin = (p: Nokta, pay: number) => (izgara.get(`${Math.floor(p[0] / 25)},${Math.floor(p[1] / 25)}`) ?? []).some((k) => uzaklik(k.p, p) < k.r + pay) || butunGec.some((g) => uzaklik(g.p, p) < GECIT_BOYU / 2 + pay - 0.4 && pay > 0);
   // Baska bir yolun ustune dusen serit cizgisi cizilmez
   const yi = new Map<string, { y: YolParcasi; p: Nokta[]; j: number }[]>();
-  for (const pr of parcalar) for (const y of pr.y) if (y.s <= 5 && !y.y) { const p = noktalar(y.p); for (let j = 1; j < p.length; j++) for (const [x, z] of ornekle([p[j - 1], p[j]], 0, uzaklik(p[j - 1], p[j]), 8).map((q) => q.p)) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${Math.floor(x / 10) + a},${Math.floor(z / 10) + b}`, l = yi.get(k); if (!l) yi.set(k, [{ y, p, j }]); else if (l.at(-1)!.p !== p || l.at(-1)!.j !== j) l.push({ y, p, j }); } }
+  for (const pr of hepsi) for (const y of pr.y) if (y.s <= 5 && !y.y) { const p = noktalar(y.p); for (let j = 1; j < p.length; j++) for (const [x, z] of ornekle([p[j - 1], p[j]], 0, uzaklik(p[j - 1], p[j]), 8).map((q) => q.p)) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${Math.floor(x / 10) + a},${Math.floor(z / 10) + b}`, l = yi.get(k); if (!l) yi.set(k, [{ y, p, j }]); else if (l.at(-1)!.p !== p || l.at(-1)!.j !== j) l.push({ y, p, j }); } }
   const baskaYolda = (q: Nokta, y: YolParcasi) => (yi.get(`${Math.floor(q[0] / 10)},${Math.floor(q[1] / 10)}`) ?? []).some((o) => {
     if (o.y.i === y.i) return false; const a = o.p[o.j - 1], b = o.p[o.j], dx = b[0] - a[0], dz = b[1] - a[1], t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1);
     return t > 0 && t < 1 && Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]) < o.y.g / 20 + (o.y.i < y.i ? 0.5 : -0.31); // yan yana iki yolun kenar cizgileri ust uste binmez: biri kalir

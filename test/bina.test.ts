@@ -55,7 +55,7 @@ test("bozuk normal, olcek veya konum yok (tek bozuk piksel butun ekrani karartir
 });
 
 test("katman: yakindaki bina ayrintili, uzaktaki sade; geri donunce temizlenir", () => {
-  const k = new BinaKatmani(planlar, bosMalzemeler()), kam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 900); kam.position.set(-448, 2, -480); kam.updateMatrixWorld(); k.guncelle(kam, 42, true);
+  const k = new BinaKatmani(bosMalzemeler()), kam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 900); kam.position.set(-448, 2, -480); kam.updateMatrixWorld(); k.ekle("a", planlar); k.guncelle(kam, 42, true);
   const acik = planlar.filter((p) => k.yakinMi(p.i)); expect(acik.length).toBeGreaterThan(4); for (const p of planlar) { const u = Math.min(...p.ust.map((q) => uzaklik(q, [-448, -480]))); if (u < 38) expect(k.yakinMi(p.i)).toBe(true); if (u > 60) expect(k.yakinMi(p.i)).toBe(false); }
   const s = say(k.grup); console.log("telefon katman", s); expect(s.c).toBeLessThan(90);
   kam.position.x += 5000; kam.updateMatrixWorld(); k.guncelle(kam, 42, true); expect(planlar.some((p) => k.yakinMi(p.i))).toBe(false); k.kapat();
