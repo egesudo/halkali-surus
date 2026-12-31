@@ -1,5 +1,6 @@
 "use client";
 import type { Ayar } from "@/oyun/ayarlar";
+import { HAVA_ADLARI, type HavaSecimi } from "@/oyun/hava";
 import { saatYaz } from "@/oyun/zaman";
 import s from "./Ayarlar.module.css";
 
@@ -43,6 +44,17 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
         <input type="checkbox" checked={a.akis} onChange={(e) => degis({ akis: e.target.checked })} />
         Zaman ilerlesin
       </label>
+      <fieldset className={s.goruntu}>
+        <legend>Hava</legend>
+        <div className={s.sec}>
+          {(Object.entries(HAVA_ADLARI) as [HavaSecimi, string][]).map(([v, ad]) => (
+            <label key={v}>
+              <input type="radio" name="hava" checked={a.hava === v} onChange={() => degis({ hava: v })} />
+              <span>{ad}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className={s.satir}>
         <label htmlFor="ayar-ses">Ses düzeyi</label>
         <b aria-hidden>%{Math.round(a.ses * 100)}</b>

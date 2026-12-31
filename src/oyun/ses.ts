@@ -75,6 +75,8 @@ interface MotorKanali {
   cikis: GainNode;
 }
 export interface SesDurumu {
+  yagmur: number;
+  islak: number;
   ad?: TasitAdi;
   devir: number;
   gaz: number;
@@ -101,6 +103,8 @@ export class Ses {
   private ruzgar!: GainNode;
   private sokak!: GainNode;
   private ugultu!: GainNode;
+  private yagmur!: GainNode;
+  private su!: GainNode;
   private korna?: { o: OscillatorNode[]; g: GainNode };
   private tampon = new Map<string, AudioBuffer>();
   private yakin = new Map<number, { m: MotorKanali; p: PannerNode }>();
@@ -141,6 +145,8 @@ export class Ses {
     [this.lastik, this.lastikF] = hat(this.gurlt, "bandpass", 1150, 5);
     [this.ruzgar] = hat(this.gurlt, "bandpass", 620, 0.5, 0.6);
     [this.ugultu] = hat(kahve, "lowpass", 420, 0.3, 0.8);
+    [this.yagmur] = hat(this.gurlt, "highpass", 1900, 0.2, 0.85);
+    [this.su] = hat(this.gurlt, "bandpass", 3400, 0.5);
     [this.sokak] = hat(this.gurlt, "bandpass", 820, 0.8, 0.45);
   }
   private yap(d: Float32Array): AudioBuffer {
@@ -214,6 +220,9 @@ export class Ses {
     yum(this.lastik.gain, kay * 0.42, 0.05);
     yum(this.lastikF.frequency, 860 + v * 15 + kay * 220);
     yum(this.ugultu.gain, 0.16);
+    yum(this.yagmur.gain, d.yagmur * (d.ad && d.ad !== "motosiklet" ? 0.05 : 0.035), 0.4);
+    // Islak yolda tekerlek tislamasi
+    yum(this.su.gain, d.islak * Math.min(0.12, (v / 24) ** 1.4 * 0.1));
     yum(this.sokak.gain, 0.006 + Math.min(1, d.kalabalik / 8) * 0.012, 0.6);
     // Dinleyici kamera yonune bakar
     const L = c.listener;

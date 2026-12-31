@@ -9,7 +9,7 @@ export const DEGISIM = { bina: 0 };
 export const GOLGE = {
   uzakGolgeDoku: { value: null as THREE.Texture | null },
   uzakGolgeM: { value: new THREE.Matrix4() },
-  golgeAyar: { value: new THREE.Vector4() },
+  golgeAyar: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
 const PARS = /* glsl */ `

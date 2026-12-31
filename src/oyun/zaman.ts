@@ -23,7 +23,26 @@ export function gunesYonu(saat: number, o = new THREE.Vector3()): THREE.Vector3 
     -(Math.cos(ENLEM) * Math.sin(EGIM) - Math.sin(ENLEM) * c * Math.cos(H)),
   );
 }
-export const AY = new THREE.Vector3(-0.42, 0.62, 0.66).normalize();
+/** Ay alcaktayken ve yeni ayda gece isiginin geldigi yon. */
+const AY_YEDEK = new THREE.Vector3(-0.42, 0.62, 0.66).normalize();
+const AY_AYI = 29.53;
+/** Oyunun `gun`uncu gununde ay: evre 0 yeni, 0,5 dolunay. Oyun dolunaya yakin baslar. */
+export function ayDurumu(gun: number): { evre: number; aydinlik: number } {
+  const evre = (gun / AY_AYI + 0.44) % 1;
+  return { evre, aydinlik: (1 - Math.cos(evre * 2 * Math.PI)) / 2 };
+}
+/** Ay gunesten evresi kadar geride dolanir; ayni tutulum cizgisi uzerinde sayilir. */
+function ayYonu(saat: number, evre: number): THREE.Vector3 {
+  const boylam = Math.asin(Math.sin(EGIM) / Math.sin(23.44 * R)) + evre * 2 * Math.PI,
+    e = Math.asin(Math.sin(23.44 * R) * Math.sin(boylam)),
+    H = (saat - OGLE) * 15 * R - evre * 2 * Math.PI,
+    c = Math.cos(e);
+  return new THREE.Vector3(
+    -c * Math.sin(H),
+    Math.sin(ENLEM) * Math.sin(e) + Math.cos(ENLEM) * c * Math.cos(H),
+    -(Math.cos(ENLEM) * Math.sin(e) - Math.sin(ENLEM) * c * Math.cos(H)),
+  );
+}
 const ara = (l: [number, number][], x: number) => {
   if (x <= l[0][0]) return l[0][1];
   for (let i = 1; i < l.length; i++)
@@ -38,6 +57,7 @@ const ara = (l: [number, number][], x: number) => {
 export interface IsikDurumu {
   /** Isigin geldigi yon: gunes ya da ay. */ yon: THREE.Vector3;
   gunes: THREE.Vector3;
+  ay: THREE.Vector3;
   isik: THREE.Color;
   guc: number;
   cevre: number;
@@ -55,6 +75,10 @@ export interface IsikDurumu {
   /** Sokak lambasi ve far, 0..1. */ lamba: number;
   /** Yanan ev penceresi payi. */ ev: number;
   dukkan: number;
+  /** Tasit farlari, 0..1. */ far: number;
+  /** Bulut ortusu, 0..1. */ kapali: number;
+  sisYogunlugu: number;
+  /** Gokyuzune karisan sis. */ sisPayi: number;
 }
 /** Gunes yuksekligi (derece) -> degerler. */
 const TABLO: [
@@ -202,7 +226,7 @@ const TABLO: [
     },
   ],
 ];
-export function isikDurumu(saat: number): IsikDurumu {
+export function isikDurumu(saat: number, gun = 0): IsikDurumu {
   const gunes = gunesYonu(saat),
     h = Math.asin(THREE.MathUtils.clamp(gunes.y, -1, 1)) / R;
   let i = 1;
@@ -220,13 +244,32 @@ export function isikDurumu(saat: number): IsikDurumu {
       ],
       h,
     );
+  const { evre, aydinlik } = ayDurumu(gun + q / 24),
+    ay = ayYonu(q, evre),
+    // Ay ufka yakinken ve inceyken gece isigi kaynagini yitirir; kaybi gokyuzu isigi karsilar
+    ayPayi =
+      h > -3
+        ? 1
+        : ara(
+            [
+              [0.04, 0],
+              [0.2, 1],
+            ],
+            ay.y,
+          ) *
+          (0.12 + 0.88 * aydinlik);
   return {
-    yon: h > -3 ? gunes : AY.clone(),
+    yon: h > -3 ? gunes : ay.y > 0.04 ? ay.clone() : AY_YEDEK.clone(),
     gunes,
+    ay,
+    far: karanlik,
+    kapali: 0,
+    sisYogunlugu: 0.0016,
+    sisPayi: 0,
     isik: r("isik"),
-    guc: s("guc"),
+    guc: s("guc") * ayPayi,
     cevre: s("cevre"),
-    yari: s("yari"),
+    yari: s("yari") + 0.14 * (1 - ayPayi),
     yariUst: r("yu"),
     yariAlt: r("ya"),
     sis: r("sis"),
@@ -309,8 +352,14 @@ export const kalabalik = (saat: number) =>
   );
 export class Zaman {
   akis = true;
+  /** Gecen gun; ayin evresi buna bakar. */ gun = 0;
   constructor(public saat = ILK_SAAT) {}
   ilerle(dt: number) {
-    if (this.akis) this.saat = (this.saat + (dt * 24) / (GUN * 60)) % 24;
+    if (!this.akis) return;
+    this.saat += (dt * 24) / (GUN * 60);
+    if (this.saat >= 24) {
+      this.saat -= 24;
+      this.gun++;
+    }
   }
 }

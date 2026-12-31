@@ -99,12 +99,13 @@ test("goz alismasi sinirlar icinde kalir; aydinliga karanliktan hizli alisir", (
 test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
   expect(ayarCoz(null)).toEqual({ ...ILK_AYAR, saat: undefined });
   expect(ayarCoz("{bozuk")).toEqual(ILK_AYAR);
-  expect(ayarCoz('{"kalite":"ultra","ses":9,"saat":-3}')).toEqual({ ...ILK_AYAR, saat: undefined });
-  expect(ayarCoz('{"kalite":"orta","ses":0.2,"saat":21.5,"akis":false}')).toEqual({
+  expect(ayarCoz('{"kalite":"ultra","ses":9,"saat":-3,"hava":"toString"}')).toEqual({ ...ILK_AYAR, saat: undefined });
+  expect(ayarCoz('{"kalite":"orta","ses":0.2,"saat":21.5,"akis":false,"hava":"sisli"}')).toEqual({
     kalite: "orta",
     ses: 0.2,
     saat: 21.5,
     akis: false,
+    hava: "sisli",
   });
   expect(ayarCoz("null")).toEqual(expect.objectContaining({ kalite: "oto" }));
 });

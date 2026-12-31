@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { YANSIMA_KATMANI } from "../yansima/islak";
 import { DEGISIM, UZAK_KATMAN } from "../golge";
 import type { Malzemeler } from "./malzeme";
 import { parcaTuru, uzakParcala, yakinParcala } from "./bina";
@@ -90,6 +91,7 @@ export class BinaKatmani {
       );
       o.castShadow = o.receiveShadow = true;
       o.layers.enable(UZAK_KATMAN);
+      o.layers.enable(YANSIMA_KATMANI);
       o.sortObjects = false;
       this.grup.add(o);
       return o;
@@ -148,6 +150,7 @@ export class BinaKatmani {
       duvar = new THREE.Mesh(y.siva.geo(), this.m.siva);
     duvar.castShadow = duvar.receiveShadow = true;
     duvar.layers.enable(UZAK_KATMAN);
+    duvar.layers.enable(YANSIMA_KATMANI);
     this.grup.add(duvar);
     this.yakin.set(i, {
       duvar,

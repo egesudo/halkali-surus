@@ -178,6 +178,8 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   doku("yaya", "kilit_tas", 0xcfc8be);
   doku("avlu", "beton", 0xc4bfb5, 0.7);
   doku("bordur", "beton", 0xe2ddd2, 0.8);
+  // Su birikintisi yalniz sert zeminde olusur
+  for (const k of ["asfalt", "kaldirim", "yaya", "avlu", "yama"] as const) S(k).userData.suTutar = true;
   doku("cim", "toprak", 0x8fb26a, 1, 1.35);
   doku("siva", "siva", 0xf2f6ff, 0.8, SIVA_ISIK);
   doku("beton", "beton", 0xffffff, 0.8);

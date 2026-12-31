@@ -27,7 +27,15 @@ test("harita iki odagi da pay birakarak icine alir, baslangic noktasi kaymaz", (
 
 test("ek bina: kucuk, OSM binasina binen, yola giren ve parktaki iz elenir", () => {
   const osm = [oge(1, kare(0, 0, 12))],
-    yollar: Yol[] = [{ ...yol, p: [[-50, 60], [200, 60]] } as Yol],
+    yollar: Yol[] = [
+      {
+        ...yol,
+        p: [
+          [-50, 60],
+          [200, 60],
+        ],
+      } as Yol,
+    ],
     park = [kare(300, 0, 60)];
   const ek = [
     oge(10, kare(40, 0, 5)),

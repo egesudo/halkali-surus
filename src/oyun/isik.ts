@@ -19,6 +19,9 @@ import "./gece";
 import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
 import { Alisma, IsikOlcer } from "./pozlama";
+import { ISLAK, YANSIMA_KATMANI } from "./yansima/islak";
+import { KupYansima } from "./yansima/kup";
+import { YerYansimasi } from "./yansima/yer";
 import { ikili } from "./yukle";
 import { ILK_SAAT, isikDurumu, type IsikDurumu } from "./zaman";
 
@@ -35,6 +38,10 @@ export class Isik {
   private alan = 100;
   private boyut = 2048;
   private uzak?: UzakGolge;
+  private kup?: KupYansima;
+  private yer?: EffectPass;
+  /** Yansima haritasinin merkezi: oyuncu. */ readonly merkez = new THREE.Vector3();
+  private zaman = 0;
   readonly alisma = new Alisma();
   readonly olcer = new IsikOlcer();
   /** Saatin pozu ve o saatte beklenen ortalama parlaklik. */ private poz: [number, number] = [1, 0];
@@ -56,6 +63,9 @@ export class Isik {
     g.shadow.normalBias = 0.035;
     g.shadow.camera.near = 1;
     g.shadow.camera.far = 320;
+    // Isiklar yansima katmaninda da olmali: isik sayisi degisirse butun malzemeler yeniden derlenir
+    g.layers.enable(YANSIMA_KATMANI);
+    this.yari.layers.enable(YANSIMA_KATMANI);
     s.add(g, g.target);
     s.fog = new THREE.FogExp2(0xb4c3d2, 0.0016);
     s.add(this.yari, this.gok.mesh);
@@ -70,12 +80,14 @@ export class Isik {
     this.yari.color.copy(d.yariUst);
     this.yari.groundColor.copy(d.yariAlt);
     this.yari.intensity = d.yari;
-    (this.s.fog as THREE.FogExp2).color.copy(d.sis);
+    const sis = this.s.fog as THREE.FogExp2;
+    sis.color.copy(d.sis);
+    sis.density = d.sisYogunlugu;
     this.s.environmentIntensity = d.cevre;
     this.poz = [d.poz, d.parlaklik];
     const don = Math.atan2(d.gunes.x, d.gunes.z) - Math.atan2(GUNES.x, GUNES.z);
     this.s.environmentRotation.set(0, don, 0);
-    this.gok.kur(d, don);
+    this.gok.kur(d, don, this.zaman);
   }
   /** Gokyuzu ve cevre isigi; inmezse duz gokyuzu kalir. */
   async yukle(kok: string, doku: "yuksek" | "dusuk") {
@@ -133,6 +145,10 @@ export class Isik {
       n.setQualityMode("Medium");
       b.addPass(n);
     }
+    this.kup?.kapat();
+    this.kup = a.yansima ? new KupYansima(this.s) : undefined;
+    this.yer = a.yansima ? new EffectPass(this.k, new YerYansimasi(this.k)) : undefined;
+    if (this.yer) b.addPass(this.yer);
     b.addPass(
       new EffectPass(
         this.k,
@@ -173,11 +189,16 @@ export class Isik {
     if (this.gunes.intensity > 0 && this.uzak?.guncelle(Y, this.k.position)) this.uzak.ciz(this.r, this.s);
     this.r.toneMappingExposure = this.poz[0] * this.alisma.adim(dt, this.olcer.deger, this.poz[1]);
     if (!this.birlesim) return;
+    this.zaman += dt;
+    ISLAK.suHali.value.z = this.zaman % 1000;
+    this.kup?.guncelle(this.r, this.merkez);
+    if (this.yer) this.yer.enabled = ISLAK.suHali.value.x > 0.05;
     this.birlesim.render(dt);
     this.olcer.olc(this.r, this.birlesim.inputBuffer.texture, dt);
   }
   kapat() {
     this.uzak?.kapat();
+    this.kup?.kapat();
     this.olcer.kapat();
     this.birlesim?.dispose();
     this.gok.kapat();

@@ -123,7 +123,7 @@ export async function oyunBaslat(
     get harita() {
       return b.harita;
     },
-    yer: () => ({ x: oy.konum.x, z: oy.konum.z, yon: oy.yon, kimlik: { ...oy.kimlik } }),
+    yer: () => ({ x: oy.konum.x, z: oy.konum.z, yon: oy.yon, kimlik: { ...oy.kimlik }, gun: zaman.gun, hava: b.hava.tur }),
     ayarla: (a) => {
       if (a.ses !== undefined) ses.ayarla(a.ses);
       if (a.saat !== undefined) {
@@ -131,6 +131,7 @@ export async function oyunBaslat(
         gorunum.farUnut();
       }
       if (a.akis !== undefined) zaman.akis = a.akis;
+      if (a.hava !== undefined) b.hava.sec(a.hava);
     },
   };
 }
@@ -176,9 +177,9 @@ class Gosterge {
 
 /** ?debug ile acilan sinama kapisi: tarayici sinamalari ve ekran resimleri buradan surer. */
 function sinamaKapisi(b: Baglam, islev: object) {
-  const { ek, k, r, s, cevre, oy, park, yasam, gece, zaman, takip, ses, girdi, f } = b;
+  const { ek, k, r, s, cevre, oy, park, yasam, gece, zaman, hava, takip, ses, girdi, f } = b;
   const kapi = {
-    ...{ THREE, b, ek, k, r, s, cevre, oy, park, yasam, gece, zaman, takip, ses, girdi, fizik: f },
+    ...{ THREE, b, ek, k, r, s, cevre, oy, park, yasam, gece, zaman, hava, takip, ses, girdi, fizik: f },
     ...islev,
     trafik: () => b.trafik,
     cizer: () => b.cizer,

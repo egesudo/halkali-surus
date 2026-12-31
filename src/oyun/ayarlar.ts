@@ -1,12 +1,14 @@
 // Kullanicinin secimleri; yalniz bu cihazda saklanir.
+import { HAVA_ADLARI, type HavaSecimi } from "./hava";
 import type { Basamak } from "./kalite";
 export interface Ayar {
   kalite: "oto" | Basamak;
   /** 0..1 */ ses: number;
   /** Son saat; yoksa sabah. */ saat?: number;
   akis: boolean;
+  hava: HavaSecimi;
 }
-export const ILK_AYAR: Ayar = { kalite: "oto", ses: 0.8, akis: true };
+export const ILK_AYAR: Ayar = { kalite: "oto", ses: 0.8, akis: true, hava: "oto" };
 const YER = "halkali-ayar";
 /** Bozuk ya da eksik kayit ilk degerlere doner. */
 export function ayarCoz(m: string | null): Ayar {
@@ -18,6 +20,7 @@ export function ayarCoz(m: string | null): Ayar {
       ses: s(v?.ses, 0, 1) ?? ILK_AYAR.ses,
       saat: s(v?.saat, 0, 24),
       akis: typeof v?.akis === "boolean" ? v.akis : true,
+      hava: typeof v?.hava === "string" && Object.hasOwn(HAVA_ADLARI, v.hava) ? v.hava : "oto",
     };
   } catch {
     return { ...ILK_AYAR };

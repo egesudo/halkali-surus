@@ -7,6 +7,7 @@ import { malzemeleriKur } from "../dunya/malzeme";
 import { Yasam } from "../dunya/yasam";
 import { FizikDunya, SabitAdim } from "../fizik/dunya";
 import { GeceIsiklari } from "../gece";
+import { Hava, HAVA_ADLARI, havaUygula, type HavaSecimi } from "../hava";
 import { GirdiOkuyucu } from "../girdi";
 import { Isik } from "../isik";
 import { AYARLAR, ilkBasamak, KaliteSecici, type Basamak } from "../kalite";
@@ -163,7 +164,12 @@ export async function kur(
     zaman.saat = istenen;
     zaman.akis = false;
   }
-  const gun = isikDurumu(zaman.saat);
+  zaman.gun = devam?.gun ?? 0;
+  const hava = new Hava(),
+    istenenHava = adresSecimi("hava") ?? devam?.hava ?? secim.hava;
+  if (istenenHava in HAVA_ADLARI) hava.sec(istenenHava as HavaSecimi, true);
+  if (devam && secim.hava === "oto") hava.sec("oto");
+  const gun = havaUygula(isikDurumu(zaman.saat, zaman.gun), hava);
   isik.saat(gun);
   f.adim();
 
@@ -180,6 +186,7 @@ export async function kur(
     yasam,
     gece,
     zaman,
+    hava,
     girdi,
     bildir,
     kapatilacak,

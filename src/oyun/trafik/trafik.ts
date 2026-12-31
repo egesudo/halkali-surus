@@ -523,10 +523,11 @@ export class Trafik {
       if (!a.itik) this.ilerle(a, dt);
       else a.bekle += dt;
   }
+  /** Yagmurda ve siste yavaslarlar. */ hizCarpani = 1;
   private surucu(a: TrafikAraci, dt: number, engeller: Engel[]) {
     this.uzat(a);
     const menzil = 14 + (a.v * a.v) / 3 + a.v * 1.5;
-    let v0 = Math.min(a.hat.hiz(a.s) * (a.hat.tur === "donus" ? 1 : a.istek), a.ad === "otobus" ? 11.5 : 14),
+    let v0 = Math.min(a.hat.hiz(a.s) * (a.hat.tur === "donus" ? 1 : a.istek), a.ad === "otobus" ? 11.5 : 14) * this.hizCarpani,
       u = a.hat.boy - a.s;
     for (const h of a.rota) {
       if (u > menzil + 20) break;

@@ -6,6 +6,7 @@ import type { Arac } from "../fizik/arac";
 import type { FizikDunya, SabitAdim } from "../fizik/dunya";
 import type { GeceIsiklari } from "../gece";
 import type { GirdiOkuyucu } from "../girdi";
+import type { Hava, HavaTuru } from "../hava";
 import type { Isik } from "../isik";
 import type { TakipKamera } from "../kamera";
 import type { KaliteSecici } from "../kalite";
@@ -46,6 +47,8 @@ export interface Devam {
   z: number;
   yon: number;
   kimlik?: Kimlik;
+  gun?: number;
+  hava?: HavaTuru;
 }
 export interface HaritaBilgisi {
   resim: HaritaResmi;
@@ -66,6 +69,7 @@ export interface Baglam {
   readonly yasam: Yasam;
   readonly gece: GeceIsiklari;
   readonly zaman: Zaman;
+  readonly hava: Hava;
   readonly ses: Ses;
   readonly girdi: GirdiOkuyucu;
   readonly takip: TakipKamera;

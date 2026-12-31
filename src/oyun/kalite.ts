@@ -9,6 +9,8 @@ export interface KaliteAyari {
   uzakGolgeAlani: number;
   yumusakGolge: boolean;
   /** Oyuncunun farindan dusen golge. */ farGolgesi: boolean;
+  /** Arac boyasinda cevre, islak yerde ekran yansimasi. */ yansima: boolean;
+  /** Yagmur cizgisi sayisi. */ damla: number;
   ao: boolean;
   isima: boolean;
   oran: number;
@@ -27,6 +29,8 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolgeAlani: 760,
     yumusakGolge: true,
     farGolgesi: true,
+    yansima: true,
+    damla: 5200,
     ao: true,
     isima: true,
     oran: 1.5,
@@ -44,6 +48,8 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolgeAlani: 520,
     yumusakGolge: false,
     farGolgesi: false,
+    yansima: false,
+    damla: 2200,
     ao: false,
     isima: false,
     oran: 1.5,
@@ -61,6 +67,8 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolgeAlani: 0,
     yumusakGolge: false,
     farGolgesi: false,
+    yansima: false,
+    damla: 900,
     ao: false,
     isima: false,
     oran: 1,

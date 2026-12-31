@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { icinde, type Nokta } from "../ortak/geo";
 import { GOLGE } from "./golge";
+import { islakEkle, YANSIMA_KATMANI } from "./yansima/islak";
 
 const BOY = 8.2,
   MENZIL = 27,
@@ -48,6 +49,7 @@ if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vi
           )
             return;
           Object.assign(s.uniforms, GECE);
+          islakEkle(s, !!this.userData.suTutar);
           s.fragmentShader = s.fragmentShader
             .replace("#include <common>", `#include <common>${TANIM}`)
             .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GOVDE}`);
@@ -55,7 +57,7 @@ if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vi
       },
     });
     THREE.Material.prototype.customProgramCacheKey = function (this: M) {
-      return (this[OZEL] ?? "").toString();
+      return (this.userData.suTutar ? "su|" : "") + (this[OZEL] ?? "").toString();
     };
   }
 }
@@ -243,6 +245,7 @@ export class GeceIsiklari {
     this.iz.count = 0;
     this.iz.visible = false;
     this.iz.renderOrder = 3;
+    this.far.layers.enable(YANSIMA_KATMANI);
     this.grup.add(this.parilti, this.iz, this.far, this.far.target);
     this.atik.push(this.doku, top, pm, pg, h, hm, hg, this.iz, this.far);
   }

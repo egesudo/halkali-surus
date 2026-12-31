@@ -35,6 +35,8 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi) {
       konum: k.position,
       bakis: takip.bakisYonu,
       yakin,
+      yagmur: b.hava.yagmur,
+      islak: b.hava.islak,
       kalabalik: insanlar?.yuruyus.liste.filter((y) => uzak(y) < 25).length ?? 0,
     },
     dt,
