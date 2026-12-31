@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { beforeAll, expect, test } from "vitest";
-import { araziKur, demOku, type AraziSonucu } from "../araclar/arazi";
+import { araziKur, demOku, izgaraAlan, parcaArazi, type AraziSonucu } from "../araclar/arazi";
 import { zeminGirdisi } from "../araclar/girdi";
 import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "../araclar/yollar";
 import { Arazi, araziCoz, araziYaz, KENAR } from "@/ortak/arazi";
@@ -171,3 +171,44 @@ test.skipIf(!existsSync("public/harita/temel.json"))("harita dosyalari: komsu ke
   expect(n).toBeGreaterThan(100);
   expect(t.kaba.x0).toBeLessThan(-2100);
 });
+
+test("kopru tabliyesi altindaki yarigi izlemez: kisa aralikta egimi sicramaz", () => {
+  const alan = izgaraAlan(s.alan),
+    dosya = new Arazi(),
+    kotu: string[] = [];
+  dosya.ekle("-5_-2", parcaArazi(s.alan, "-5_-2"));
+  for (const x of [-1240.3, -1100, -1003.7]) expect(alan(x, -317.2)).toBeCloseTo(dosya.oku(x, -317.2), 3);
+  let n = 0,
+    en = 0;
+  for (const y of s.yollar) {
+    if (y.sinif > SURULEBILIR || !y.y.some((h) => Math.abs(h) > 0.6)) continue;
+    const l: number[] = [],
+      q: Nokta[] = [];
+    let kalan = 0;
+    for (let i = 1; i < y.p.length; i++) {
+      const [a, b] = [y.p[i - 1], y.p[i]],
+        L = uzaklik(a, b);
+      for (; kalan < L; kalan += 2) {
+        const t = kalan / L,
+          p: Nokta = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        // Yalniz yerden kopuk kisim
+        const h = y.y[i - 1] + (y.y[i] - y.y[i - 1]) * t;
+        l.push(Math.abs(h) > 0.6 ? alan(...p) + h : NaN);
+        q.push(p);
+      }
+      kalan -= L;
+    }
+    for (let i = 2; i < l.length; i++) {
+      const s = Math.abs(l[i] - 2 * l[i - 1] + l[i - 2]);
+      if (!(s >= 0)) continue;
+      n++;
+      en = Math.max(en, s);
+      if (s > 0.25) kotu.push(`${q[i].map(Math.round)} ${s.toFixed(2)}`);
+    }
+  }
+  console.log("tabliye", n, kotu.length, kotu.slice(0, 8).join(" | "));
+  expect(n).toBeGreaterThan(1500);
+  // Rampanin yere degdigi dort yerde en cok 20 cm'lik tumsek kaliyor
+  expect(kotu.length).toBeLessThan(6);
+  expect(en).toBeLessThan(0.42);
+}, 120_000);

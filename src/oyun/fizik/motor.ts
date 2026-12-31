@@ -51,6 +51,7 @@ export class Motor {
   /**
    * Teker donusu (rad/s) ve gaza gore cekis tekerlerine giden toplam tork (Nm).
    * yokus: egimi yenmek icin tekerlerde gereken tork; ust vites bunu tasiyamayacaksa buyutulmez.
+   * Eksiyse inis: gazsiz inerken kucuk viteste motor freni tutar.
    */
   adim(teker: number, gaz: number, geri: boolean, dt: number, yokus = 0): number {
     if (geri) this.vites = -1;
@@ -65,11 +66,19 @@ export class Motor {
       const ust = yukari[0] + gaz * yukari[1],
         alt = asagi[0] + gaz * asagi[1],
         bir = (v: number) => (bagli / this.a.vitesler[this.vites - 1]) * this.a.vitesler[v - 1];
-      const tasir = (v: number) =>
-        yokus <= 0 || gaz * this.tork(bir(v)) * this.a.vitesler[v - 1] * this.a.sonOran * VERIM > yokus * 1.15;
-      if (bagli > ust && this.vites < this.a.vitesler.length && (tasir(this.vites + 1) || bagli > kesici * 0.98)) {
+      const inis = yokus < 0 && gaz < 0.1,
+        tasir = (v: number) =>
+          yokus <= 0 || gaz * this.tork(bir(v)) * this.a.vitesler[v - 1] * this.a.sonOran * VERIM > yokus * 1.15;
+      if (
+        bagli > ust &&
+        this.vites < this.a.vitesler.length &&
+        (inis ? bagli > kesici * 0.95 : tasir(this.vites + 1) || bagli > kesici * 0.98)
+      ) {
         this.vites++;
         this.bekle = ara;
+      } else if (inis && this.vites > 1 && bir(this.vites - 1) < kesici * 0.6) {
+        this.vites--;
+        this.bekle = ara * 0.8;
       } else if (this.vites > 1 && bagli < alt && bir(this.vites - 1) < ust * 0.92) {
         this.vites--;
         this.bekle = ara * 0.8;
@@ -79,7 +88,9 @@ export class Motor {
     this.devir += (hedef - this.devir) * Math.min(1, dt * 14);
     if (this.bekle > 0.05) return 0;
     if (bagli > kesici) return 0;
-    const surtunme = bagli > rolanti * 1.2 ? (1 - gaz) * (12 + bagli * 0.005) * (this.a.tork[2][1] / 148) : 0;
+    // Agir tasitta inis freni (retarder) motor frenine eklenir
+    const inisFreni = yokus < 0 && gaz < 0.1 && kesici < 3000 ? 3 : 1,
+      surtunme = bagli > rolanti * 1.2 ? inisFreni * (1 - gaz) * (12 + bagli * 0.005) * (this.a.tork[2][1] / 148) : 0;
     return (gaz * this.tork(hedef) - surtunme * Math.sign(teker * oran || 1)) * oran * VERIM;
   }
 }

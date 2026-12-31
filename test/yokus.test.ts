@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { Arac, type Girdi, type TasitAyari, type Yardim } from "../src/oyun/fizik/arac";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
 import { TASITLAR } from "../src/oyun/tasitlar";
+import { sinirDuvarlari } from "../src/oyun/fizik/dunya";
+import { SINIR } from "../src/ortak/geo";
 import { TakipKamera } from "../src/oyun/kamera";
 
 beforeAll(() => FizikDunya.hazirla());
@@ -109,5 +111,41 @@ test("kamera yokusta yere girmez, bakis egimi izler", () => {
     T.sifirla({ konum: new THREE.Vector3(), donus, hiz: 10 });
     expect(k.position.y - k.position.z * e).toBeGreaterThan(0.59);
     expect(k.position.z).toBeLessThan(-3);
+  }
+});
+
+test("birakilan her tasit yokusta durur: konunca da, frenle durunca da", () => {
+  for (const ad of ["sedan", "minibus", "otobus", "motosiklet"] as const)
+    for (const e of [0.1, 0.2]) {
+      const k = kur(e, TASITLAR[ad].ayar);
+      if (ad === "motosiklet") expect(k.a.yukari.z).toBeLessThan(-e * 0.8);
+      kos(k, 5, {});
+      expect(Math.hypot(k.a.konum.x, k.a.konum.z), `${ad} ${e} konunca`).toBeLessThan(0.2);
+      k.a.hizVer(5);
+      for (let i = 0; i < 400 && k.a.hizKmh > 1; i++) kos(k, DT, { fren: 0.6 });
+      const p = k.a.konum.clone();
+      kos(k, 5, {});
+      expect(p.distanceTo(k.a.konum), `${ad} ${e} frenle`).toBeLessThan(0.35);
+    }
+});
+test("iniste kucuk vites hizi tutar", () => {
+  for (const [ad, egim, en] of [
+    ["otobus", 0.08, 50],
+    ["sedan", 0.08, 42],
+  ] as const) {
+    const k = kur(-egim, TASITLAR[ad].ayar);
+    k.a.hizVer(8);
+    kos(k, 20, {});
+    expect(k.a.hizKmh, ad).toBeLessThan(en);
+  }
+});
+test("harita duvari en alcak ve en yuksek yerde de tutar", () => {
+  for (const y of [0, 130]) {
+    const d = new FizikDunya();
+    sinirDuvarlari(d);
+    d.adim();
+    const z = (SINIR.z0 + SINIR.z1) / 2,
+      h = d.isin({ x: SINIR.x1 - 10, y: y + 1, z }, { x: 1, y: 0, z: 0 }, 20);
+    expect(h?.u, String(y)).toBeCloseTo(9, 0);
   }
 });

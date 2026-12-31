@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { SINIR } from "../../ortak/geo";
 
 export const ADIM = 1 / 120;
 export const GRUP = {
@@ -91,4 +92,11 @@ export class SabitAdim {
     }
     if (this.birikim < 0) this.birikim = 0;
   }
+}
+
+/** Haritanin kenarina gorunmez dort duvar: -30 ile 210 m arasi, arazinin en alcak ve en yuksek yerini asar. */
+export function sinirDuvarlari(f: FizikDunya) {
+  const { x0, x1, z0, z1, en, boy } = SINIR;
+  for (const x of [x0, x1]) f.kutu(x, 90, (z0 + z1) / 2, 2, 240, boy);
+  for (const z of [z0, z1]) f.kutu((x0 + x1) / 2, 90, z, en, 240, 2);
 }

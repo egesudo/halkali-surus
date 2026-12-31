@@ -124,6 +124,7 @@ export class Arac {
   private sol = v();
   private hz = v();
   private durma = 0;
+  /** Durmus arac: govdenin yaylanmasi park frenini cozmesin. */ private durdu = false;
   constructor(
     private d: FizikDunya,
     readonly a: TasitAyari,
@@ -184,11 +185,12 @@ export class Arac {
     let y = k.y;
     if (p.every((n) => n) && p.length >= 2) {
       const l = p as THREE.Vector3[],
-        on = l[0].clone().add(l[1]).multiplyScalar(0.5),
-        arka = l.at(-1)!.clone().add(l.at(-2)!).multiplyScalar(0.5),
+        iki = l.length === 2,
+        on = iki ? l[0] : l[0].clone().add(l[1]).multiplyScalar(0.5),
+        arka = iki ? l[1] : l.at(-1)!.clone().add(l.at(-2)!).multiplyScalar(0.5),
         i = on.clone().sub(arka).normalize(),
         sol = l[0].clone().sub(l[1]);
-      if (l.length > 2 && sol.lengthSq() > 0.2) {
+      if (!iki && sol.lengthSq() > 0.2) {
         const n = i.clone().cross(sol).normalize();
         q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(i), n, i));
       } else
@@ -282,7 +284,9 @@ export class Arac {
     } else if (!this.geri) this.durma = 0;
     const gaz = this.geri ? (g.gaz > 0.1 ? 0 : g.fren * 0.6) : g.gaz,
       // Destek kapaliyken egimde birakilan arac kayar
-      park = gaz < 0.02 && g.fren < 0.02 && this.hz.length() < 0.35 && (this.yardim.yokus || Math.abs(this.ileri.y) < 0.03),
+      dogru = this.hz.length(),
+      durdu = (this.durdu = gaz < 0.02 && (dogru < 0.35 || (this.durdu && dogru < 1.5))),
+      park = durdu && g.fren < 0.02 && (this.yardim.yokus || Math.abs(this.ileri.y) < 0.03),
       // Kalkista motor yuku alana kadar geriye kaymayi tutar
       kalkis = this.yardim.yokus && gaz >= 0.02 && mutlak < 1 && (this.geri ? hiz > 0.02 : hiz < -0.02),
       fren = this.geri ? g.gaz : g.fren;
@@ -299,7 +303,7 @@ export class Arac {
       cekis = a.tekerler.map((t, i) => (t.cekis ? i : -1)).filter((i) => i >= 0),
       ort = cekis.reduce((s, i) => s + this.tekerler[i].hiz, 0) / cekis.length;
     const yokus = a.kutle * 9.81 * this.ileri.y * a.tekerler[cekis[0]].r,
-      tork = this.motor.adim(ort, gaz, this.geri, dt, this.geri ? 0 : yokus) / cekis.length;
+      tork = this.motor.adim(ort, gaz, this.geri, dt, this.geri || Math.abs(this.ileri.y) < 0.03 ? 0 : yokus) / cekis.length;
     // Arka kayarsa dis on teker frenlenir: burun yola geri doner
     const donme = av.y,
       dingil = Math.abs(a.tekerler[0].z - a.tekerler.at(-1)!.z),

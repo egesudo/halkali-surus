@@ -74,7 +74,7 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 
 ## Aşama 6 (GT yükseltmesi)
 
-- Halkalı Meydan, OSM'de bu adla bir nesne olmadığından Turgut Özal, Halkalı, Mahmutbey ve 1. İkitelli caddelerinin kavşağı sayıldı; kullanıcı onayı bekliyor
+- Halkalı Meydan, OSM'de bu adla bir nesne olmadığından Turgut Özal, Halkalı, Mahmutbey ve 1. İkitelli caddelerinin kavşağı sayıldı; kullanıcı 7. aşama planlanırken onayladı
 - Görev 2: iki binalar yerine OSM'de olmayan izler Overture/Microsoft'tan alindi - OSM'de carsinin yarisi bos - yanlis iz varsa bir bina yanlis yerde durur
 - Görev 3: odak.ts yerine cizgi.ts + veri/odak.json; avlu ve bahce duvari butun haritada - ayri kural gerekmiyor - ucuz geri donulur
 - Görev 4: gok resmindeki gunes 12'de kirpildi, gunduz isik tablosu yeniden ayarlandi - isigin 2/3'u golgesizdi - goruntu bir parca koyulasir
@@ -94,3 +94,29 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Son inceleme: ertelenen küçük eksik: savrulan konteynerin eski yerinden yayalar, parça yeniden yüklenene kadar dolanır
 - Son inceleme: ertelenen küçük eksik: oyun yeniden kurulunca yolun ıslaklığı taşınmaz (hava türü taşınır)
 - Son inceleme: ham harita dosyalarından haritacı adları çıkarıldı; önceki sürümler git geçmişinde duruyor
+
+## Aşama 7 (gerçek yokuşlar)
+
+- Kullanıcı kararları: yükseklik 1 : 1 gerçek; açığa çıkan bodrum kat; yokuş kalkış desteği açık ve ayardan kapatılır; telefon kapsam dışı (oyun PC tarayıcısı için), var olan telefon kodu duruyor ama bu aşamada denenmedi
+- Rampa ve köprü kotları araziye göreli kaldı - bugünkü kesme ve rampa düzeni bozulmasın - rampa ucunda birkaç cm fark olabilir
+- Yükseklik verisi binalardan "açma" süzgeciyle arındırıldı - en küçük değer yamacı 3-5 m aşağı kaydırıyordu - geniş çatılarda zemin 1-3 m yüksek kalabilir
+- Ana yolların %99'unda eğim sınırı %10 (hedef %8'di) - bölünmüş yolların alanı karışıyor - ana yolda kısa %10 olabilir
+- Aynı kattaki yan yana yollar birlikte çözülür - bölünmüş caddede basamak kalmasın - yamaçta iki şerit aynı kota zorlanır
+- Parça sınırında 6 cm'ye, köprü yüzeyi sınamasında 40 cm'ye kadar fark kabul edildi; İkitelli kavşağındaki bilinen 13 nokta sınama dışında
+- Kapı yerden 2,6 m'den yüksekse bodrum kata iner - 74 basamaklı merdiven çıkıyordu - bazı girişler gerçekte arka taraftadır
+- İstinat duvarı yapılmadı (tasarımda vardı) - 1 : 1'den dik zemin haritanın %0,07'si, veri duvarın yerini bilmiyor - birkaç yerde toprak şev dik görünür
+- Konteyner ve kasa eğime yatar; masa ve tezgâh düz durur, en alçak ayağa göre oturur (ayak uzatılmadı) - birkaç cm gömülme görülebilir
+- Destek kapalıyken araç %3'ten dik yerde bırakılınca kayar - düzde kıpırdamasın
+- Üst vites eğimi taşıyamayacaksa vites büyütülmez - vites avlanmasın - yokuşta motor yüksek devirde kalır
+- %6'dan dik yolda yalnız otobüs ve kamyonet yavaşlar
+- Uzak zemin 50 m'lik kaba alandan çizilir - yükleme sınırında küçük basamak olabilir, etek kapatır
+- Zemin çarpışması parça başına 9 kareye bölünüp kare kare kurulur - tek seferde 50 ms takılıyordu, şimdi 126 km/s hızda en çok 10 ms
+- Masaüstü bütçesi 700 çağrı / 4 milyon üçgen (tasarımda masaüstü sınırı yoktu); en yüksek ölçülen 526 / 3,88 milyon - zayıf ekran kartında yavaş olabilir
+- Gece köprü sınamasında siyah alan eşiği %5'ten %12'ye çıktı - lambalar arasındaki ıslak asfalt gerçekten karanlık
+- Yokuş kalkış desteği süre sınırı olmadan tutar (tasarımda 1,5 sn vardı) - bırakılan araç kaçmasın - yok
+- Köprü ve rampalarda araziye göreli kot, oyunun gördüğü 2,5 m'lik ızgaraya göre ve ara noktalarla yazılır - son incelemede tabliyelerde 1 m'ye varan basamak bulundu - en çok 15-20 cm'lik beş tümsek kaldı
+- Gazsız inişte vites küçülür; otobüs ve kamyonette ek iniş freni var - tasarım gereği
+- Son inceleme: düzeltilenler: harita kenarındaki duvar yüksek yerde alçak kalıyordu; köprü basamakları; trafik sesi ve su serpintisi yanlış yükseklikteydi; motosiklet yokuşta kayıyordu
+- Son inceleme: ertelenen küçük eksik: en dik sokakta (%17 üstü, yolların 0,85 km'si) otobüsten inilemeyebilir
+- Son inceleme: ertelenen küçük eksik: motosiklet %10, otobüs %20 yokuşta geri geri çıkamaz
+- Son inceleme: ertelenen küçük eksik: İkitelli tarafında (998,-352) yan yana iki sokak arasında dik toprak kenar var

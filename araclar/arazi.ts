@@ -285,22 +285,85 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
   };
 
   // 3. Kotlu yolun goreli kotu: kesit - alan. Zemine degen uclari sifir kalir
-  const ayni = new Map<number, number>();
+  const izgara = izgaraAlan(alan),
+    ayni = new Map<number, number>();
   for (const y of sonuc) {
     if (!kotlu(y)) continue;
     y.y = y.y.map((h, i) => {
       if (Math.abs(h) < 0.001) return 0;
       const n = y.dugum[i];
       if (!ayni.has(n)) {
-        const v = d.get(n)!.x - alan(y.p[i][0], y.p[i][1]);
+        const v = d.get(n)!.x - izgara(y.p[i][0], y.p[i][1]);
         ayni.set(n, Math.abs(h) < 0.6 ? h : v);
       }
       return ayni.get(n)!;
     });
   }
+  // Tabliyenin alti yarik ya da tepe olabilir: iki dugum arasi mutlak kotta duz gitsin diye ara noktalar eklenir
+  let yeni = -1e9;
+  for (const y of sonuc) {
+    if (!kotlu(y)) continue;
+    const p: Nokta[] = [y.p[0]],
+      h = [y.y[0]],
+      n = [y.dugum[0]];
+    for (let i = 1; i < y.p.length; i++) {
+      const [a, b] = [y.p[i - 1], y.p[i]],
+        N = Math.ceil(uzaklik(a, b) / 1.25),
+        ha = y.y[i - 1] + izgara(...a),
+        hb = y.y[i] + izgara(...b),
+        // Yukselen yol yere, alcalan yol yerin ustune tasmaz
+        alt = Math.min(y.y[i - 1], y.y[i]),
+        ust = Math.max(y.y[i - 1], y.y[i]),
+        ara = Array.from({ length: N + 1 }, (_, j): [Nokta, number] => {
+          const t = j / N,
+            q: Nokta = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+            v = ha + (hb - ha) * t - izgara(...q);
+          return [q, alt >= 0 ? Math.max(0, v) : ust <= 0 ? Math.min(0, v) : v];
+        });
+      ara[0][1] = y.y[i - 1];
+      ara[N][1] = y.y[i];
+      // Gerekmeyen ara nokta yazilmaz: en cok 3 cm sapma
+      const bol = (u: number, v: number) => {
+        let en = 0.03,
+          k = -1;
+        for (let j = u + 1; j < v; j++) {
+          const s = Math.abs(ara[j][1] - ara[u][1] - ((ara[v][1] - ara[u][1]) * (j - u)) / (v - u));
+          if (s > en) [en, k] = [s, j];
+        }
+        if (k < 0) return;
+        bol(u, k);
+        p.push(ara[k][0]);
+        h.push(ara[k][1]);
+        n.push(yeni--);
+        bol(k, v);
+      };
+      if (Math.abs(y.y[i - 1]) > 0.001 || Math.abs(y.y[i]) > 0.001) bol(0, N);
+      p.push(b);
+      h.push(y.y[i]);
+      n.push(y.dugum[i]);
+    }
+    Object.assign(y, { p, y: h, dugum: n });
+  }
   return { yollar: sonuc, alan };
 }
 
+/** Oyunun gordugu arazi: alanin 2,5 metrelik izgarada dogrusal ara degeri. Dik yarikta alandan yarim metre ayrilabilir. */
+export function izgaraAlan(alan: Yukselti): Yukselti {
+  const m = new Map<string, number>(),
+    k = (i: number, j: number) => {
+      const ad = `${i},${j}`;
+      let v = m.get(ad);
+      if (v === undefined) m.set(ad, (v = Math.round(alan(i * ARALIK, j * ARALIK) * 100) / 100));
+      return v;
+    };
+  return (x, z) => {
+    const i = Math.floor(x / ARALIK),
+      j = Math.floor(z / ARALIK),
+      a = x / ARALIK - i,
+      b = z / ARALIK - j;
+    return (k(i, j) * (1 - a) + k(i + 1, j) * a) * (1 - b) + (k(i, j + 1) * (1 - a) + k(i + 1, j + 1) * a) * b;
+  };
+}
 export function parcaArazi(alan: Yukselti, ad: string): number[] {
   const [X, Z] = ad.split("_").map((v) => Number(v) * PARCA),
     h: number[] = [];

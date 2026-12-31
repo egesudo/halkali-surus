@@ -95,6 +95,8 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
       p = new Uint8Array(4 * 400),
       w = g.drawingBufferWidth,
       h = g.drawingBufferHeight;
+    // Isik olceri ayni karede okuma tamponunu bagli birakmis olabilir: bagliyken readPixels bos doner
+    (g as WebGL2RenderingContext).bindBuffer((g as WebGL2RenderingContext).PIXEL_PACK_BUFFER, null);
     let t = 0;
     for (const y of [0.3, 0.5, 0.7]) {
       g.readPixels((w - 400) >> 1, Math.floor(h * y), 400, 1, g.RGBA, g.UNSIGNED_BYTE, p);
