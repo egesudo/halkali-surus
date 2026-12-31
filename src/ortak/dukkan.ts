@@ -348,3 +348,15 @@ export const APARTMANLAR = [
   "ŞELALE",
   "GÜVEN",
 ].map((ad, i) => `${ad} APT.|No: ${((i * 37) % 118) + 1}`);
+
+/** baslik | alt yazi | zemin | vurgu. Isletmelerin hepsi uydurmadir. */
+export const REKLAMLAR = [
+  "BEREKET MARKET|Haftanın indirimi: Domates 24,90 TL|#b3202a|#ffd54a",
+  "ÇINARLI BAHÇE EVLERİ|2+1 ve 3+1 daireler, hemen teslim|#1d4b3a|#f0d9a0",
+  "DEMLİK ÇAY|Tavşan kanı, her demde|#7d2318|#ffffff",
+  "YILDIZ SÜRÜCÜ KURSU|B sınıfı kayıtlar başladı|#16356b|#ffcf3f",
+  "KÖŞE KAHVE|Kahvenin yanına sıcak künefe|#3a2a20|#f2c98a",
+  "ÖZLEM KIRTASİYE|Okula hazır mıyız?|#0d6e73|#ffe27a",
+  "MERKEZ OTO SERVİS|Kış bakımı: antifriz, balata, lastik|#22272e|#ff9d2e",
+  "LEZZET DÖNER|İkinci dürüm yarı fiyatına|#c2341a|#fff1c9",
+];

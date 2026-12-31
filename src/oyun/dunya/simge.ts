@@ -6,6 +6,7 @@ import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
 import { cizgiKur, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
+import { santiyeKur } from "./santiye";
 import type { Malzemeler } from "./malzeme";
 import { CAMI_RENGI, type BinaPlani } from "./plan";
 import type { AdliParca, YolSonucu } from "./yol";
@@ -437,6 +438,16 @@ export function simgeKur(
       parlak.push(...g.su.map((s) => boyali(s, 0x2f5560)));
       engeller.push(...g.engeller);
       agac.push(...g.agac);
+    } else if (al.t === "toprak") {
+      const q = noktalar(al.p);
+      if (!q.some(([x, z]) => Math.abs(x - X - PARCA / 2) < 1200 && Math.abs(z - Z - PARCA / 2) < 1200)) continue;
+      const g = santiyeKur({ p: q, burada, yukseklik: yol.yukseklik, bos: (k) => bos(k, 1.5) });
+      tas.push(...g.tas);
+      celik.push(...g.celik);
+      engeller.push(...g.engeller);
+      const e = D.k.length / 3;
+      D.k.push(...g.duvar.k);
+      D.s.push(...g.duvar.s.map((v) => v + e));
     }
 
   // Harita sinirinda beton bariyer ve levha

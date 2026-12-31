@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { REKLAMLAR } from "../../ortak/dukkan";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
 
 /** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
 const ATLAS = { dukkan: [3, 1024, 136], yan: [6, 256, 178], apartman: [4, 384, 72] } as const;
-export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali";
+export type LevhaTuru =
+  "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali" | "hiz" | "park" | "pano";
 export interface Malzemeler {
   asfalt: THREE.Material;
   bordur: THREE.Material;
@@ -541,7 +543,55 @@ diffuseColor.rgb=r;}`;
                       c.fillRect(262, 40, 500, h - 80);
                       yazi(c, "YOL KAPALI", w / 2, h / 2 + 4, 460, 88, "#1b1b1b");
                     })
-                  : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
+                  : tur === "hiz" || tur === "park"
+                    ? tuval(256, 256, (c, w) => {
+                        const daire = (r: number, f: string) => {
+                          c.fillStyle = f;
+                          c.beginPath();
+                          c.arc(w / 2, w / 2, r, 0, 7);
+                          c.fill();
+                        };
+                        c.fillStyle = "#c21722";
+                        c.fillRect(0, 0, w, w);
+                        daire(127, "#c21722");
+                        daire(98, tur === "hiz" ? "#f6f6f3" : "#1c4fa8");
+                        if (tur === "hiz") yazi(c, metin, w / 2, w / 2 + 8, 170, 138, "#111");
+                        else {
+                          c.strokeStyle = "#c21722";
+                          c.lineWidth = 26;
+                          c.beginPath();
+                          c.moveTo(58, 58);
+                          c.lineTo(w - 58, w - 58);
+                          c.stroke();
+                        }
+                      })
+                    : tur === "pano"
+                      ? tuval(1024, 536, (c, w, h) => {
+                          const [ad, alt, zemin, vurgu] = REKLAMLAR[Number(metin)].split("|"),
+                            g = c.createLinearGradient(0, 0, w, h);
+                          g.addColorStop(0, zemin);
+                          g.addColorStop(1, `#${new THREE.Color(zemin).multiplyScalar(0.55).getHexString()}`);
+                          c.fillStyle = g;
+                          c.fillRect(0, 0, w, h);
+                          // Kosede iri daireler ve altta vurgu seridi
+                          c.globalAlpha = 0.16;
+                          c.fillStyle = vurgu;
+                          for (const [x, y, r] of [
+                            [w * 0.94, h * 0.12, 210],
+                            [w * 0.8, h * 0.02, 130],
+                            [w * 0.04, h * 0.98, 170],
+                          ]) {
+                            c.beginPath();
+                            c.arc(x, y, r, 0, 7);
+                            c.fill();
+                          }
+                          c.globalAlpha = 1;
+                          c.fillStyle = vurgu;
+                          c.fillRect(0, h - 96, w, 96);
+                          yazi(c, ad, w / 2, h * 0.38, w - 90, 150, "#ffffff");
+                          yazi(c, alt, w / 2, h - 46, w - 70, 56, zemin);
+                        })
+                      : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
     l = new THREE.MeshStandardMaterial({
       map: d,
       roughness: tur === "dukkan" ? 0.5 : 0.35,

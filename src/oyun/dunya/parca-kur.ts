@@ -13,6 +13,7 @@ import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../park";
+import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
@@ -180,6 +181,9 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    const levhalar = levhaKur(p, yol, icerde, arac ?? (() => false), this.m, esya.engeller);
+    for (const o of levhalar.mesh) yol.gorsel.add(o);
+    esya.engeller.push(...levhalar.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
