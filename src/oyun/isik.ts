@@ -21,7 +21,7 @@ export class Isik {
   }
   /** Gokyuzu ve cevre isigi; inmezse duz gokyuzu kalir. */
   async yukle(kok: string, doku: "yuksek" | "dusuk") {
-    const [h, g] = await Promise.all([ikili(kok + "gok/isik.hdr", (a) => new HDRLoader().loadAsync(a)), new THREE.TextureLoader().loadAsync(`${kok}gok/gorunum-${doku}.webp`)]);
+    const [h, g] = await Promise.all([ikili(kok + "gok/isik.hdr", (a) => new HDRLoader().loadAsync(a)), ikili(`${kok}gok/gorunum-${doku}.webp`, (a) => new THREE.TextureLoader().loadAsync(a))]);
     h.mapping = g.mapping = THREE.EquirectangularReflectionMapping; g.colorSpace = THREE.SRGBColorSpace; const p = new THREE.PMREMGenerator(this.r), c = p.fromEquirectangular(h); h.dispose(); p.dispose();
     this.s.environment = c.texture; this.s.environmentIntensity = 0.85; this.s.background = g; this.s.backgroundIntensity = 1.25; this.atik.push(c, g);
   }

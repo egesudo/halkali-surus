@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
 
 export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan";
@@ -56,7 +57,7 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
     hepsi++;
     const t = async (deneme: number): Promise<void> => {
       try {
-        const d = await yukleyici.loadAsync(a.kok + yol); if (kapali) return d.dispose();
+        const d = await ikili(a.kok + yol, (adres) => yukleyici.loadAsync(adres)); if (kapali) return d.dispose();
         d.wrapS = d.wrapT = THREE.RepeatWrapping; d.anisotropy = a.keskinlik; if (renk) d.colorSpace = THREE.SRGBColorSpace;
         dokular.push(d); tak(d);
       } catch { if (deneme < 6 && !kapali) { setTimeout(() => void t(deneme + 1), 1000 * 2 ** deneme); } }
