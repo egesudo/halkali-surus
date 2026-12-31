@@ -178,7 +178,7 @@ class Gosterge {
   private bilgi() {
     const { calls, triangles } = this.b.r.info.render,
       hizi = this.sure ? Math.round((this.kareler * 1000) / this.sure) : "–";
-    return `${hizi} kare/sn • ${this.b.secici.basamak} • ${calls} çağrı • ${Math.round(triangles / 1000)} bin üçgen`;
+    return `${hizi} kare/sn • ${this.b.secici.basamak} %${Math.round(this.b.secici.oran * 100)} • ${calls} çağrı • ${Math.round(triangles / 1000)} bin üçgen`;
   }
 }
 

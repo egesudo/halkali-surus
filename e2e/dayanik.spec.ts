@@ -1,9 +1,18 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 // Aksilikler: baglam kopmasi, kapali depo, gec gelen harita, yuksek yol.
+interface Arac {
+  konum: import("three").Vector3;
+  donus: import("three").Quaternion;
+  hizVer(v: number): void;
+}
+type Hasar = { izler: { derinlik: number }[] };
 interface O {
+  THREE: typeof import("three");
+  fizik: { kutu(x: number, y: number, z: number, a: number, b: number, c: number): void };
+  b: { hava: { tur: string; sec(t: string, hemen?: boolean): void }; zaman: { gun: number; saat: number } };
   r: import("three").WebGLRenderer;
-  oy: { konum: { x: number; y: number; z: number }; arac: object | null; degis(): string | undefined };
+  oy: { konum: { x: number; y: number; z: number }; arac: Arac | null; kimlik: { hasar?: Hasar }; degis(): string | undefined };
   girdi: { olay(o: string): void };
   git(x: number, z: number): void;
   ilerlet(sn: number): void;
@@ -25,6 +34,38 @@ test("kopan ekran baglami oyunu kaldigi yerden yeniden kurar", async ({ page }) 
     q.git(300, 300);
     (window as unknown as { eski: unknown }).eski = q;
   });
+  const hal = () =>
+    o(page, (q) => {
+      const h = q.oy.kimlik.hasar!;
+      return [h.izler.length, h.izler[0]?.derinlik, q.b.hava.tur, q.b.zaman.gun, Math.round(q.b.zaman.saat)];
+    });
+  await expect
+    .poll(
+      () =>
+        o(page, (q) => {
+          for (let i = 0; i < 12; i++) q.cevre.akit(300, 300, 5);
+          return q.cevre.hazir(q.oy.konum.x, q.oy.konum.z);
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await page.evaluate(() => {
+    const q = (window as unknown as { __oyun: O }).__oyun,
+      V = q.THREE.Vector3;
+    q.b.hava.sec("sisli", true);
+    q.b.zaman.gun = 3;
+    q.b.zaman.saat = 21;
+    q.ilerlet(0.5);
+    // Duvara carpan arac: hasar gercek yoldan olusur
+    const a = q.oy.arac!,
+      i = new V(0, 0, 1).applyQuaternion(a.donus),
+      w = a.konum.clone().addScaledVector(i, 8);
+    q.fizik.kutu(w.x, a.konum.y + 1, w.z, 2, 2, 2);
+    a.hizVer(12);
+    q.ilerlet(0.8);
+  });
+  const once = await hal();
+  expect(once[0]).toBeGreaterThan(0);
   const a = await o(page, (q) => ({ x: q.oy.konum.x, z: q.oy.konum.z }));
   await o(page, (q) => q.r.forceContextLoss());
   await expect
@@ -40,6 +81,7 @@ test("kopan ekran baglami oyunu kaldigi yerden yeniden kurar", async ({ page }) 
   await hazir(page);
   const b = await o(page, (q) => ({ x: q.oy.konum.x, z: q.oy.konum.z }));
   expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(15);
+  expect(await hal()).toEqual(once);
 });
 test("depo kapaliyken kalite secimi yine gecerlidir", async ({ page }) => {
   await page.addInitScript(() => {

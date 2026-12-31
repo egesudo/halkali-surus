@@ -83,7 +83,8 @@ export class Hava {
   }
 }
 
-const GRI = new THREE.Color();
+const GRI = new THREE.Color(),
+  SEHIR = new THREE.Color(0x7d6a5c);
 /** Havayi saatin isigina uygular; `d` degisir. */
 export function havaUygula(d: IsikDurumu, h: Pick<Hava, "kapali" | "yagmur" | "sis">): IsikDurumu {
   const k = Math.max(h.kapali, h.sis * 0.85),
@@ -107,6 +108,9 @@ export function havaUygula(d: IsikDurumu, h: Pick<Hava, "kapali" | "yagmur" | "s
   don(d.ust, k, 1.25);
   don(d.ufuk, k * 0.85, 0.9);
   don(d.bulut, k, 0.8);
+  // Sehrin isigi alcak buluttan geri vurur: kapali gece zifiri karanlik olmaz
+  d.yariUst.lerp(SEHIR, 0.55 * k * d.lamba);
+  d.yariAlt.lerp(SEHIR, 0.2 * k * d.lamba);
   // Kapali ve yagisli gunde farlar yanar
   d.far = Math.max(d.lamba, Math.min(1, h.yagmur * 1.2), h.sis);
   return d;

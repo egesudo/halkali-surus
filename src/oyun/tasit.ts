@@ -506,11 +506,17 @@ export class TasitCizer {
         o.dispose();
       }
   }
+  private yakinda = 0;
+  private sikma = 1;
   basla(k: THREE.Camera) {
     k.updateMatrixWorld();
     this.kesit.setFromProjectionMatrix(this.a.multiplyMatrices(k.projectionMatrix, this.b.copy(k.matrixWorld).invert()));
     this.goz.setFromMatrixPosition(k.matrixWorld);
     this.zaman = performance.now() / 1000;
+    // Kalabalik otoparkta ayrinti cemberi daralir: ayrintili arac sayisi asagi yukari sabit kalir
+    const hedef = Math.max(1, Math.sqrt(this.yakinda / (this.m.doku === "yuksek" ? 45 : 13)));
+    this.sikma += (hedef - this.sikma) * (hedef > this.sikma ? 1 : 0.05);
+    this.yakinda = 0;
     this.cizilen = 0;
     this.m.hasar.basla();
     for (const q of this.kume.values()) q.n = q.t = 0;
@@ -518,7 +524,7 @@ export class TasitCizer {
   ekle(d: TasitCizimi) {
     const T = TASITLAR[d.ad],
       u0 = this.goz.distanceTo(d.konum),
-      u = d.duruyor ? u0 * (this.m.doku === "yuksek" ? 1.75 : 1.3) : u0;
+      u = (d.duruyor ? u0 * (this.m.doku === "yuksek" ? 1.75 : 1.3) : u0) * this.sikma;
     this.kure.center.copy(d.konum);
     this.kure.radius = T.olcu.boy * 0.75;
     if (u0 > 45 && !this.kesit.intersectsSphere(this.kure)) return;
@@ -551,6 +557,7 @@ export class TasitCizer {
       this.kume.set(ad, (k = y));
     }
     this.cizilen++;
+    if (u0 < 70) this.yakinda++;
     const M = this.a.compose(d.konum, d.donus, birim);
     if (d.yatis) M.multiply(this.b.makeRotationZ(-d.yatis));
     const i = k.n++,

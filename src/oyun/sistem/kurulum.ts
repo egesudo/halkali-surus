@@ -29,7 +29,7 @@ export interface Kurulum {
   b: Baglam;
   kapat(): void;
   /** Kalite basamagini cozunurluge ve goruntu etkilerine yansitir. */
-  uygula(basamak: Basamak): void;
+  uygula(d: { basamak?: Basamak; oran?: number }): void;
   /** Dokular indi. */
   malzemeHazir: Promise<void>;
 }
@@ -131,13 +131,19 @@ export async function kur(
     isik.boyutla(w, h);
   };
   const gece = new GeceIsiklari();
-  const uygula = (basamak: Basamak) => {
-    r.setPixelRatio(Math.min(devicePixelRatio, AYARLAR[basamak].oran));
+  let simdiki = ilk,
+    carpan = 1;
+  const uygula = ({ basamak, oran }: { basamak?: Basamak; oran?: number }) => {
+    simdiki = basamak ?? simdiki;
+    carpan = oran ?? carpan;
+    const a = AYARLAR[simdiki];
+    r.setPixelRatio(Math.min(devicePixelRatio, a.oran) * carpan);
     boyutla();
-    isik.kur(AYARLAR[basamak]);
-    gece.kur(AYARLAR[basamak].farGolgesi);
+    if (!basamak) return;
+    isik.kur(a);
+    gece.kur(a.farGolgesi);
   };
-  uygula(ilk);
+  uygula({ basamak: ilk });
   const goz = new ResizeObserver(boyutla);
   goz.observe(tuval);
   kapatilacak.push(() => goz.disconnect());

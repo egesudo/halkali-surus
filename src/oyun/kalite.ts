@@ -80,31 +80,46 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
   },
 };
 
-/** Kare surelerine bakip basamagi degistirir. */
+/** Cozunurluk carpani: basamaktan once bunlar denenir. */
+const ORANLAR = [1, 0.85, 0.7];
+/** Kare surelerine bakip once cozunurlugu, yetmezse basamagi degistirir. */
 export class KaliteSecici {
   private yavas = 0;
   private hizli = 0;
   private indi = false;
+  private kacinci = 0;
   constructor(
     public basamak: Basamak,
     private tavan: Basamak = "yuksek",
   ) {}
-  /** Basamak degistiyse yenisini dondurur. */
-  kare(ms: number): Basamak | undefined {
+  get oran() {
+    return ORANLAR[this.kacinci];
+  }
+  /** Yalniz degiseni dondurur. */
+  kare(ms: number): { basamak?: Basamak; oran?: number } | undefined {
     if (ms > 500) return;
     this.yavas = ms > 33.4 ? this.yavas + ms : Math.max(0, this.yavas - ms * 2);
     this.hizli = ms < 14 ? this.hizli + ms : 0;
     const i = SIRA.indexOf(this.basamak);
     if (this.yavas >= 2000) {
       this.yavas = 0;
+      if (this.kacinci < ORANLAR.length - 1) {
+        this.kacinci++;
+        return { oran: this.oran };
+      }
       if (i > 0) {
         this.indi = true;
-        return (this.basamak = SIRA[i - 1]);
+        this.kacinci = 0;
+        return { basamak: (this.basamak = SIRA[i - 1]), oran: 1 };
       }
     }
     if (this.hizli >= 10000) {
       this.hizli = 0;
-      if (!this.indi && i < SIRA.indexOf(this.tavan)) return (this.basamak = SIRA[i + 1]);
+      if (this.kacinci > 0) {
+        this.kacinci--;
+        return { oran: this.oran };
+      }
+      if (!this.indi && i < SIRA.indexOf(this.tavan)) return { basamak: (this.basamak = SIRA[i + 1]) };
     }
   }
 }
