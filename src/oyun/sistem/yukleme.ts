@@ -1,10 +1,11 @@
 // Ilk kareden sonra inen varliklar: gok, agac, insan, trafik agi, kroki, tasit modelleri. Biri inmezse oyun onsuz surer.
+import * as THREE from "three";
 import type { Kroki } from "../../ortak/bicim";
 import { haritaCiz } from "../kroki";
 import { TasitCizer, TasitModelleri } from "../tasit";
 import type { TrafikAgi } from "../trafik/serit";
 import { Insanlar } from "../yaya/insanlar";
-import { dene, json, model } from "../yukle";
+import { dene, ikili, json, model } from "../yukle";
 import type { Baglam } from "./baglam";
 
 export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<unknown>, trafikKur: (ag: TrafikAgi) => void) {
@@ -12,8 +13,15 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     yuksek = d === "yuksek",
     glb = (ad: string) => model(`${kok}varlik/model/${ad}.glb`, sinyal);
   const agac = async () => {
-    const [yakin, orta] = await Promise.all([glb(`agac-${d}`), glb(`agac-${yuksek ? "dusuk" : "uzak"}`)]);
-    if (!b.kapaliMi()) cevre.esya.agacKur(yakin.scene, orta.scene, b.r);
+    const [yakin, orta, yaprak] = await Promise.all([
+      glb(`agac-${d}`),
+      glb(`agac-${yuksek ? "dusuk" : "uzak"}`),
+      dene(() => ikili(`${kok}varlik/doku/yaprak.webp`, (a) => new THREE.TextureLoader().loadAsync(a)), sinyal),
+    ]);
+    yaprak.colorSpace = THREE.SRGBColorSpace;
+    yaprak.anisotropy = 4;
+    if (!b.kapaliMi()) cevre.esya.agacKur(yakin.scene, orta.scene, yaprak, b.r);
+    else yaprak.dispose();
   };
   const sokak = async () => {
     const [a, u] = await Promise.all([glb(`yasam-${d}`), ...(yuksek ? [glb("yasam-dusuk")] : [])]);
