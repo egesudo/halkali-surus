@@ -2,7 +2,7 @@
 import { noktalar } from "../../ortak/bicim";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Engel, EsyaPlani } from "./esya";
-import type { BinaPlani } from "./plan";
+import { balkonZari, CAMASIR, type BinaPlani } from "./plan";
 import { boy, ornekle } from "./serit";
 import type { AdliParca } from "./yol";
 
@@ -10,7 +10,7 @@ export const YASAM_MODELLERI = ["kedi_dur", "kedi_otur", "kedi_yat", "kopek_dur"
 export type YasamModeli = (typeof YASAM_MODELLERI)[number];
 /** Duran insanlar: oturan ikisi, cay icen, satici ikisi, alisveriste ikisi. */
 export const POZLAR = ["otur1", "otur2", "cay", "satici1", "satici2", "bakan1", "bakan2"] as const; export type Poz = (typeof POZLAR)[number];
-export interface YasamPlani { /** x, z, yon, ton (0..1) dorderli. */ nesne: Partial<Record<YasamModeli, number[]>>; /** x, z, yon, ton. */ kisi: Partial<Record<Poz, number[]>>; /** x, z, sayi. */ suru: number[]; /** x, y, z, yon, olcek; y yerden degil mutlak. */ bayrak: number[]; /** Tel parcalari: iki ucun x, y, z'si. */ tel: number[]; engeller: Engel[] }
+export interface YasamPlani { /** x, z, yon, ton (0..1) dorderli. */ nesne: Partial<Record<YasamModeli, number[]>>; /** x, z, yon, ton. */ kisi: Partial<Record<Poz, number[]>>; /** x, z, sayi. */ suru: number[]; /** x, y, z, yon, olcek; y yerden degil mutlak. */ bayrak: number[]; /** Tel parcalari: iki ucun x, y, z'si. */ tel: number[]; /** Pazarin kendi ampulleri: x, z. */ isik: number[]; engeller: Engel[] }
 
 const ONCE = new WeakMap<Nokta[], boolean>();
 /** Haftalik pazarin kuruldugu otoparklar. */
@@ -18,7 +18,7 @@ export function pazarMi(p: Nokta[]): boolean { let v = ONCE.get(p); if (v === un
 export interface YasamGirdisi { parca: AdliParca; binalar: BinaPlani[]; esya: EsyaPlani; otopark: Nokta[][]; burada(q: Nokta): boolean; asfaltta(x: number, z: number): boolean; kot(x: number, z: number): number; icerde(q: Nokta): boolean }
 
 export function yasamPlani(g: YasamGirdisi): YasamPlani {
-  const s: YasamPlani = { nesne: {}, kisi: {}, suru: [], bayrak: [], tel: [], engeller: [] }, { parca, kot, icerde, asfaltta } = g, tut: Nokta[] = [], engel = [...g.esya.engeller];
+  const s: YasamPlani = { nesne: {}, kisi: {}, suru: [], bayrak: [], tel: [], isik: [], engeller: [] }, { parca, kot, icerde, asfaltta } = g, tut: Nokta[] = [], engel = [...g.esya.engeller];
   const koy = (ad: YasamModeli, q: Nokta, a: number, r = 0) => { (s.nesne[ad] ??= []).push(+q[0].toFixed(2), +q[1].toFixed(2), +a.toFixed(3), +r.toFixed(3)); }, kisi = (ad: Poz, q: Nokta, a: number, r = 0) => { (s.kisi[ad] ??= []).push(+q[0].toFixed(2), +q[1].toFixed(2), +a.toFixed(3), +r.toFixed(3)); };
   const cevre = (q: Nokta, u: number): Nokta[] => [q, ...[0, 1, 2, 3, 4, 5].map((i): Nokta => [q[0] + u * Math.cos(i * 1.047), q[1] + u * Math.sin(i * 1.047)])], kaldirim = (q: Nokta, u: number) => cevre(q, u).every((k) => !icerde(k) && !asfaltta(k[0], k[1]) && kot(k[0], k[1]) > 0.1), bos = (q: Nokta, u: number) => !tut.some((k) => uzaklik(k, q) < u) && !engel.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + u * 0.75);
   const dik = (q: Nokta, r: number, h: number) => { tut.push(q); const e = { x: q[0], z: q[1], r, h }; engel.push(e); s.engeller.push(e); }, yerel = (q: Nokta, a: number, x: number, z: number): Nokta => [q[0] + x * Math.cos(a) + z * Math.sin(a), q[1] - x * Math.sin(a) + z * Math.cos(a)];
@@ -45,7 +45,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
   // Okul, belediye gibi kamu yapilarinda gonder; bazi balkonlarda bayrak
   for (const b of g.binalar) { const r = (t: number) => sabitRastgele(b.i, 170 + t);
     if (b.tur === "kamu" && !b.taban && Math.abs(alan(b.ust)) > 120) { const c = [...b.cepheler].sort((p, q) => Number(q.tur === "sokak") - Number(p.tur === "sokak") || q.L - p.L); let tamam = false; for (const q of c) for (const o of [4, 6, 2.6]) { const k: Nokta = [q.a[0] + q.u[0] * q.L * 0.5 + q.d[0] * o, q.a[1] + q.u[1] * q.L * 0.5 + q.d[1] * o]; if (tamam || !cevre(k, 1.1).every((v) => !icerde(v) && !asfaltta(...v)) || !bos(k, 1.4)) continue; tamam = true; koy("gonder", k, 0); s.bayrak.push(+k[0].toFixed(2), +(kot(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5); dik(k, 0.12, 7); } }
-    else if (b.tur === "konut" && b.kat > 1 && r(0) < 0.11) { const l = b.cepheler.flatMap((c) => (c.tur === "bitisik" ? [] : c.balkonlar.filter((q) => q.t !== "kapali" && q.x1 - q.x0 > 1.9).map((q) => ({ c, q })))), k = l[Math.floor(r(1) * l.length)]; if (k) { const { c, q } = k, x = (q.x0 + q.x1) / 2, o = q.der + 0.07; s.bayrak.push(+(c.a[0] + c.u[0] * x + c.d[0] * o).toFixed(2), +(q.y + 0.42).toFixed(2), +(c.a[1] + c.u[1] * x + c.d[1] * o).toFixed(2), +Math.atan2(c.d[0], c.d[1]).toFixed(3), -1); } } }
+    else if (b.tur === "konut" && b.kat > 1 && r(0) < 0.11) { const l = b.cepheler.flatMap((c, ci) => (c.tur === "bitisik" ? [] : c.balkonlar.filter((q) => q.t !== "kapali" && balkonZari(b.i, ci, q, 1) >= CAMASIR && q.x1 - q.x0 > 1.9).map((q) => ({ c, q })))), k = l[Math.floor(r(1) * l.length)]; if (k) { const { c, q } = k, x = (q.x0 + q.x1) / 2, o = q.der + 0.07; s.bayrak.push(+(c.a[0] + c.u[0] * x + c.d[0] * o).toFixed(2), +(q.y + 0.42).toFixed(2), +(c.a[1] + c.u[1] * x + c.d[1] * o).toFixed(2), +Math.atan2(c.d[0], c.d[1]).toFixed(3), -1); } } }
 
   // Mahalle arasinda elektrik telleri aydinlatma direklerinden gecer
   const alcak = new Map<string, boolean>(); for (const b of g.binalar) if (b.tur === "konut" && b.kat <= 7) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) alcak.set(`${Math.floor(b.orta[0] / 25) + i},${Math.floor(b.orta[1] / 25) + j}`, true);
@@ -55,7 +55,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
   // Pazar: sirt sirta tezgah sokaklari
   for (const p of g.otopark) if (pazarMi(p)) { let en = 0, u: Nokta = [1, 0]; p.forEach((a, i) => { const b = p[(i + 1) % p.length], m = uzaklik(a, b); if (m > en) { en = m; u = [(b[0] - a[0]) / m, (b[1] - a[1]) / m]; } }); const n: Nokta = [-u[1], u[0]], U = p.map((q) => q[0] * u[0] + q[1] * u[1]), V = p.map((q) => q[0] * n[0] + q[1] * n[1]), u0 = Math.min(...U), u1 = Math.max(...U), v0 = Math.min(...V), v1 = Math.max(...V);
     for (let m = 0; v0 + 2.2 + m * 8.8 < v1; m++) for (const [d, bak] of [[2.4, -1], [5.1, 1]] as const) for (let a = u0 + 2.4, i = 0; a < u1 - 2; a += 2.95, i++) { const v = v0 + d + m * 8.8, q: Nokta = [u[0] * a + n[0] * v, u[1] * a + n[1] * v]; if (!g.burada(q)) continue; const r = (t: number) => sabitRastgele(Math.round(q[0] * 10) * 17 + Math.round(q[1] * 10), 180 + t), yon = Math.atan2(n[0] * bak, n[1] * bak); if (r(0) > 0.9 || ![[1.35, 1.5], [-1.35, 1.5], [1.35, -1.2], [-1.35, -1.2], [0, 0]].every(([x, z]) => { const k = yerel(q, yon, x, z); return icinde(k, p) && !icerde(k); }) || engel.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + 1.6 && !s.engeller.includes(e))) continue;
-      koy(r(1) < 0.4 ? "tezgah_meyve" : r(1) < 0.78 ? "tezgah_sebze" : "tezgah_giysi", q, yon); for (const x of [-0.62, 0.62]) { const k = yerel(q, yon, x, 0.28); s.engeller.push({ x: k[0], z: k[1], r: 0.62, h: 0.8 }); } if (r(2) < 0.85) kisi(r(3) < 0.55 ? "satici1" : "satici2", yerel(q, yon, (r(4) - 0.5) * 1.2, -0.72), yon, r(5)); if (r(6) < 0.6) kisi(r(7) < 0.5 ? "bakan1" : "bakan2", yerel(q, yon, (r(8) - 0.5) * 1.6, 1.42 + r(9) * 0.2), yon + Math.PI + (r(10) - 0.5) * 0.7, r(11)); }
+      koy(r(1) < 0.4 ? "tezgah_meyve" : r(1) < 0.78 ? "tezgah_sebze" : "tezgah_giysi", q, yon); for (const x of [-0.62, 0.62]) { const k = yerel(q, yon, x, 0.28); s.engeller.push({ x: k[0], z: k[1], r: 0.62, h: 0.8 }); } if (i % 3 === 1) { const k = yerel(q, yon, 0, 1.6); s.isik.push(+k[0].toFixed(1), +k[1].toFixed(1)); } if (r(2) < 0.85) kisi(r(3) < 0.55 ? "satici1" : "satici2", yerel(q, yon, (r(4) - 0.5) * 1.2, -0.72), yon, r(5)); if (r(6) < 0.6) kisi(r(7) < 0.5 ? "bakan1" : "bakan2", yerel(q, yon, (r(8) - 0.5) * 1.6, 1.42 + r(9) * 0.2), yon + Math.PI + (r(10) - 0.5) * 0.7, r(11)); }
     const o = ortalama(p); if (g.burada(o) && icinde(o, p)) s.suru.push(+o[0].toFixed(2), +o[1].toFixed(2), 14); }
   // Cami avlusu ve yesil alanlarda guvercin
   for (const b of g.binalar) if (b.tur === "cami" && Math.abs(alan(b.ust)) > 90) for (const c of b.cepheler) { const k: Nokta = [c.a[0] + c.u[0] * c.L * 0.5 + c.d[0] * 5, c.a[1] + c.u[1] * c.L * 0.5 + c.d[1] * 5]; if (cevre(k, 2.2).every((v) => !icerde(v) && !asfaltta(...v)) && bos(k, 2)) { s.suru.push(+k[0].toFixed(2), +k[1].toFixed(2), 16); break; } }

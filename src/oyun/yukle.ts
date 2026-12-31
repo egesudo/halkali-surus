@@ -21,7 +21,7 @@ async function paketten(yol: string): Promise<string> {
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 /** Ikili dosyayi acar; pakette ise bellekteki kopyasinin adresiyle. */
 export async function ikili<T>(yol: string, ac: (adres: string) => Promise<T>): Promise<T> {
-  if (!PAKET) return ac(yol);
+  if (!PAKET || !paketAdi(kisa(yol))) return ac(yol);
   const d = atob(await paketten(yol)), b = new Uint8Array(d.length); for (let i = 0; i < d.length; i++) b[i] = d.charCodeAt(i);
   const adres = URL.createObjectURL(new Blob([b], { type: yol.endsWith(".webp") ? "image/webp" : "application/octet-stream" })); try { return await ac(adres); } finally { URL.revokeObjectURL(adres); }
 }

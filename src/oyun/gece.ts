@@ -14,7 +14,7 @@ if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vi
   if (!P.geceli) { P.geceli = true; Object.defineProperty(THREE.Material.prototype, "onBeforeCompile", { configurable: true, set(this: M, f: THREE.Material["onBeforeCompile"]) { this[OZEL] = f; }, get(this: M) { const f = this[OZEL]; return (s: THREE.WebGLProgramParametersWithUniforms, r: THREE.WebGLRenderer) => { f?.call(this, s, r); if (!(this as unknown as THREE.MeshStandardMaterial).isMeshStandardMaterial || s.fragmentShader.includes("uniform vec4 geceYer")) return; Object.assign(s.uniforms, GECE); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>${TANIM}`).replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GOVDE}`); }; } });
     THREE.Material.prototype.customProgramCacheKey = function (this: M) { return (this[OZEL] ?? "").toString(); }; } }
 
-export interface Lamba { x: number; y: number; z: number }
+export interface Lamba { x: number; y: number; z: number; /** Yalniz aydinlatir, direkte ampulu yoktur. */ gizli?: boolean }
 /** Lambalari merkezin cevresindeki kareye toplar: siddet, lambaya yon (x, z) ve lambanin durdugu kot. */
 export function lambaDokusu(l: Lamba[], mx: number, mz: number, v = new Float32Array(KARE * KARE * 4), bas = 0, son = l.length): Float32Array {
   if (!bas) v.fill(0); const b = ALAN / KARE, n = Math.ceil(MENZIL / b);
@@ -35,7 +35,7 @@ export class GeceIsiklari {
     const h = huzme(128, 256, (c) => { const r = c.createImageData(128, 256); for (let j = 0; j < 256; j++) for (let i = 0; i < 128; i++) { const s = 1 - j / 255, w = 0.1 + s * 0.24; let a = 0; for (const q of [-0.13, 0.13]) a += Math.exp(-(((i / 127 - 0.5 - q * (1 - s * 0.35)) / w) ** 2)); a *= Math.min(1, s * 4) * Math.exp(-s * 2.1) * (1 - s) * 1.15; const q = (j * 128 + i) * 4, k = Math.min(255, a * 255); r.data[q] = k; r.data[q + 1] = k * 0.95; r.data[q + 2] = k * 0.84; r.data[q + 3] = 255; } c.putImageData(r, 0, 0); }), hm = new THREE.MeshBasicMaterial({ map: h, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), hg = new THREE.PlaneGeometry(7.5, 17).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.05, 8.5);
     this.iz = new THREE.InstancedMesh(hg, hm, 60); this.iz.frustumCulled = false; this.iz.count = 0; this.iz.visible = false; this.iz.renderOrder = 3; this.grup.add(this.parilti, this.iz, this.far, this.far.target); this.atik.push(this.doku, top, pm, pg, h, hm, hg, this.iz, this.far);
   }
-  ekle(ad: string, direk: [number, number, number][], kot: (x: number, z: number) => number) { this.parcalar.set(ad, direk.map(([x, z, a]) => ({ x: x + 1.85 * Math.cos(a), z: z - 1.85 * Math.sin(a), y: kot(x, z) }))); this.son.x = 1e9; }
+  ekle(ad: string, direk: [number, number, number][], pazar: number[], kot: (x: number, z: number) => number) { const l: Lamba[] = direk.map(([x, z, a]) => ({ x: x + 1.85 * Math.cos(a), z: z - 1.85 * Math.sin(a), y: kot(x, z) })); for (let i = 0; i < pazar.length; i += 2) l.push({ x: pazar[i], z: pazar[i + 1], y: kot(pazar[i], pazar[i + 1]), gizli: true }); this.parcalar.set(ad, l); this.son.x = 1e9; }
   cikar(ad: string) { this.parcalar.delete(ad); this.son.x = 1e9; }
   /** guc 0..1; farlar yakin araclarin yeri. */
   guncelle(k: THREE.Vector3, guc: number, ev: number, dukkan: number, farlar: FarYeri[], oyuncu?: FarYeri) {
@@ -47,7 +47,7 @@ export class GeceIsiklari {
     // Doku kare kare hazirlanir ki goruntu takilmasin; eskisi o arada kalir
     const is = this.is, bitis = performance.now() + (ilk ? 1e9 : 2.5); while (is.no < is.l.length || !is.no) { lambaDokusu(is.l, is.mx, is.mz, this.v, is.no, Math.min(is.l.length, is.no + 12)); is.no += 12; if (performance.now() > bitis) return; }
     while (is.sat < this.v.length) { const son = Math.min(this.v.length, is.sat + 8000); for (let i = is.sat; i < son; i++) this.yarim[i] = this.v[i] ? THREE.DataUtils.toHalfFloat(this.v[i]) : 0; is.sat = son; if (performance.now() > bitis && son < this.v.length) return; }
-    this.is = undefined; this.doku.needsUpdate = true; GECE.geceDoku.value = this.doku; GECE.geceYer.value.set(is.mx, is.mz, 1 / ALAN, guc * 3.1); const l = [...this.parcalar.values()].flat();
+    this.is = undefined; this.doku.needsUpdate = true; GECE.geceDoku.value = this.doku; GECE.geceYer.value.set(is.mx, is.mz, 1 / ALAN, guc * 3.1); const l = [...this.parcalar.values()].flat().filter((q) => !q.gizli);
     const g = this.parilti.geometry; g.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(l.flatMap((q) => [q.x, q.y + BOY - 0.06, q.z])), 3));
   }
   kapat() { GECE.geceDoku.value = SIFIR; GECE.geceYer.value.w = GECE.geceIsik.value = 0; this.atik.forEach((a) => a.dispose()); this.grup.removeFromParent(); }

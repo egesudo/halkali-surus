@@ -71,12 +71,12 @@ export class Cevre {
   private yasam?: Yasam;
   yasamBagla(y: Yasam) { this.yasam = y; for (const [ad, q] of this.parcalar) y.ekle(ad, q.v.yasam, (x, z) => this.yukseklik(x, z)); }
   private gece?: GeceIsiklari;
-  geceBagla(g: GeceIsiklari) { this.gece = g; for (const [ad, q] of this.parcalar) g.ekle(ad, q.v.esya.direk, (x, z) => this.yukseklik(x, z)); }
+  geceBagla(g: GeceIsiklari) { this.gece = g; for (const [ad, q] of this.parcalar) g.ekle(ad, q.v.esya.direk, q.v.yasam.isik, (x, z) => this.yukseklik(x, z)); }
   parkBagla(p: NonNullable<Cevre["park"]>) { this.park = p; for (const [ad, y] of this.parcalar) p.ekle(ad, y.v.park); }
   private geldi(v: ParcaVerisi) {
     if (this.kapali) return; const grup = new THREE.Group(), ad = v.ad, y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null }, is = (f: () => void) => this.isler.push({ ad, f });
     is(() => { this.parcalar.set(ad, y); this.grup.add(grup); }); for (let i = 0; i < v.mesh.length; i += 4) is(() => { for (const q of v.mesh.slice(i, i + 4)) grup.add(meshKur(q, this.m)); });
-    is(() => this.binalar.ekle(ad, v.planlar)); is(() => this.esya.ekle(ad, v.esya, (x, z) => this.yukseklik(x, z))); is(() => this.ag.ekle(ad, v.yaya)); is(() => this.yasam?.ekle(ad, v.yasam, (x, z) => this.yukseklik(x, z))); is(() => this.gece?.ekle(ad, v.esya.direk, (x, z) => this.yukseklik(x, z))); is(() => this.park?.ekle(ad, v.park)); is(() => { this.yolda.delete(ad); v.mesh = []; });
+    is(() => this.binalar.ekle(ad, v.planlar)); is(() => this.esya.ekle(ad, v.esya, (x, z) => this.yukseklik(x, z))); is(() => this.ag.ekle(ad, v.yaya)); is(() => this.yasam?.ekle(ad, v.yasam, (x, z) => this.yukseklik(x, z))); is(() => this.gece?.ekle(ad, v.esya.direk, v.yasam.isik, (x, z) => this.yukseklik(x, z))); is(() => this.park?.ekle(ad, v.park)); is(() => { this.yolda.delete(ad); v.mesh = []; });
   }
   private sil(ad: string) {
     if (this.yolda.has(ad)) return; const y = this.parcalar.get(ad)!; this.parcalar.delete(ad); this.fizikSil(y); this.binalar.cikar(ad); this.esya.cikar(ad); this.ag.cikar(ad); this.park?.cikar(ad); this.yasam?.cikar(ad); this.gece?.cikar(ad);

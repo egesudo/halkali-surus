@@ -8,6 +8,9 @@ export interface Aciklik { t: AciklikTuru; x0: number; x1: number; y0: number; y
 export type BalkonTuru = "demir" | "duvar" | "kapali";
 export interface Balkon { t: BalkonTuru; x0: number; x1: number; y: number; der: number }
 /** a: disaridan bakinca sol uc; u: saga dogru yon; d: disa dogru yon. */
+/** Balkonun tohumlu secimi: 1 camasir, 2 saksi, 3 canak... bina.ts ve bayrak yeri ayni sonucu gorur. */
+export const balkonZari = (bina: number, cephe: number, b: Balkon, t: number) => sabitRastgele(bina, 5000 + cephe * 211 + Math.round(b.x0 * 7) + Math.round(b.y * 37) + t * 1009);
+export const CAMASIR = 0.28;
 export interface Cephe { a: Nokta; b: Nokta; u: Nokta; d: Nokta; L: number; n: number; bolme: number; bosluk: number; tur: "sokak" | "arka" | "bitisik"; acikliklar: Aciklik[]; balkonlar: Balkon[]; iceri: number }
 export interface BinaPlani { i: number; tur: BinaTuru; orta: Nokta; renk: number; vurgu: number; taban: number; h: number; kat: number; zeminH: number; katH: number; ust: Nokta[]; zemin: Nokta[]; cepheler: Cephe[]; dukkan: boolean; cati: "kiremit" | "teras" }
 

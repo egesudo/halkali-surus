@@ -3,6 +3,7 @@ import { ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
 import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
 import type { Aciklik, BinaPlani, Cephe } from "./plan";
+import { balkonZari, CAMASIR } from "./plan";
 
 /** Golge dusuren parcalar; kucukler golge gecisine girmez. */
 const GOLGELI = new Set(["demir", "duvar", "kapali", "tente", "klima", "camasir", "gunes", "baca"]);
@@ -89,10 +90,10 @@ export function yakinParcala(planlar: BinaPlani[]) {
         if (q.t === "pencere" && q.kat && p.tur === "konut") { if (s(2) < 0.2) ekle("klima", M(x + (w / 2 + 0.55 < c.bolme / 2 ? w / 2 + 0.5 : 0), q.y0 - 0.42, 0)); else if (s(3) < 0.18) ekle("saksi", M(x, q.y0 + 0.01, 0.12, w, 1, 1)); }
       }
       for (const b of c.balkonlar) {
-        const x = (b.x0 + b.x1) / 2, w = b.x1 - b.x0, s = (t: number) => sabitRastgele(p.i, 5000 + ci * 211 + Math.round(b.x0 * 7) + Math.round(b.y * 37) + t * 1009);
+        const x = (b.x0 + b.x1) / 2, w = b.x1 - b.x0, s = (t: number) => balkonZari(p.i, ci, b, t);
         ekle(b.t, M(x, b.y, 0, w, 1, 1), b.t === "demir" ? beyaz : r(34) < 0.5 ? vurgu : renk);
         if (b.t === "kapali") { ekle("cam", M(x, b.y + 1.86, b.der - 0.06, w - 0.04, 1.6, 1)); for (const yn of [-1, 1]) { const k = nokta(c, x + yn * (w * 0.485), b.y + 1.86, b.der / 2); ekle("cam", new THREE.Matrix4().makeBasis(new THREE.Vector3(-c.d[0] * yn, 0, -c.d[1] * yn), new THREE.Vector3(0, 1, 0), new THREE.Vector3(c.u[0] * yn, 0, c.u[1] * yn)).scale(new THREE.Vector3(b.der - 0.1, 1.6, 1)).setPosition(k[0], k[1], k[2])); } }
-        else { if (s(1) < 0.28) ekle("camasir", M(x, b.y + 1.16, b.der + 0.12, w * 0.86, 1, 1)); if (s(2) < 0.4) ekle("saksi", M(x, b.y + 1.05, b.der - 0.06, w * 0.8, 1, 1)); if (s(3) < 0.2) ekle("canak", M(b.x1 - 0.3, b.y + 1.45, b.der)); if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05)); }
+        else { if (s(1) < CAMASIR) ekle("camasir", M(x, b.y + 1.16, b.der + 0.12, w * 0.86, 1, 1)); if (s(2) < 0.4) ekle("saksi", M(x, b.y + 1.05, b.der - 0.06, w * 0.8, 1, 1)); if (s(3) < 0.2) ekle("canak", M(b.x1 - 0.3, b.y + 1.45, b.der)); if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05)); }
       }
       // Dogalgaz kutusu ve sari boru; yagmur inisi
       const gr = c.acikliklar.find((q) => q.t === "giris");
