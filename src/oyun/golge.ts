@@ -5,9 +5,13 @@ import * as THREE from "three";
 export const UZAK_KATMAN = 3;
 /** Bina parcasi eklenip cikinca artar; uzak golge yeniden cizilir. */
 export const DEGISIM = { bina: 0 };
+/** Uzak golge yokken de golge ornekleyicisine uygun bir doku bagli olmali: bossa butun yuzeyler cizilmez. */
+const BOS = new THREE.DepthTexture(1, 1);
+BOS.compareFunction = THREE.LessEqualCompare;
+BOS.needsUpdate = true;
 /** x: uzak golge acik, y: bir doku karesi (metre), z: yakin golge yumusak, w: 1/doku boyu. */
 export const GOLGE = {
-  uzakGolgeDoku: { value: null as THREE.Texture | null },
+  uzakGolgeDoku: { value: BOS as THREE.Texture },
   uzakGolgeM: { value: new THREE.Matrix4() },
   golgeAyar: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
@@ -132,11 +136,11 @@ export class UzakGolge {
     s.overrideMaterial = eski.m;
     r.shadowMap.autoUpdate = eski.g;
     r.autoClear = eski.a;
-    GOLGE.uzakGolgeDoku.value = this.hedef.depthTexture;
+    GOLGE.uzakGolgeDoku.value = this.hedef.depthTexture!;
     GOLGE.uzakGolgeM.value.copy(this.matris);
   }
   kapat() {
-    if (this.hedef && GOLGE.uzakGolgeDoku.value === this.hedef.depthTexture) GOLGE.uzakGolgeDoku.value = null;
+    if (this.hedef && GOLGE.uzakGolgeDoku.value === this.hedef.depthTexture) GOLGE.uzakGolgeDoku.value = BOS;
     this.hedef?.depthTexture?.dispose();
     this.hedef?.dispose();
     this.mt.dispose();

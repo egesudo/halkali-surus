@@ -71,3 +71,22 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Son inceleme: ertelenen küçük eksik: elle secilen "Yuksek" yine otomatik dusurulebilir, ayar Yuksek gosterir
 - Son inceleme: ertelenen küçük eksik: kopru ustunde yavas giden oyuncu alttaki kavsagi bekletebilir
 - Son inceleme: ertelenen küçük eksik: ilk yukleme sirasinda vazgecilirse arka plan iscisi acik kalabilir
+
+## Aşama 6 (GT yükseltmesi)
+
+- Halkalı Meydan, OSM'de bu adla bir nesne olmadığından Turgut Özal, Halkalı, Mahmutbey ve 1. İkitelli caddelerinin kavşağı sayıldı; kullanıcı onayı bekliyor
+- Görev 2: iki binalar yerine OSM'de olmayan izler Overture/Microsoft'tan alindi - OSM'de carsinin yarisi bos - yanlis iz varsa bir bina yanlis yerde durur
+- Görev 3: odak.ts yerine cizgi.ts + veri/odak.json; avlu ve bahce duvari butun haritada - ayri kural gerekmiyor - ucuz geri donulur
+- Görev 4: gok resmindeki gunes 12'de kirpildi, gunduz isik tablosu yeniden ayarlandi - isigin 2/3'u golgesizdi - goruntu bir parca koyulasir
+- Görev 6-7: yansima ve hava tek kayitta - ortak islaklik degeri - ayri geri alinamaz
+- Görev 6-7: saat durunca otomatik hava da durur, elle secim yine islerlik kazanir
+- Görev 8: Arac.zemin tek sayi yerine {tutus,direnc} dondurur - cimin yuvarlanma direnci de gerekli - yok
+- Görev 8: uc yardim ayarda tek secenek - ayar ekrani sade kalsin - ayri kapatilamaz
+- Görev 8: vites tuslari X/Z - Q ve E'den E binmeye ait - tuslar degisirse yalniz girdi.ts
+- Görev 9-10: iki is tek kayitta - ikisi de FizikSistemi ve etki dosyasini degistirir - ayri geri alinamaz
+- Görev 9: masa savrulmaz - oturan insanlar var - masa beton gibi kalir
+- Görev 9: kivilcim.ts yerine parcacik.ts, ek olarak lastik izi, duman, toz, serpinti - ayni parcacik kodu yeter, GT istegi - yok
+- Görev 10: Yayalar.kac ayri islev degil, adim() icinde sicrama hizi - var olan kacis mantigi genisledi - yok
+- Görev 10: yayaya carpinca kisa uyari yazisi - can yakmayi odullendirmemek icin - metin degistirilebilir
+- Görev 11: arac ayrintisi kalabaliga gore daralir - bati ucu 956k ucgendi, simdi 533k - uzak araclar otoparkta biraz sade
+- Görev 11: kapali gecede sehir isigi eklendi - karelerin dortte biri tam siyahti - gece bir parca acik

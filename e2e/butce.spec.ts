@@ -98,3 +98,31 @@ test("kopru altinda gece yagmurda goruntu kararmaz, bozulmaz", async ({ page }, 
   expect(siyah).toBeLessThan(0.12);
   expect(hatalar).toEqual([]);
 });
+
+for (const kalite of ["dusuk", "orta", "yuksek"])
+  test(`${kalite} kalitede sehir gorunur, ekran karti hata vermez`, async ({ page }, bilgi) => {
+    test.skip(bilgi.project.name === "telefon");
+    const hatalar = new Set<string>();
+    page.on("console", (m) => {
+      if (/GL_INVALID|THREE\.|Shader/.test(m.text())) hatalar.add(m.text().slice(0, 200));
+    });
+    await ac(page, `&kalite=${kalite}&saat=11&hava=acik`);
+    await page.evaluate(`(${git.toString()})(-447,-452)`);
+    // Yolun ortasi: asfalt griye yakin, gokyuzu mavidir
+    const fark = await page.evaluate(() => {
+      const o = (window as unknown as { __oyun: O }).__oyun,
+        c = document.createElement("canvas"),
+        g = c.getContext("2d")!;
+      o.kare();
+      c.width = 160;
+      c.height = 90;
+      g.drawImage(o.r.domElement, 0, 0, 160, 90);
+      const d = g.getImageData(0, 60, 160, 25).data;
+      let t = 0;
+      for (let i = 0; i < d.length; i += 4) t += d[i + 2] - d[i];
+      return t / (d.length / 4);
+    });
+    console.log(kalite, "mavilik", fark);
+    expect(fark).toBeLessThan(25);
+    expect([...hatalar]).toEqual([]);
+  });
