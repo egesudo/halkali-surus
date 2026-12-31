@@ -1,15 +1,16 @@
 // Butun tasitlarin cizimi: her model ve ayrinti icin tek agda cok ornek. Renk, plaka, lamba ve surucu ornekten ornege degisir.
 import * as THREE from "three";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "./fizik/arac";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
 import { json, model } from "./yukle";
 
-export type Seviye = "yuksek" | "dusuk" | "uzak";
+export type Seviye = "yuksek" | "dusuk" | "uzak" | "kutu";
 interface Levha { ad: "plaka" | "hat" | "numara" | "taksi"; x: number; y: number; w: number; h: number; yon: number }
 interface Bilgi { palet: { ad: string; renk: [number, number, number]; puruz: number; metal: number }[]; modeller: Record<string, { teker: Record<string, [number, number, number]>; levhalar: Levha[] }> }
 /** Bir tasitin tek karelik gorunumu. sinyal: 1 sol, 2 sag, 3 dortlu. */
-export interface TasitCizimi { ad: TasitAdi; konum: THREE.Vector3; donus: THREE.Quaternion; renk: THREE.Color; no: number; fren: boolean; far: number; sinyal: number; surucu: boolean; direksiyon: number; tekerDonus: number; yatis?: number; /** Oyuncuda her tekerin kendi yuksekligi ve donusu. */ tekerler?: { y: number; aci: number; donus: number }[] }
+export interface TasitCizimi { ad: TasitAdi; konum: THREE.Vector3; donus: THREE.Quaternion; renk: THREE.Color; no: number; fren: boolean; far: number; sinyal: number; surucu: boolean; /** Park etmis: ayrinti daha yakinda azalir. */ duruyor?: boolean; direksiyon: number; tekerDonus: number; yatis?: number; /** Oyuncuda her tekerin kendi yuksekligi ve donusu. */ tekerler?: { y: number; aci: number; donus: number }[] }
 export interface Kimlik { ad: TasitAdi; renk: THREE.Color; no: number }
 
 /** Sikistirilmis tam sayi koseleri ondaliga cevirir. */
@@ -34,6 +35,8 @@ export class TasitModelleri {
   readonly geo = new Map<string, THREE.BufferGeometry>(); readonly bilgi: Bilgi; readonly cam: THREE.Material; private malz = new Map<string, THREE.Material>(); private yazi = atlas(); readonly golge: THREE.MeshDepthMaterial;
   private constructor(bilgi: Bilgi, glb: [Seviye, GLTF][], readonly doku: "yuksek" | "dusuk") {
     this.bilgi = bilgi; for (const [s, g] of glb) { g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.geo.set(`${o.name}-${s}`, ac(o as THREE.Mesh)); }); }
+    for (const ad of ["sedan", "hatchback", "minibus", "otobus", "kamyonet"] as const) this.geo.set(`${ad}-opak-kutu`, kabuk(ad, (q) => this.no(q)));
+    for (const ad of ["sedan", "hatchback", "minibus", "otobus", "kamyonet", "motosiklet"] as const) { const a = this.geo.get(`${ad}-opak-uzak`)!, g = a.index ? a.toNonIndexed() : a, b = sadeTekerler(ad, (q) => this.no(q)); for (const k of Object.keys(g.attributes)) if (!b.attributes[k]) g.deleteAttribute(k); this.geo.set(`${ad}-opak-uzak`, mergeVertices(mergeGeometries([g, b])!)); this.geo.delete(`${ad}-teker-uzak`); }
     this.cam = new THREE.MeshStandardMaterial({ name: "tasit-cam", color: 0x0b1211, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.58, envMapIntensity: 1.4, depthWrite: false });
     this.golge = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.golge.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute vec4 aRenk; attribute vec4 aDurum;`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${this.gizle()}`); };
   }
@@ -41,7 +44,7 @@ export class TasitModelleri {
     const l: Seviye[] = doku === "yuksek" ? ["yuksek", "dusuk", "uzak"] : ["dusuk", "uzak"], [b, ...g] = await Promise.all([json<Bilgi>(`${kok}varlik/model/tasit.json`, sinyal), ...l.map((s) => model(`${kok}varlik/model/tasit-${s}.glb`, sinyal))]);
     return new TasitModelleri(b, l.map((s, i) => [s, g[i]]), doku);
   }
-  private no(ad: string) { return this.bilgi.palet.findIndex((p) => p.ad === ad); }
+  no(ad: string) { return this.bilgi.palet.findIndex((p) => p.ad === ad); }
   /** Surucusu olmayan aracta surucuyu, taksi olmayanda tepe lambasini tek noktaya toplar. */
   private gizle() { return `int mi = int(uv.x * 64.0); if ((mi >= ${this.no("ten")} && aDurum.w < 0.5) || ((mi == ${this.no("taksi_kutu")} || mi == ${this.no("taksi_yazi")}) && aRenk.w < 0.5)) transformed = vec3(0.0, 0.8, 0.0);`; }
   opak(model: string): THREE.Material {
@@ -69,23 +72,44 @@ export class TasitModelleri {
 }
 interface Kume { opak: THREE.InstancedMesh; cam?: THREE.InstancedMesh; teker?: THREE.InstancedMesh; n: number; t: number; boy: number }
 const birim = new THREE.Vector3(1, 1, 1);
+/** Donmeyen sade tekerler: taban seridi, yanak ve jant yuzu. */
+function sadeTekerler(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
+  const P: number[] = [], U: number[] = [], K = 14, ekle = (m: string, ...k: number[][]) => { const u = (no(m) + 0.5) / 64; for (const q of k) { P.push(...q); U.push(u, 0.5); } }, tek = ad === "motosiklet";
+  for (const t of TASITLAR[ad].ayar.tekerler) for (const s of tek ? [1, -1] : [Math.sign(t.x)]) { const dis = t.x + s * (tek ? 0.055 : 0.1), ic = t.x - s * (tek ? 0 : 0.1), q = (i: number, x: number, r: number) => [x, t.r + Math.cos((i / K) * 2 * Math.PI) * r, t.z - s * Math.sin((i / K) * 2 * Math.PI) * r];
+    for (let i = 0; i < K; i++) { const a = q(i, dis, t.r), b = q(i + 1, dis, t.r), c = q(i, ic, t.r), d = q(i + 1, ic, t.r), e = q(i, dis, t.r * 0.62), f = q(i + 1, dis, t.r * 0.62); ekle("lastik", a, c, b, b, c, d, a, b, e, e, b, f); ekle("jant", e, f, [dis - s * 0.03, t.r, t.z]); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(U), 2)); g.computeVertexNormals(); return g;
+}
+/** Cok uzaktaki tasit: ayni palet malzemesiyle birkac yuzlu kabuk. */
+function kabuk(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
+  const { olcu: { en, boy, yuk }, ayar: { tekerler } } = TASITLAR[ad], P: number[] = [], U: number[] = [], w = en / 2, L = boy / 2, h = ad === "taksi" ? 1.46 : yuk;
+  const yuz = (m: string, ...k: [number, number, number][]) => { const u = (no(m) + 0.5) / 64; for (let i = 2; i < k.length; i++) for (const q of [k[0], k[i - 1], k[i]]) { P.push(...q); U.push(u, 0.5); } };
+  // Yan kesit [z, y]: govde ve cam ayri kusaklar
+  const govde = (z0: number, z1: number, y0: number, a0: number, a1: number, m = "boya") => { yuz(m, [w, y0, z1], [w, y0, z0], [w, a0, z0], [w, a1, z1]); yuz(m, [-w, y0, z0], [-w, y0, z1], [-w, a1, z1], [-w, a0, z0]); yuz(m, [w, a1, z1], [w, a0, z0], [-w, a0, z0], [-w, a1, z1]); yuz(m, [w, y0, z1], [w, a1, z1], [-w, a1, z1], [-w, y0, z1]); yuz(m, [-w, y0, z0], [-w, a0, z0], [w, a0, z0], [w, y0, z0]); };
+  const kabin = (z0: number, z1: number, u0: number, u1: number, y0: number, y1: number) => { const t = w * (yuk > 2.2 ? 0.97 : 0.8), b = w * 0.97; yuz("cam", [b, y0, z1], [b, y0, z0], [t, y1, u0], [t, y1, u1]); yuz("cam", [-b, y0, z0], [-b, y0, z1], [-t, y1, u1], [-t, y1, u0]); yuz("cam", [b, y0, z1], [t, y1, u1], [-t, y1, u1], [-b, y0, z1]); yuz("cam", [-b, y0, z0], [-t, y1, u0], [t, y1, u0], [b, y0, z0]); yuz("boya", [t, y1, u1], [t, y1, u0], [-t, y1, u0], [-t, y1, u1]); };
+  if (ad === "otobus" || ad === "minibus") { const y = yuk * 0.42, c = yuk * 0.8; govde(-L, L, 0.32, y, y); kabin(-L, L, -L + 0.05, L - 0.12, y, c); govde(-L + 0.06, L - 0.14, c, yuk, yuk); }
+  else if (ad === "kamyonet") { govde(-L, L, 0.35, 0.98, 1.02); kabin(0.45, L - 0.25, 0.55, L - 0.8, 1, h * 0.96); govde(-L + 0.05, 0.3, 0.98, 1.28, 1.28); }
+  else { const y = h * 0.62, hb = ad === "hatchback"; govde(-L, L, 0.24, hb ? y : y - 0.02, y - 0.14); kabin(hb ? -L + 0.12 : -L * 0.62, L * 0.42, hb ? -L * 0.72 : -L * 0.36, L * 0.1, y - 0.03, h); }
+  const y = yuk > 2.2 ? 0.85 : 0.68; for (const s of [1, -1]) { const x0 = s * w * 0.62, x1 = s * w * 0.98, a = Math.min(x0, x1), b = Math.max(x0, x1); yuz("stop", [a, y, -L - 0.015], [a, y + 0.14, -L - 0.015], [b, y + 0.14, -L - 0.015], [b, y, -L - 0.015]); yuz("far", [b, y - 0.06, L + 0.015], [b, y + 0.08, L + 0.015], [a, y + 0.08, L + 0.015], [a, y - 0.06, L + 0.015]); }
+  for (const t of tekerler) { const s = Math.sign(t.x), x = s * (w + 0.012), k = Array.from({ length: 8 }, (_, i) => [x, t.r + Math.cos((i / 4) * Math.PI) * t.r, t.z + s * -Math.sin((i / 4) * Math.PI) * t.r] as [number, number, number]); yuz("lastik", ...k); yuz("jant", ...k.map(([a, b, c]) => [a + s * 0.008, t.r + (b - t.r) * 0.6, t.z + (c - t.z) * 0.6] as [number, number, number])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(U), 2)); g.computeVertexNormals(); return g;
+}
 export class TasitCizer {
   readonly grup = new THREE.Group(); private kume = new Map<string, Kume>(); private kesit = new THREE.Frustum(); private goz = new THREE.Vector3(); private zaman = 0;
   private a = new THREE.Matrix4(); private b = new THREE.Matrix4(); private c = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private e = new THREE.Euler(0, 0, 0, "YXZ"); private kure = new THREE.Sphere(); cizilen = 0;
   constructor(readonly m: TasitModelleri) { this.grup.name = "tasitlar"; }
   private olustur(model: string, s: Seviye, boy: number): Kume {
     const mk = (parca: string, mal: THREE.Material, n: number, golge: boolean) => {
-      const g0 = this.m.geo.get(`${model}-${parca}-${s}`); if (!g0) return undefined; const g = new THREE.BufferGeometry(); g.setIndex(g0.index); for (const [k, v] of Object.entries(g0.attributes)) g.setAttribute(k, v);
+      const g0 = this.m.geo.get(`${model}-${parca}-${s}`); if (!g0) return undefined; const g = new THREE.BufferGeometry(); if (g0.index) g.setIndex(g0.index); for (const [k, v] of Object.entries(g0.attributes)) g.setAttribute(k, v);
       if (mal !== this.m.cam) for (const [k, b] of [["aRenk", 4], ["aDurum", 4], ["aNo", 1]] as const) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * b), b).setUsage(THREE.DynamicDrawUsage));
       const o = new THREE.InstancedMesh(g, mal, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.castShadow = golge; o.receiveShadow = mal !== this.m.cam; if (golge) o.customDepthMaterial = this.m.golge; if (mal === this.m.cam) o.renderOrder = 2; o.count = 0; o.visible = false; this.grup.add(o); return o;
     };
-    const T = TASITLAR[model as TasitAdi].ayar.tekerler.length, op = this.m.opak(model); return { opak: mk("opak", op, boy, true)!, cam: mk("cam", this.m.cam, boy, false), teker: mk("teker", op, boy * T, s === (this.m.doku === "yuksek" ? "yuksek" : "dusuk")), n: 0, t: 0, boy };
+    const T = TASITLAR[model as TasitAdi].ayar.tekerler.length, op = this.m.opak(model); return { opak: mk("opak", op, boy, s !== "kutu")!, cam: mk("cam", this.m.cam, boy, false), teker: mk("teker", op, boy * T, s === "yuksek"), n: 0, t: 0, boy };
   }
   private sil(k: Kume) { for (const o of [k.opak, k.cam, k.teker]) if (o) { this.grup.remove(o); o.geometry.deleteAttribute("position"); o.dispose(); } }
   basla(k: THREE.Camera) { k.updateMatrixWorld(); this.kesit.setFromProjectionMatrix(this.a.multiplyMatrices(k.projectionMatrix, this.b.copy(k.matrixWorld).invert())); this.goz.setFromMatrixPosition(k.matrixWorld); this.zaman = performance.now() / 1000; this.cizilen = 0; for (const q of this.kume.values()) q.n = q.t = 0; }
   ekle(d: TasitCizimi) {
-    const T = TASITLAR[d.ad], u = this.goz.distanceTo(d.konum); this.kure.center.copy(d.konum); this.kure.radius = T.olcu.boy * 0.75; if (u > 45 && !this.kesit.intersectsSphere(this.kure)) return;
-    const ek = T.olcu.boy * 0.6, yk = this.m.doku === "yuksek", s: Seviye = yk && u < 20 + ek ? "yuksek" : u < (yk ? 70 : 22) + ek ? "dusuk" : "uzak", ad = `${T.model}-${s}`;
+    const T = TASITLAR[d.ad], u0 = this.goz.distanceTo(d.konum), u = d.duruyor ? u0 * (this.m.doku === "yuksek" ? 1.75 : 1.3) : u0; this.kure.center.copy(d.konum); this.kure.radius = T.olcu.boy * 0.75; if (u0 > 45 && !this.kesit.intersectsSphere(this.kure)) return;
+    const ek = T.olcu.boy * 0.6, yk = this.m.doku === "yuksek", s: Seviye = yk && u < 20 + ek ? "yuksek" : u < (yk ? 70 : 22) + ek ? "dusuk" : u < (yk ? 125 : 48) + ek || d.ad === "motosiklet" ? "uzak" : "kutu", ad = `${T.model}-${s}`;
     let k = this.kume.get(ad); if (!k) this.kume.set(ad, (k = this.olustur(T.model, s, 8))); else if (k.n >= k.boy) { const y = this.olustur(T.model, s, k.boy * 2); for (const p of ["opak", "cam", "teker"] as const) { const a = k[p], b = y[p]; if (!a || !b) continue; (b.instanceMatrix.array as Float32Array).set(a.instanceMatrix.array); for (const n of ["aRenk", "aDurum", "aNo"]) if (a.geometry.attributes[n]) (b.geometry.attributes[n].array as Float32Array).set(a.geometry.attributes[n].array); } y.n = k.n; y.t = k.t; this.sil(k); this.kume.set(ad, (k = y)); }
     this.cizilen++; const M = this.a.compose(d.konum, d.donus, birim); if (d.yatis) M.multiply(this.b.makeRotationZ(-d.yatis)); const i = k.n++, yanar = this.zaman % 0.8 < 0.42 ? d.sinyal : 0;
     const yaz = (o: THREE.InstancedMesh, j: number) => { const g = o.geometry.attributes, r = g.aRenk.array, w = g.aDurum.array; r[j * 4] = d.renk.r; r[j * 4 + 1] = d.renk.g; r[j * 4 + 2] = d.renk.b; r[j * 4 + 3] = d.ad === "taksi" ? 1 : 0; w[j * 4] = d.fren ? 1 : 0; w[j * 4 + 1] = d.far; w[j * 4 + 2] = yanar; w[j * 4 + 3] = d.surucu ? 1 : 0; g.aNo.array[j] = d.no % PLAKA_SAYISI; };

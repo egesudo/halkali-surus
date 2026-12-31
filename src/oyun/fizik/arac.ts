@@ -6,7 +6,7 @@ import { Motor, type Devirler } from "./motor";
 
 export interface TekerAyari { x: number; z: number; r: number; yay: number; sikisma: number; acilma: number; denge: number; cekis: boolean; doner: boolean; frenPayi: number }
 export interface TasitAyari { kutle: number; agirlikMerkezi: [number, number, number]; govde: [w: number, h: number, d: number, y: number, z: number]; eylemsizlik: [number, number, number]; tekerler: TekerAyari[]; tork: [devir: number, nm: number][]; vitesler: number[]; sonOran: number; geri: number; fren: number; havaDirenci: number; maksAci: number; tutunma: number; devirler?: Devirler; /** Bir tekerin donme eylemsizligi, kg·m². */ atalet?: number; /** Iki tekerlide en cok yatma acisi, radyan. */ yatma?: number }
-export interface Girdi { gaz: number; fren: number; direksiyon: number; elFreni: boolean }
+export interface Girdi { gaz: number; fren: number; direksiyon: number; elFreni: boolean; kos?: boolean }
 export interface TekerDurumu { yuk: number; boy: number; aci: number; donus: number; hiz: number; temas: boolean; kayma: number }
 
 const teker = (x: number, z: number, on: boolean): TekerAyari => ({ x, z, r: 0.384, yay: on ? 33000 : 28000, sikisma: 2500, acilma: 3300, denge: on ? 14000 : 10000, cekis: on, doner: on, frenPayi: on ? 0.33 : 0.17 });

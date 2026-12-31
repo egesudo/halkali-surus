@@ -3,7 +3,7 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Cevre } from "../dunya/cevre";
-import type { FizikDunya } from "../fizik/dunya";
+import { GRUP, type FizikDunya } from "../fizik/dunya";
 import type { Arac } from "../fizik/arac";
 import type { TasitCizer, TasitCizimi } from "../tasit";
 import { TASITLAR } from "../tasitlar";
@@ -89,9 +89,9 @@ export class TrafikAraclari {
     this.birikim += dt; const S = 1 / 30; let n = 0; while (this.birikim >= S && n++ < 4) { this.birikim -= S; const e = this.onceki; this.onceki = this.simdi; e.clear(); this.simdi = e; this.t.adim(S, m, engeller, yayalar); for (const a of this.t.liste) { this.simdi.set(a.id, this.durus(a)); if (a.korna > 4.95) this.korna.push(a); } } if (n >= 4) this.birikim = 0;
   }
   /** Oyuncu fizigi adimindan once: yakin araclarin govdeleri yola uyar. */
-  fizik(arac: Arac, dt: number) {
-    const { x, z } = arac.konum, hv = arac.govde.linvel(), O = arac.a.govde, on: Kutu = { x: x + Math.sin(arac.yon) * O[4], z: z + Math.cos(arac.yon) * O[4], yon: arac.yon, boy: O[2], en: O[0] }; for (const a of this.t.liste) { const d = this.simdi.get(a.id); if (!d) continue; const u = Math.hypot(d.p.x - x, d.p.z - z); let g = this.govde.get(a.id); const A = TASITLAR[a.ad].ayar;
-      if (u < 45 && !g) { const h = A.govde[3] + A.govde[1] / 2 - 0.03, y = 0.03 + h / 2, D = RAPIER; g = { b: this.f.dunya.createRigidBody(D.RigidBodyDesc.kinematicPositionBased().setTranslation(d.p.x, d.p.y + y, d.p.z).setRotation(d.q).setLinearDamping(0.6).setAngularDamping(2.2)), y, hal: "yol", t: 0, ox: 0, oz: 0, oa: 0 }; this.f.dunya.createCollider(D.ColliderDesc.cuboid(a.en / 2, h / 2, a.boy / 2).setMass(A.kutle).setFriction(0.55).setFrictionCombineRule(D.CoefficientCombineRule.Max).setRestitution(0.08).setCollisionGroups(0x0001ffff), g.b); this.govde.set(a.id, g); }
+  fizik(arac: { konum: THREE.Vector3; yon: number; hiz: { x: number; z: number }; govde: Arac["a"]["govde"] }, dt: number) {
+    const { x, z } = arac.konum, hv = { x: arac.hiz.x, z: arac.hiz.z }, O = arac.govde, on: Kutu = { x: x + Math.sin(arac.yon) * O[4], z: z + Math.cos(arac.yon) * O[4], yon: arac.yon, boy: O[2], en: O[0] }; for (const a of this.t.liste) { const d = this.simdi.get(a.id); if (!d) continue; const u = Math.hypot(d.p.x - x, d.p.z - z); let g = this.govde.get(a.id); const A = TASITLAR[a.ad].ayar;
+      if (u < 45 && !g) { const h = A.govde[3] + A.govde[1] / 2 - 0.03, y = 0.03 + h / 2, D = RAPIER; g = { b: this.f.dunya.createRigidBody(D.RigidBodyDesc.kinematicPositionBased().setTranslation(d.p.x, d.p.y + y, d.p.z).setRotation(d.q).setLinearDamping(0.6).setAngularDamping(2.2)), y, hal: "yol", t: 0, ox: 0, oz: 0, oa: 0 }; this.f.dunya.createCollider(D.ColliderDesc.cuboid(a.en / 2, h / 2, a.boy / 2).setMass(A.kutle).setFriction(0.55).setFrictionCombineRule(D.CoefficientCombineRule.Max).setRestitution(0.08).setCollisionGroups(GRUP.tasit), g.b); this.govde.set(a.id, g); }
       if (!g) continue; if (u > 60 && g.hal === "yol") { this.birak(a.id); continue; } if (!this.cevre.hazir(d.p.x, d.p.z)) { this.birak(a.id); continue; }
       if (g.hal === "itik") { const v = g.b.translation(), r = g.b.rotation(), w = g.b.linvel(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), i = new THREE.Vector3(0, 0, 1).applyQuaternion(q); a.itik = { x: v.x, y: v.y - g.y, z: v.z, yon: Math.atan2(i.x, i.z) }; a.v = 0; a.kaza = 3; g.t = Math.hypot(w.x, w.y, w.z) < 0.15 ? g.t + dt : 0; if (v.y < -8) { this.t.sil(this.t.liste.indexOf(a)); this.birak(a.id); return; }
         if (g.t > 5 && u > a.boy / 2 + 5) { a.itik = undefined; const k = this.t.durus(a), oa = Math.atan2(Math.sin(Math.atan2(i.x, i.z) - k.yon), Math.cos(Math.atan2(i.x, i.z) - k.yon)), d0 = this.simdi.get(a.id)!.p, ox = d0.x - k.x, oz = d0.z - k.z; if (Math.hypot(ox, oz) < 1.6 && Math.abs(oa) < 0.45) { g.hal = "don"; g.t = 0; g.ox = ox; g.oz = oz; g.oa = oa; a.kaza = 1; g.b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); } else { a.itik = { x: v.x, y: v.y - g.y, z: v.z, yon: Math.atan2(i.x, i.z) }; if (u > 70 || (g.t > 25 && this.t.gizli(v.x, v.z, u))) { this.t.sil(this.t.liste.indexOf(a)); this.birak(a.id); return; } } } continue; }

@@ -7,12 +7,13 @@ import { binaCarpisma } from "./bina";
 import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
+import { parkPlani, type ParkPlani } from "../park";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
 
 type LevhaTuru = Parameters<Malzemeler["levha"]>[0];
 export interface MeshVerisi { malzeme: string; ad: string; ek: Record<string, unknown>; sira: number; golge: boolean; nitelik: Record<string, { d: Float32Array; b: number }>; indeks?: Uint32Array; ornek?: Float32Array }
-export interface ParcaVerisi { ad: string; mesh: MeshVerisi[]; kot: KotVerisi; planlar: BinaPlani[]; duvar: { kose: Float32Array; sira: Uint32Array }; esya: EsyaPlani; sokaklar: { ad: string; p: Nokta[] }[]; yaya: Pick<YayaAgi, "dugum" | "gecit"> }
+export interface ParcaVerisi { ad: string; mesh: MeshVerisi[]; kot: KotVerisi; planlar: BinaPlani[]; park: ParkPlani; duvar: { kose: Float32Array; sira: Uint32Array }; esya: EsyaPlani; sokaklar: { ad: string; p: Nokta[] }[]; yaya: Pick<YayaAgi, "dugum" | "gecit"> }
 
 const YAN = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b);
 /** Bina tabanlarinin 20 metrelik izgarasi. */
@@ -23,9 +24,9 @@ function icerdeMi(halkalar: Nokta[][]): (q: Nokta) => boolean {
 }
 
 export class ParcaKurucu {
-  private ham = new Map<string, Promise<AdliParca>>(); private kotlar = new Map<string, KotVerisi>(); private m = bosMalzemeler(); private anahtar = new Map<THREE.Material, string>(); private varOlan: Set<string>;
+  private ham = new Map<string, Promise<AdliParca>>(); private kotlar = new Map<string, KotVerisi>(); private m = bosMalzemeler(); private anahtar = new Map<THREE.Material, string>(); private varOlan: Set<string>; private otopark: Nokta[][];
   constructor(private temel: Temel, private oku: (ad: string) => Promise<Parca>) {
-    this.varOlan = new Set(temel.parcalar); for (const [k, x] of Object.entries(this.m)) if (x instanceof THREE.Material) this.anahtar.set(x, k);
+    this.varOlan = new Set(temel.parcalar); this.otopark = temel.alanlar.filter((a) => a.t === "otopark").map((a) => noktalar(a.p)); for (const [k, x] of Object.entries(this.m)) if (x instanceof THREE.Material) this.anahtar.set(x, k);
     this.m.levha = (tur, metin = "", renk = 0) => { const x = new THREE.MeshStandardMaterial(); this.anahtar.set(x, `levha|${tur}|${metin}|${renk}`); return x; };
   }
   private getir(ad: string): Promise<AdliParca> { let p = this.ham.get(ad); if (!p) { p = this.oku(ad).then((q) => ({ ad, ...q })); p.catch(() => this.ham.delete(ad)); this.ham.set(ad, p); this.buda(this.ham); } return p; }
@@ -42,7 +43,8 @@ export class ParcaKurucu {
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }), mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
     const kot = { ...yol.kot, kose: yol.kot.kose.slice(), sira: yol.kot.sira.slice(), asfalt: yol.kot.asfalt.slice(), bas: yol.kot.bas.slice(), oge: yol.kot.oge.slice() }; this.kotlar.set(ad, yol.kot); this.buda(this.kotlar);
-    return { ad, mesh, kot, planlar, duvar: duvarEkle(binaCarpisma(planlar), simge.duvar), esya, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
+    const X = u * PARCA, Z = v * PARCA, tum = [p, ...komsu], park = parkPlani({ yollar: p.y, hepsi: tum.flatMap((k) => k.y), kavsak: tum.flatMap((k) => k.d), gecit: tum.flatMap((k) => k.c ?? []), nokta: tum.flatMap((k) => k.n), otopark: this.otopark.filter((q) => q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200)), kutu: [X, Z, X + PARCA, Z + PARCA], asfaltta: yol.asfaltta, kot: yol.yukseklik, icerde: icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), engeller: esya.engeller });
+    return { ad, mesh, kot, planlar, park, duvar: duvarEkle(binaCarpisma(planlar), simge.duvar), esya, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
   }
   private duzle(o: THREE.Mesh): MeshVerisi {
     const g = o.geometry, i = o as THREE.InstancedMesh, nitelik: MeshVerisi["nitelik"] = {}; for (const [k, a] of Object.entries(g.attributes)) nitelik[k] = { d: a.array instanceof Float32Array ? a.array : Float32Array.from(a.array), b: a.itemSize };

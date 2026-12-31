@@ -1,7 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 
 export const ADIM = 1 / 120;
-export const GRUP = { zemin: 0x0001ffff, arac: 0x0002ffff, yaya: 0x0004ffff };
+export const GRUP = { zemin: 0x0001ffff, arac: 0x0002ffff, yaya: 0x0004ffff, /** Trafikteki ve park etmis tasitlar: teker ve kamera isinlari bunlari gormez. */ tasit: 0x0008ffff };
 let hazir: Promise<void> | undefined;
 export class FizikDunya {
   static hazirla() { return (hazir ??= RAPIER.init()); }

@@ -20,6 +20,8 @@ export class Insanlar {
     const y = `${kok}varlik/model/`, [h, b, ...g] = await Promise.all([model(`${y}hareket.glb`, s), json<Record<string, { hiz: number; sure: number }>>(`${y}hareket.json`, s), ...KISILER.map(([ad]) => model(`${y}${ad}-${d}.glb`, s))]);
     const k = new Klipler(h, b), m = KISILER.map(([ad, cins, tur], i) => new InsanModeli(g[i], k, cins, tur, ad === "yelekli", d === "dusuk")); return new Insanlar(new Yayalar(ag, d === "yuksek" ? EN_COK : 14, KISILER.map((q) => q[2]), merkez, 11), m, kot);
   }
+  /** Oyuncunun kisisi: ayni modelden ayri bir ornek. */
+  kisiYap(ad: string): Insan { return new Insan(this.modeller[Math.max(0, KISILER.findIndex(([k]) => k === ad))], 0); }
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
     this.kare++; const l = this.yuruyus.liste, surum = (this.yuruyus.ag as Partial<CanliAg>).surum ?? 0; if (surum !== this.surum) { this.surum = surum; this.yuruyus.yenile(); } if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez); const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)), b = new THREE.Sphere(new THREE.Vector3(), 1.5);
     l.forEach((y, i) => {

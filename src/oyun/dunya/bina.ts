@@ -57,7 +57,7 @@ function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean)
 }
 
 let geoBellek: Record<ParcaAdi, THREE.BufferGeometry> | undefined;
-const camGeo = new THREE.PlaneGeometry(1, 1), tabelaGeo = new THREE.BoxGeometry(1, 1, 1);
+const camGeo = new THREE.PlaneGeometry(1, 1), tabelaGeo = new THREE.BoxGeometry(1, 1, 1); tabelaGeo.clearGroups();
 
 /** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
 export function yakinParcala(planlar: BinaPlani[]) {
@@ -83,7 +83,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
         ekle(q.t, M(x, y, o - GIRINTI + 0.035, w, h, 1)); ekle(q.t === "vitrin" ? "camDukkan" : "cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
         if (q.t === "vitrin") {
           const n = Math.floor(sabitRastgele(p.i, 50 + ci * 7 + (dn++ >> 1)) * DUKKANLAR.length); ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
-          if (dn % 2) { const cift = c.acikliklar.find((d) => d.t === "vitrin" && d.x0 > q.x1 && d.x0 - q.x1 < 0.7), x2 = cift ? cift.x1 : q.x1, W = x2 - q.x0 + 0.3; ekle(`tabela${n}`, M((q.x0 + x2) / 2, Math.min(p.zeminH - 0.26, q.y1 + 0.52), o + 0.1, Math.min(W, 6.4), 0.62, 0.16)); if (s(1) < 0.6) ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length])); }
+          if (dn % 2) { const cift = c.acikliklar.find((d) => d.t === "vitrin" && d.x0 > q.x1 && d.x0 - q.x1 < 0.7), x2 = cift ? cift.x1 : q.x1, W = x2 - q.x0 + 0.3; ekle("tabela", M((q.x0 + x2) / 2, Math.min(p.zeminH - 0.26, q.y1 + 0.52), o + 0.1, Math.min(W, 6.4), 0.62, 0.16), new THREE.Color(n / 255, 0, 0)); if (s(1) < 0.6) ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length])); }
         }
         if (q.t === "pencere" && !q.kat && p.tur === "konut") ekle("parmaklik", M(x, y, o, w, h, 1));
         if (q.t === "pencere" && q.kat && p.tur === "konut") { if (s(2) < 0.2) ekle("klima", M(x + (w / 2 + 0.55 < c.bolme / 2 ? w / 2 + 0.5 : 0), q.y0 - 0.42, 0)); else if (s(3) < 0.18) ekle("saksi", M(x, q.y0 + 0.01, 0.12, w, 1, 1)); }
@@ -121,8 +121,8 @@ export function uzakParcala(planlar: BinaPlani[]) {
 }
 /** Bir parca turunun geometrisi, malzemesi ve golge secimi. */
 export function parcaTuru(ad: string, m: Malzemeler) {
-  const G = (geoBellek ??= parcaGeometrileri()), tab = ad.startsWith("tabela"), cam = ad === "cam" || ad === "camDukkan", d = tab ? DUKKANLAR[Number(ad.slice(6))] : undefined, metal = m.metal;
-  return { geo: tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi], mt: d ? [metal, metal, metal, metal, m.levha("dukkan", d[0], d[1]), metal] : ad === "cam" ? m.cam : ad === "camDukkan" ? m.camDukkan : ["duvar", "kapali", "kutu"].includes(ad) ? m.parcaSiva : m.parca, golge: tab || GOLGELI.has(ad) };
+  const G = (geoBellek ??= parcaGeometrileri()), tab = ad === "tabela", cam = ad === "cam" || ad === "camDukkan";
+  return { geo: tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi], mt: tab ? m.levha("dukkan", DUKKANLAR.map(([a, r]) => `${a.includes("|") ? a : a + "|"}|${r}`).join("\n")) : ad === "cam" ? m.cam : ad === "camDukkan" ? m.camDukkan : ["duvar", "kapali", "kutu"].includes(ad) ? m.parcaSiva : m.parca, golge: tab || GOLGELI.has(ad) };
 }
 
 /** Duvarlar: zemin kati iceride, ust katlar dista; cikmanin alti bos kalir. */

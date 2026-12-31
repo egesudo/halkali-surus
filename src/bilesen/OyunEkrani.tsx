@@ -18,7 +18,7 @@ export default function OyunEkrani() {
     import("@/oyun/oyun").then(({ oyunBaslat }) => { if (!iptal.signal.aborted) return oyunBaslat(t, (y) => { if (!iptal.signal.aborted) setD((e) => ({ ...e, ...y })); }, iptal.signal).then((o) => { if (!iptal.signal.aborted) oyun.current = o; }); }).catch((e: unknown) => { if (!iptal.signal.aborted) { console.error(e); setD((q) => ({ ...q, hata: q.hata ?? "Oyun açılamadı. Tarayıcını güncelleyip sayfayı yenile." })); } });
     return () => { iptal.abort(); oyun.current = null; t.remove(); };
   }, []);
-  const hazir = d.yukleme >= 1 && !d.hata;
+  const hazir = d.yukleme >= 1 && !d.hata, yaya = d.mod === "yaya";
   return (
     <main className={s.ekran}>
       <canvas ref={tuval} className={s.tuval} hidden aria-label="Halkalı sokakları" />
@@ -28,9 +28,10 @@ export default function OyunEkrani() {
       </div>}
       {hazir && <>
         {d.sokak && <p className={s.sokak}><b>{d.sokak}</b><span>Halkalı</span></p>}
-        <p className={s.hiz}><b>{Math.round(d.hiz)}</b> km/s <span className={s.vites} aria-label="Vites">{d.vites ?? "1"}</span></p>
-        <p className={s.tuslar}>W A S D sür, boşluk el freni, C kamera, R yola dön</p>
-        <Dokunma dokun={(g) => oyun.current?.girdi.dokun(g)} olay={(o) => oyun.current?.girdi.olay(o)} />
+        {!yaya && <p className={s.hiz}><b>{Math.round(d.hiz)}</b> km/s <span className={s.vites} aria-label="Vites">{d.vites || "1"}</span></p>}
+        <p key={d.mod} className={s.tuslar}>{yaya ? "W A S D yürü, Shift koş, sürükleyerek bak, E taşıta bin, M ses" : "W A S D sür, boşluk el freni, E in, H korna, C kamera, R yola dön, M ses"}</p>
+        {d.uyari ? <p className={s.oneri} role="status">{d.uyari}</p> : d.oneri && <button type="button" className={s.oneri} onClick={(e) => { e.currentTarget.blur(); oyun.current?.girdi.olay("bin"); }}><kbd>E</kbd>{d.oneri}</button>}
+        <Dokunma yaya={yaya} sessiz={!!d.sessiz} dokun={(g) => oyun.current?.girdi.dokun(g)} korna={(a) => oyun.current?.girdi.kornaBas(a)} olay={(o) => oyun.current?.girdi.olay(o)} />
         {d.bilgi && <p className={s.bilgi}>{d.bilgi}</p>}
         <p className={s.cevir}>Telefonu yan çevir</p>
       </>}
