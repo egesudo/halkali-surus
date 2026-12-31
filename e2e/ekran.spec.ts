@@ -135,13 +135,16 @@ test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, 
   expect(Math.abs(b.y)).toBeLessThan(0.3);
 });
 test("yayalar gelir ve yurur", async ({ page }, bilgi) => {
-  test.skip(bilgi.project.name === "masaustu");
-  await ac(page);
-  type Y = { insanlar(): { yuruyus: { liste: { x: number; z: number }[] } } | undefined; ilerlet(sn: number): void };
+  test.skip(bilgi.project.name === "telefon");
+  await ac(page, "?debug&kalite=orta&saat=13&hava=acik");
+  type Y = {
+    insanlar(): { yuruyus: { liste: { x: number; z: number; uyku?: boolean }[] } } | undefined;
+    ilerlet(sn: number): void;
+  };
   await page.waitForFunction(() => !!(window as unknown as { __oyun: { insanlar(): unknown } }).__oyun.insanlar());
   const yol = await page.evaluate(() => {
     const o = (window as unknown as { __oyun: Y }).__oyun,
-      l = o.insanlar()!.yuruyus.liste,
+      l = (o.ilerlet(1), o.insanlar()!.yuruyus.liste.filter((y) => !y.uyku)),
       a = l.map((y) => [y.x, y.z]);
     o.ilerlet(3);
     return l.map((y, i) => Math.hypot(y.x - a[i][0], y.z - a[i][1]));
@@ -150,8 +153,8 @@ test("yayalar gelir ve yurur", async ({ page }, bilgi) => {
   expect(yol.filter((u) => u > 1.5).length).toBeGreaterThan(yol.length / 2);
 });
 test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }, bilgi) => {
-  test.skip(bilgi.project.name === "masaustu");
-  await ac(page);
+  test.skip(bilgi.project.name === "telefon");
+  await ac(page, "?debug&kalite=orta");
   type A = {
     arac: {
       konum: { x: number; y: number; z: number };
@@ -163,6 +166,7 @@ test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }
       parcalar: Map<string, unknown>;
       seritYeri(x: number, z: number, y: number): { x: number; z: number; yon: number };
       hazir(x: number, z: number): boolean;
+      yukseklik(x: number, z: number, ust: number): number;
       akit(x: number, z: number): void;
     };
   };
@@ -182,10 +186,11 @@ test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }
         o.cevre.akit(x, z);
         await new Promise((r) => setTimeout(r, 5));
       }
-      const y = o.cevre.seritYeri(x, z, 1.57);
-      o.arac.yerlestir({ x: y.x, y: 0.1, z: y.z }, y.yon);
+      const y = o.cevre.seritYeri(x, z, 1.57),
+        yer = (q: { x: number; z: number }) => o.cevre.yukseklik(q.x, q.z, Infinity);
+      o.arac.yerlestir({ x: y.x, y: yer(y) + 0.1, z: y.z }, y.yon);
       o.ilerlet(0.7);
-      enAlt = Math.min(enAlt, o.arac.konum.y);
+      enAlt = Math.min(enAlt, o.arac.konum.y - yer(o.arac.konum));
       enCok = Math.max(enCok, o.cevre.parcalar.size);
     }
     return { enAlt, enCok, kalan: ilk.filter((k) => o.cevre.parcalar.has(k)).length, ilk: ilk.length };

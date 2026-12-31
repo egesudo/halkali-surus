@@ -181,7 +181,7 @@ export class Insanlar {
       this.yuruyus.yenile();
     }
     // Carsida kalabalik, kapisiz yerde tenha
-    if (this.kare % 90 === 1) this.canli = 0.5 + 0.5 * this.yuruyus.canlilik(merkez);
+    if (this.kare % 90 === 1) this.canli = 0.7 + 0.3 * this.yuruyus.canlilik(merkez);
     sayi = Math.round(sayi * this.canli);
     if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez);
     const f = new THREE.Frustum().setFromProjectionMatrix(
