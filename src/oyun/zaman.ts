@@ -335,6 +335,23 @@ export function isikDurumu(saat: number, gun = 0): IsikDurumu {
       ),
   };
 }
+/** Saate gore trafik: sabah ve aksam is saatinde dorukta. */
+export const trafikSaati = (saat: number) =>
+  ara(
+    [
+      [0, 0.38],
+      [3, 0.2],
+      [5.5, 0.35],
+      [8, 1.1],
+      [10, 0.82],
+      [16, 0.9],
+      [18, 1.2],
+      [20, 0.9],
+      [22, 0.6],
+      [24, 0.38],
+    ],
+    ((saat % 24) + 24) % 24,
+  );
 /** Saate gore kalabalik: gece sokak bosalir. */
 export const kalabalik = (saat: number) =>
   ara(

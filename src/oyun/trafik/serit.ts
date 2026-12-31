@@ -90,6 +90,24 @@ export class Hat {
     o.z = z[i] + (z[i + 1] - z[i]) * t;
     return o;
   }
+  /** Noktaya en yakin yerin uzakligi, bastan metre. */
+  izdus(px: number, pz: number) {
+    const { x, z, u } = this;
+    let en = Infinity,
+      s = 0;
+    for (let i = 1; i < x.length; i++) {
+      const dx = x[i] - x[i - 1],
+        dz = z[i] - z[i - 1],
+        L = dx * dx + dz * dz || 1,
+        t = Math.max(0, Math.min(1, ((px - x[i - 1]) * dx + (pz - z[i - 1]) * dz) / L)),
+        d = (x[i - 1] + dx * t - px) ** 2 + (z[i - 1] + dz * t - pz) ** 2;
+      if (d < en) {
+        en = d;
+        s = u[i - 1] + (u[i] - u[i - 1]) * t;
+      }
+    }
+    return s;
+  }
   yon(s: number) {
     const [i] = this.ara(s);
     return Math.atan2(this.x[i + 1] - this.x[i], this.z[i + 1] - this.z[i]);

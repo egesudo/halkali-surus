@@ -140,6 +140,7 @@ export async function oyunBaslat(
       if (a.yardim !== undefined) oy.surusSec({ yardim: a.yardim });
       if (a.vites !== undefined) oy.surusSec({ elle: a.vites === "elle" });
       if (a.hava !== undefined) b.hava.sec(a.hava);
+      if (a.yogunluk !== undefined) b.yogunluk = a.yogunluk;
     },
   };
 }

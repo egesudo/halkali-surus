@@ -7,6 +7,7 @@ import type { FizikDunya, SabitAdim } from "../fizik/dunya";
 import type { GeceIsiklari } from "../gece";
 import type { GirdiOkuyucu } from "../girdi";
 import type { OyunKolu } from "../oyun-kolu";
+import type { Yogunluk } from "../ayarlar";
 import type { Hava, HavaHali } from "../hava";
 import type { Isik } from "../isik";
 import type { TakipKamera } from "../kamera";
@@ -95,6 +96,7 @@ export interface Baglam {
   harita?: HaritaBilgisi;
   trafik?: TrafikAraclari;
   direkler?: IsikDirekleri;
+  yogunluk: Yogunluk;
   insanlar?: Insanlar;
   /** Araçtan inince gorunen oyuncu. */
   kisi?: Insan;
