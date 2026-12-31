@@ -10,6 +10,22 @@ import type { EtkiSistemi } from "./etki";
 const YAYA_GOVDE: AracGovdesi = [0.5, 1.7, 0.5, 0.9, 0],
   DUR = { x: 0, y: 0, z: 0 };
 
+/** Burnu ya da arkasi yuklenmemis parcanin uzerine cikacak arac bekler: tekeri bosa dusup devrilmesin. */
+export function kenardaBekler(
+  hazir: (x: number, z: number) => boolean,
+  k: { x: number; z: number },
+  yon: number,
+  boy: number,
+  ileriHiz: number,
+  g: Girdi,
+): boolean {
+  if (!hazir(k.x, k.z)) return true;
+  const uc = (q: number) => hazir(k.x + Math.sin(yon) * q, k.z + Math.cos(yon) * q),
+    y = boy / 2 + 0.6,
+    geri = ileriHiz < -0.1 || (ileriHiz < 0.5 && g.fren > 0);
+  return geri ? !uc(-y) : !uc(y);
+}
+
 export class FizikSistemi {
   private hiz = new THREE.Vector3();
   private oncekiHiz = new THREE.Vector3();
@@ -33,7 +49,7 @@ export class FizikSistemi {
     const h = arac!.hizVektoru(this.hiz),
       govde = arac!.govde;
     // Yolu henuz yuklenmemis arac bekler: bosluga dusmez
-    if (!cevre.hazir(x, z)) {
+    if (kenardaBekler((X, Z) => cevre.hazir(X, Z), arac!.konum, arac!.yon, arac!.a.govde[2], arac!.ileriHiz, g)) {
       govde.setLinvel(DUR, true);
       govde.setAngvel(DUR, true);
       return;

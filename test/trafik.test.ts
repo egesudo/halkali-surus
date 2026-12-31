@@ -371,3 +371,85 @@ test("koprude yavas giden arac ve yaya alttaki kavsagi bekletmez", () => {
     expect(bak(yer + 6)).toBe(false);
   });
 });
+/** Uzun, duz, karsi seridi olan bir serit; ortasinda duran engel ve arkasindan gelen arac. */
+function solama({ karsi = 0, dar = false, sabit = true, sonra = 0, sure = 30 } = {}) {
+  const t = new Trafik(ag, 0, 5),
+    p = { x: 0, y: 0, z: 0 },
+    q = { x: 0, y: 0, z: 0 },
+    // Karsi serit: ayni kavsaklar arasinda ters yone giden, 6 m'den yakin
+    [no, ters] = ag.s
+      .flatMap((s, i) => {
+        const h = t.serit[i];
+        if (h.boy < 150 || h.boy > 400 || Math.abs(h.yer(h.boy / 2, p).y) > 0.2) return [];
+        if (Math.abs(Math.sin(h.yon(h.boy * 0.2) - h.yon(h.boy * 0.9))) > 0.12) return [];
+        const j = ag.s.findIndex(
+          (o, j) =>
+            j !== i && o.u === s.b && o.b === s.u && Math.hypot(t.serit[j].yer(t.serit[j].boy / 2, q).x - p.x, q.z - p.z) < 6,
+        );
+        return j < 0 ? [] : [[i, j] as const];
+      })
+      .sort((a, b) => a[0] - b[0])[0],
+    h = t.serit[no],
+    S = h.boy * 0.55;
+  h.yer(S, p);
+  const e: Engel = { ...p, yon: h.yon(S), boy: 4.5, en: 1.8, vx: 0, vz: 0, sabit },
+    m = { x: p.x, z: p.z },
+    a = t.koy("sedan", no, S - 40, 8)!;
+  // Asfalt: iki serit kadar; darsa yalniz kendi seridi
+  const yol = (dar ? [h] : [h, t.serit[ters]]).flatMap((k) =>
+    Array.from({ length: Math.floor(k.boy) }, (_, u) => [k.yer(u, q).x, q.z]),
+  );
+  t.asfalt = (x, z) => yol.some((k) => Math.hypot(k[0] - x, k[1] - z) < 1.7);
+  t.gizli = () => false;
+  let deger = 0,
+    ust = 0,
+    enYana = 0,
+    sol = 0;
+  const T = t.serit[ters];
+  for (let i = 0; i < sure * 30; i++) {
+    // Araliksiz karsi akis
+    // Uzaklasan arac silinmesin ki akis kesilmesin
+    t.sayi = i < karsi * 30 ? 30 : 0;
+    if (i < karsi * 30 && i % 45 === 0) t.koy("hatchback", ters, T.boy * 0.45 - 45 + 5, 8);
+    t.adim(1 / 30, m, [], []);
+    e.sabit = sabit && i >= sonra * 30;
+    t.ekEngel = [e];
+    const l = kutu(t);
+    if (l.some((k) => ustUste(k, e))) deger++;
+    if (l.some((k, i) => l.some((o, j) => j > i && ustUste(k, o)))) ust++;
+    enYana = Math.max(enYana, Math.abs(a.yana));
+    sol = Math.max(sol, a.yana);
+  }
+  h.yer(S, p);
+  const k = t.kutu(a),
+    gecti = !t.liste.includes(a) || a.hat !== h || a.s > S + 8;
+  return { gecti, deger, ust, enYana, sol, yana: a.yana, k };
+}
+test("duran engelin yanindan gecilir, seride donulur, hicbir seye degilmez", () => {
+  const s = solama();
+  expect(s.deger).toBe(0);
+  expect(s.gecti).toBe(true);
+  expect(s.sol).toBeGreaterThan(1.5);
+  expect(Math.abs(s.yana)).toBeLessThan(0.1);
+});
+test("dibinde durulan engel: biraz geri cekilip yanindan gecilir", () => {
+  const s = solama({ sonra: 12, sure: 45 });
+  expect(s.deger).toBe(0);
+  expect(s.gecti).toBe(true);
+});
+test("karsidan arac gelirken, yol darken ya da engel gecici ise beklenir", () => {
+  const k = solama({ karsi: 25, sure: 25 });
+  expect(k.deger + k.ust).toBe(0);
+  expect(k.gecti).toBe(false);
+  expect(k.enYana).toBe(0);
+  // Akis bitince gecer
+  const b = solama({ karsi: 25, sure: 75 });
+  expect(b.deger + b.ust).toBe(0);
+  expect(b.gecti).toBe(true);
+  const d = solama({ dar: true });
+  expect(d.gecti).toBe(false);
+  expect(d.enYana).toBe(0);
+  const g = solama({ sabit: false });
+  expect(g.gecti).toBe(false);
+  expect(g.enYana).toBe(0);
+});

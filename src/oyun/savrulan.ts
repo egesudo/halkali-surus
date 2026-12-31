@@ -83,6 +83,32 @@ export class Savrulan {
     }
     return vuran;
   }
+  /** Yatik ya da donuk duran esyanin yerdeki izi: trafik ve yayalar buna carpmaz. */
+  engeller() {
+    return this.liste.map(({ e, b }) => {
+      const K = KUTU[e.ad],
+        t = b.translation(),
+        r = b.rotation(),
+        h = b.linvel(),
+        q = new THREE.Quaternion(r.x, r.y, r.z, r.w),
+        eksen = [new THREE.Vector3(K.w / 2, 0, 0), new THREE.Vector3(0, K.h / 2, 0), new THREE.Vector3(0, 0, K.d / 2)].map((v) =>
+          v.applyQuaternion(q),
+        ),
+        u = eksen.reduce((a, v) => (Math.hypot(v.x, v.z) > Math.hypot(a.x, a.z) ? v : a)),
+        yon = Math.atan2(u.x, u.z),
+        [s, c] = [Math.sin(yon), Math.cos(yon)],
+        topla = (f: (v: THREE.Vector3) => number) => eksen.reduce((a, v) => a + Math.abs(f(v)), 0);
+      return {
+        x: t.x,
+        z: t.z,
+        y: t.y - topla((v) => v.y),
+        yon,
+        boy: 2 * topla((v) => v.x * s + v.z * c),
+        en: 2 * topla((v) => v.x * c - v.z * s),
+        hiz: Math.hypot(h.x, h.z),
+      };
+    });
+  }
   private sil(i: number) {
     this.f.dunya.removeRigidBody(this.liste[i].b);
     this.liste.splice(i, 1);

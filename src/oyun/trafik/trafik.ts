@@ -1,4 +1,5 @@
 // Yapay suruculer: serit agi uzerinde takip mesafesi, viraj hizi, isik, gecit, kavsak onceligi ve oyuncu. Goruntuden bagimsiz.
+import type { Nokta } from "../../ortak/geo";
 import { TASITLAR, sec, type TasitAdi } from "../tasitlar";
 import { BOS_ARA, donusHatti, FREN, HAZIR, Hat, SARI, seritHatti, type TrafikAgi } from "./serit";
 
@@ -12,6 +13,8 @@ export interface Engel {
   en: number;
   vx: number;
   vz: number;
+  /** Uzun suredir duruyor: yanindan gecilebilir. */ sabit?: boolean;
+  /** Engel bir trafik araciysa kendisi. */ kim?: TrafikAraci;
 }
 export interface YolYayasi {
   x: number;
@@ -50,6 +53,14 @@ export interface TrafikAraci {
   korna: number;
   /** Carpilan arac bir sure durur. */ kaza: number;
   engel: number;
+  /** Serit ekseninden sola kayma, m; hedefi, egimi ve seride donmeye baslayacagi yer (alinan yol). */ yana: number;
+  yanaH: number;
+  yanaE: number;
+  yanaU: number;
+  yanaDene: number;
+  /** Donus payi icin geri cekilecegi yol. */ geri: number;
+  /** Aldigi yol ve o yol boyunca kayma: arka dingil onun izinden gelir. */ yol: number;
+  yanaIz: [yol: number, yana: number][];
   /** Itilen arac yolundan ayri durur. */ itik?: { x: number; y: number; z: number; yon: number };
 }
 const TURLER: [TasitAdi, number][] = [
@@ -102,6 +113,7 @@ export class Trafik {
   private gor = { x: 0, y: 0, z: 0 };
   /** Verilen yerde arac belirebilir mi (kamera gormuyorsa evet). */ gizli: (x: number, z: number, u: number) => boolean = () =>
     true;
+  /** Verilen yer asfalt mi: yandan gecen arac kaldirima cikmaz. */ asfalt?: (x: number, z: number) => boolean;
   /** Yolu kapatan duran araclar (yoldan kaymis ya da birakilmis). */ ekEngel: Engel[] = [];
   constructor(
     readonly ag: TrafikAgi,
@@ -245,6 +257,14 @@ export class Trafik {
         korna: 0,
         kaza: 0,
         engel: 0,
+        yana: 0,
+        yanaH: 0,
+        yanaE: 0,
+        yanaU: 0,
+        yanaDene: 0,
+        geri: 0,
+        yol: 0,
+        yanaIz: [],
       };
     // Kuyrugun altina bir onceki yol: kavsaga tasmasin diye yalniz yeri belli olan
     if (s < boy) {
@@ -296,12 +316,110 @@ export class Trafik {
     return { x: p.ax + Math.sin(p.yon) * c, z: p.az + Math.cos(p.yon) * c, y: p.ay, yon: p.yon, boy: a.boy, en: a.en };
   }
   private iz(a: TrafikAraci, s: number, o: { x: number; y: number; z: number }) {
+    const geri = a.s - s;
     let h = a.hat;
     for (let i = 0; s < 0 && i < a.gecmis.length; i++) {
       h = a.gecmis[i];
       s += h.boy;
     }
-    return h.yer(s, o);
+    h.yer(s, o);
+    if (a.yanaIz.length) kaydirNokta(o, h.yon(Math.max(0, s)), izdeki(a.yanaIz, a.yol - geri));
+    return o;
+  }
+  /** On tampondan u ileride aracin serit ekseninden kaymasi. */
+  private ileriYana(a: TrafikAraci, u: number, H = a.yanaH, E = a.yanaE, U = a.yanaU) {
+    if (!H && !a.yana) return 0;
+    const git = (x: number, h: number, d: number) => x + Math.max(-d, Math.min(d, h - x)),
+      k = H ? Math.max(0, Math.min(u, U - a.yol)) : 0,
+      x = git(a.yana, H, k * E);
+    return git(x, 0, (u - k) * (E || 0.3));
+  }
+  /** Duran engelin solundan, olmazsa sagindan bos bir gecis arar. */
+  private yanindanGec(a: TrafikAraci, e: Engel, g: number, engeller: Engel[]) {
+    // Isiga az kala one gecilmez
+    if (a.hat.tur === "serit" && a.hat.boy - a.s < 40 && this.isik(a.hat.no) && this.isik(a.hat.no) !== "yesil") return;
+    const p = { x: 0, y: 0, z: 0 },
+      f = a.hat.yon(a.s),
+      boy = Math.abs(Math.cos(e.yon - f)) * e.boy + Math.abs(Math.sin(e.yon - f)) * e.en,
+      yakin = engeller.filter((o) => o.kim !== a && Math.hypot(o.x - e.x, o.z - e.z) < 40),
+      hareketli = [...this.yan].filter(([o, k]) => o !== a && !o.itik && Math.hypot(k.x - e.x, k.z - e.z) < 75);
+    const uygun = (H: number, E: number, U: number) => {
+      let i = 0,
+        h = a.hat,
+        s = a.s;
+      const iz: Nokta[] = [],
+        g = { x: 0, y: 0, z: 0 },
+        izde = (k: number): Nokta => {
+          if (k >= 0) return iz[Math.min(iz.length - 1, Math.round(k / 0.8))];
+          this.iz(a, a.s + k, g);
+          return [g.x, g.z];
+        };
+      const son = U - a.yol + Math.abs(H) / E + 4;
+      for (let u = 0; u < son; u += 0.8) {
+        h.yer(s, p);
+        const y = h.yon(s);
+        kaydirNokta(p, y, this.ileriYana(a, u, H, E, U));
+        if (this.asfalt)
+          for (const w of [-1, 1]) {
+            const q = { ...p };
+            kaydirNokta(q, y, w * (a.en / 2 - 0.35));
+            if (!this.asfalt(q.x, q.z)) return false;
+          }
+        for (const o of yakin) if (Math.abs(o.y - p.y) < KAT && icte(o, p.x, p.z, a.en / 2 + 0.32)) return false;
+        // Govde donerken arkasi iceriden gelir: on ve arka dingil arasindaki kiris de bos olmali
+        iz.push([p.x, p.z]);
+        const on = izde(u - a.onCikinti),
+          ar = izde(u - a.onCikinti - a.dingil),
+          L = Math.hypot(on[0] - ar[0], on[1] - ar[1]) || 1,
+          c = (on[0] - ar[0]) / L,
+          n = (on[1] - ar[1]) / L;
+        for (let k = a.dingil + a.onCikinti - a.boy; k <= a.dingil + a.onCikinti; k += 0.7)
+          for (const o of yakin)
+            if (Math.abs(o.y - p.y) < KAT && icte(o, ar[0] + c * k, ar[1] + n * k, a.en / 2 + 0.2)) return false;
+        // Karsidan gelen, bu sure icinde nerede olacak
+        const sure = u / 2.6;
+        for (const [o, k] of hareketli) {
+          if (Math.abs(k.y - p.y) > KAT) continue;
+          const ayni = Math.cos(k.yon - y) > 0.5;
+          if (ayni && o.v > 1 && this.ileriYana(a, u, H, E, U) < 0.6 && u > 6) continue;
+          for (let z = 0; z <= sure + 1.5; z += 0.6) {
+            const d = o.v * z;
+            if (
+              icte({ ...k, x: k.x + Math.sin(k.yon) * d, z: k.z + Math.cos(k.yon) * d, vx: 0, vz: 0 }, p.x, p.z, a.en / 2 + 0.45)
+            )
+              return false;
+            if (o.v < 0.3) break;
+          }
+        }
+        s += 0.8;
+        while (s > h.boy) {
+          if (!a.rota[i]) return false;
+          s -= h.boy;
+          h = a.rota[i++];
+        }
+      }
+      return true;
+    };
+    for (const E of [0.35, 0.65, 1.1, 1.7])
+      for (const H of [0.6, 1, 1.4, 1.8, 2.2, 2.6, 3, 3.4, -0.6, -1, -1.4, -1.8, -2.2]) {
+        const U = a.yol + g + boy + 1.2;
+        if (!uygun(H, E, U)) continue;
+        a.yanaH = H;
+        a.yanaE = E;
+        a.yanaU = U;
+        return;
+      }
+    // Donus payi kalmamissa ve arkasi bossa biraz geri cekilir
+    if (g > 4.6 || a.v > 0.1 || a.hat.tur !== "serit" || a.s < a.boy + 4) return;
+    const bos = (k: number) => {
+      this.iz(a, a.s - a.boy - k, p);
+      return ![...yakin, ...[...this.yan].filter(([o]) => o !== a).map(([, k]) => k)].some(
+        (o) => Math.abs(o.y - p.y) < KAT && icte({ vx: 0, vz: 0, ...o }, p.x, p.z, a.en / 2 + 0.1),
+      );
+    };
+    let k = 0;
+    while (k < 4.8 - g && bos(k + 0.9)) k += 0.4;
+    a.geri = k;
   }
   /** Dingil ortalari: a arka, o on. */
   durus(a: TrafikAraci) {
@@ -492,6 +610,8 @@ export class Trafik {
       else this.isgal.set(h, [{ a, bas, son }]);
     };
     for (const a of this.liste) {
+      // Yoldan itilen arac artik seridinde degil: duran engel sayilir
+      if (a.itik) continue;
       kay(a.hat, a, a.s - a.boy, a.s);
       let k = a.boy - a.s;
       for (let i = 0; k > 0 && i < a.gecmis.length; i++) {
@@ -524,7 +644,9 @@ export class Trafik {
     for (const a of this.liste) {
       const k = this.kutu(a);
       this.yan.set(a, k);
-      if (a.itik) tum.push({ ...k, vx: 0, vz: 0 });
+      if (a.itik) tum.push({ ...k, vx: 0, vz: 0, sabit: a.bekle > 4 });
+      // Yandan gecen arac karsidakine de engeldir
+      else if (Math.abs(a.yana) > 0.5) tum.push({ ...k, vx: Math.sin(k.yon) * a.v, vz: Math.cos(k.yon) * a.v, kim: a });
     }
     for (const a of this.liste) if (!a.itik) this.surucu(a, dt, tum);
     for (const a of this.liste)
@@ -633,6 +755,7 @@ export class Trafik {
           s = a.s;
         for (let g = 0; g < Math.min(24, bosluk); g += 0.8) {
           h.yer(s, p);
+          if (a.yanaH || a.yana) kaydirNokta(p, h.yon(s), this.ileriYana(a, g));
           if (icte(e, p.x, p.z, a.en / 2 + 0.22)) {
             dur(g, o.v);
             break;
@@ -648,6 +771,7 @@ export class Trafik {
     if (engeller.length) {
       const p = this.gor;
       for (const e of engeller) {
+        if (e.kim === a) continue;
         this.iz(a, a.s, p);
         if (Math.hypot(e.x - p.x, e.z - p.z) > menzil + 12 || Math.abs(e.y - p.y) > KAT) continue;
         let i = 0,
@@ -655,10 +779,16 @@ export class Trafik {
           s = a.s;
         for (let g = 0; g < Math.min(menzil, bosluk); g += 0.8) {
           h.yer(s, p);
+          if (a.yanaH || a.yana) kaydirNokta(p, h.yon(s), this.ileriYana(a, g));
           if (icte(e, p.x, p.z, a.en / 2 + 0.28)) {
             const f = h.yon(s),
               v = e.vx * Math.sin(f) + e.vz * Math.cos(f);
-            if (dur(g, Math.max(0, v))) a.engel = 1;
+            // Uzun suredir duran engelin arkasinda donus payi birakir
+            if (dur(e.sabit ? Math.max(0, g - 2.5) : g, Math.max(0, v))) a.engel = 1;
+            if (e.sabit && g < 24 && !a.yanaH && Math.abs(a.yana) < 0.05 && a.yanaDene <= 0) {
+              a.yanaDene = 0.5;
+              this.yanindanGec(a, e, g, engeller);
+            }
             break;
           }
           s += 0.8;
@@ -681,6 +811,9 @@ export class Trafik {
       a.kaza -= dt;
       dur(S0 * 0.5);
     }
+    // Yana kayarken yavas gider
+    if (a.yanaH || a.yana) v0 = Math.min(v0, a.yanaE > 1 ? 1.4 : a.yanaE > 0.5 ? 2.6 : 5);
+    a.yanaDene -= dt;
     const b = 2,
       dv = a.v - hiz,
       g = Math.max(0.05, bosluk - 0),
@@ -707,8 +840,21 @@ export class Trafik {
   private ilerle(a: TrafikAraci, dt: number) {
     a.v = Math.max(0, a.v + a.a * dt);
     if (a.v < 0.02 && a.a <= 0) a.v = 0;
-    const d = a.v * dt;
+    if (!a.engel || a.yanaH || a.v > 0.1) a.geri = 0;
+    const gk = Math.min(a.geri, 0.7 * dt),
+      d = gk > 0 ? -gk : a.v * dt;
+    a.geri -= gk;
     a.s += d;
+    a.yol += d;
+    if (a.yanaH || a.yana || a.yanaIz.length) {
+      if (a.yanaH && a.yol >= a.yanaU) a.yanaH = 0;
+      const k = d * (a.yanaE || 0.3);
+      a.yana += Math.max(-k, Math.min(k, a.yanaH - a.yana));
+      if (Math.abs(a.yana) < 1e-4) a.yana = 0;
+      if (d) a.yanaIz.push([a.yol, a.yana]);
+      while (a.yanaIz.length > 2 && a.yanaIz[1][0] < a.yol - a.boy - 2) a.yanaIz.shift();
+      if (!a.yana && !a.yanaH && a.yanaIz.every((q) => !q[1])) a.yanaIz = [];
+    }
     a.teker = (a.teker + d / TASITLAR[a.ad].ayar.tekerler[0].r) % (Math.PI * 2);
     while (a.s >= a.hat.boy && a.rota.length) {
       const h = a.hat;
@@ -766,6 +912,20 @@ export class Trafik {
     for (const h of [a.hat, ...a.gecmis, ...a.rota]) if (h.tur === "donus") this.kavsak[h.kavsak].icinde.delete(a);
     this.liste.splice(i, 1);
   }
+}
+/** Noktayi yonunun soluna k kadar kaydirir. */
+function kaydirNokta(p: { x: number; z: number }, yon: number, k: number) {
+  p.x += Math.cos(yon) * k;
+  p.z -= Math.sin(yon) * k;
+}
+/** Yol boyunca kaydedilen kaymanin o yerdeki degeri. */
+function izdeki(l: [number, number][], u: number) {
+  if (u <= l[0][0]) return 0;
+  for (let i = l.length - 1; i > 0; i--) {
+    const [a, b] = [l[i - 1], l[i]];
+    if (u >= a[0]) return u >= b[0] ? b[1] : a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0] || 1);
+  }
+  return l[0][1];
 }
 function icte(e: Engel, x: number, z: number, pay: number): boolean {
   const s = Math.sin(e.yon),

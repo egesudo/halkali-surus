@@ -132,3 +132,16 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Savrulan konteynerin eski yeri yayalara açılır, çevresinden dolaşan yol düzelir - yanında kedi, direk ya da ağaç varsa yol onun için kıvrık kalır; konteynerin yeni yerinden yayalar kaçınmaz
 - Yeniden kurulumda bulut, yağmur, sis ve ıslaklık olduğu gibi taşınır
 - İlk karenin süresi eksiye düşmez - açık havada bir an hafif yağmur başlatıyordu
+
+## Aşama 8 (oynanış sınaması ve düzeltmeler)
+
+- Önce yedi taşıtla otomatik sürüş yapıldı, bulunan her kusur tekrar üretilip doğrulandı, sonra plan yazıldı - liste planda
+- Turgut Özal viyadüğünün doğu ayağı 6 m değil 2 m yüksektir (`veri/duzeltmeler.json`, `ayak`) - ayak yamaca oturur, zemin batıya 12 m iner; 6 m ana yolu katılma kolundan ayırıyordu - yükseklik harita verisinde yok, araziden çıkarılan bir yorumdur
+- Ana yolun kenarına binen katılma kolu, ayrılana kadar onunla aynı kotta gider; rampa eğimi sınırı gerçek veride %14,2'den %16'ya çıktı
+- Köprü altı açıklığı yalnız eksende değil tabliyenin iki kenarında da korunur
+- Direk, ağaç, konteyner, tezgâh, levha araçların geçtiği şeritten en az 1,3 m uzakta durur; önce dışarı kayar, yer yoksa konmaz - ağaç ve direk sayısı pratikte değişmedi
+- Trafik, 4 saniyeden uzun duran bir engelin yanından geçer: karşısı boş ve asfalt yeterliyse; dibinde durmuşsa biraz geri çekilir - dar sokakta yine bekler
+- Savrulan konteyner ve kasa hem trafik hem yaya için engeldir; kaldırım tamamen kapalıysa yaya yola inerek dolaşır, o da olmazsa geri döner
+- Önü ya da arkası henüz yüklenmemiş parçaya taşan araç bekler
+- Arkası duvara dayalı taşıtta kamera tavanın üstüne çıkar - ilk sınamadaki "otobüsün içine giren kamera" görüntüsünün sebebi büyük ölçüde sınama aracıydı (kamera otomobil ayarında kalmıştı); düzeltme yine de duvar dibindeki gerçek durumu kapatır
+- Tekrar sınamada bulunan: kaldırım taşının dik yanağına boylu boyunca binen teker teması yitiriyor, araç hızla giderken takla atıyordu (otomobil dahil) - 24 cm'den alçak dik yanak artık tekeri taşır, duvara tırmanılmaz

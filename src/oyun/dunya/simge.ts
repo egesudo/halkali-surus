@@ -1,4 +1,5 @@
 // Semtin simgeleri: camiler, tren hatti ve gar, otobus duraklari, harita sinirindaki bariyerler.
+import type { Koridor } from "./koridor";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
@@ -316,6 +317,7 @@ export function simgeKur(
   yol: Pick<YolSonucu, "yukseklik" | "kot" | "asfaltta" | "arazi">,
   icerde: (q: Nokta) => boolean,
   m: Malzemeler,
+  arac: Koridor = () => false,
 ): SimgeSonucu {
   const engeller: Engel[] = [],
     tas: G[] = [],
@@ -325,6 +327,7 @@ export function simgeKur(
     mesh: THREE.Mesh[] = [],
     D = { k: [] as number[], s: [] as number[] };
   const bos = (q: Nokta, r: number) =>
+      !arac(q[0], q[1], Math.min(r, 0.6)) &&
       [
         [0, 0],
         [r, 0],
@@ -391,6 +394,7 @@ export function simgeKur(
               const r: Nokta = [c[0] + u[0] * i - u[1] * j * -yn, c[1] + u[1] * i + u[0] * j * -yn];
               return yol.kot(r[0], r[1]) > 0.121 && yol.kot(r[0], r[1]) < 0.4 && !yol.asfaltta(r[0], r[1]) && !icerde(r);
             }) &&
+            !arac(c[0], c[1], 0.4) &&
             !yerler.some((r) => uzaklik(r, c) < 6)
           )
             k = c;

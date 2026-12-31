@@ -7,11 +7,16 @@ import { Trafik, type Engel, type YolYayasi } from "../trafik/trafik";
 import { aracDurumu, type AracDurumu } from "../yaya/yuruyus";
 import { secenek } from "../yukle";
 import { kalabalik } from "../zaman";
+import type { Savrulan } from "../savrulan";
 import type { Baglam } from "./baglam";
 
 export class SokakSistemi {
   private hiz = new THREE.Vector3();
-  constructor(private b: Baglam) {}
+  /** Tasitin durdugu sure, sn. */ private duran = 0;
+  constructor(
+    private b: Baglam,
+    private savrulan: Savrulan,
+  ) {}
 
   trafikKur(ag: TrafikAgi) {
     const { b } = this,
@@ -27,6 +32,7 @@ export class SokakSistemi {
       kure.center.set(x, b.cevre.arazi.oku(x, z) + 1, z);
       return !kesit.intersectsSphere(kure);
     };
+    t.asfalt = (x, z) => b.cevre.asfaltta(x, z);
     t.egim = (x, z, yon) => {
       const [dx, dz] = b.cevre.arazi.egim(x, z, 3);
       return dx * Math.sin(yon) + dz * Math.cos(yon);
@@ -62,10 +68,16 @@ export class SokakSistemi {
       // Trafik goreli kotla calisir: egimde uzaktaki arac da ayni katta sayilir
       kot = K.y - cevre.arazi.oku(K.x, K.z),
       o = oyuncu;
-    const engel: Engel[] = o ? [{ x: o.x, z: o.z, y: kot, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1] }] : [];
+    this.duran = o && Math.hypot(...o.hiz) < 0.3 ? this.duran + dt : 0;
+    const engel: Engel[] = o
+      ? [{ x: o.x, z: o.z, y: kot, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1], sabit: this.duran > 4 }]
+      : [];
     trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * (0.35 + 0.65 * kalabalik(zaman.saat)));
     if (this.b.sayac % 15 === 0)
-      trafik.t.ekEngel = park.engeller(K.x, K.z).map((e) => ({ ...e, y: e.y - cevre.arazi.oku(e.x, e.z) }));
+      trafik.t.ekEngel = [
+        ...park.engeller(K.x, K.z).map((e) => ({ ...e, sabit: true })),
+        ...this.savrulan.engeller().map((e) => ({ ...e, vx: 0, vz: 0, sabit: e.hiz < 0.3 })),
+      ].map((e) => ({ ...e, y: e.y - cevre.arazi.oku(e.x, e.z) }));
     this.isikBagla();
     const yayalar: YolYayasi[] = [];
     for (const y of insanlar?.yuruyus.liste ?? [])
@@ -88,6 +100,12 @@ export class SokakSistemi {
     const araclar = [
       ...(o ? [{ ...o, y: oy.konum.y - b.cevre.arazi.oku(oy.konum.x, oy.konum.z) }] : []),
       ...(trafik?.durumlar(oy.konum) ?? []),
+      ...this.savrulan.engeller().map((e) => ({
+        ...e,
+        y: e.y - b.cevre.arazi.oku(e.x, e.z),
+        hiz: [0, 0] as [number, number],
+        esya: true,
+      })),
     ];
     insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);

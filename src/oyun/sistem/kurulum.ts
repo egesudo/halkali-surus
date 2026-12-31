@@ -199,7 +199,7 @@ export async function kur(
     kapatilacak,
     gun,
     ses: sesiKur(secim, kapatilacak),
-    takip: new TakipKamera(k, (a, y, u) => f.isin(a, y, u)?.u ?? null, TASITLAR[kimlik.ad].kamera),
+    takip: new TakipKamera(k, (a, y, u) => f.isin(a, y, u)?.u ?? null, TASITLAR[kimlik.ad].kamera, TASITLAR[kimlik.ad].olcu),
     secici: new KaliteSecici(ilk, tavan, sabit),
     saat: new SabitAdim(),
     doku: ayar.doku,
