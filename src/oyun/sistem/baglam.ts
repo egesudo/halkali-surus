@@ -7,7 +7,7 @@ import type { FizikDunya, SabitAdim } from "../fizik/dunya";
 import type { GeceIsiklari } from "../gece";
 import type { GirdiOkuyucu } from "../girdi";
 import type { OyunKolu } from "../oyun-kolu";
-import type { Hava, HavaTuru } from "../hava";
+import type { Hava, HavaHali } from "../hava";
 import type { Isik } from "../isik";
 import type { TakipKamera } from "../kamera";
 import type { KaliteSecici } from "../kalite";
@@ -49,7 +49,7 @@ export interface Devam {
   yon: number;
   kimlik?: Kimlik;
   gun?: number;
-  hava?: HavaTuru;
+  hava?: HavaHali;
 }
 export interface HaritaBilgisi {
   resim: HaritaResmi;

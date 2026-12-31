@@ -277,6 +277,46 @@ export class CanliAg implements YayaAgi {
     this.gecit = [...this.p.values()].flatMap((q) => q.gecit);
     this.surum++;
   }
+  /** Engel kalkinca cevresinden dolasan yol dogrulur, orada kopan uclar birlesir. */
+  duzelt(x: number, z: number) {
+    const D = this.dugum,
+      acik = (a: Dugum, b: Dugum) => {
+        const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.4);
+        for (let i = 0; i <= n; i++) {
+          const u = a.x + ((b.x - a.x) * i) / n,
+            v = a.z + ((b.z - a.z) * i) / n;
+          if (this.asfaltta(u, v) || this.dolu(u, v, 0.3)) return false;
+        }
+        return true;
+      },
+      yakin: number[] = [];
+    for (const q of this.p.values())
+      for (let i = q.bas; i < q.bas + q.n; i++) if (Math.hypot(D[i].x - x, D[i].z - z) < 5) yakin.push(i);
+    for (const i of yakin) {
+      if (D[i].k.length > 1) continue;
+      const j = yakin.find((j) => j !== i && !D[i].k.includes(j) && !D[i].k.some((k) => D[k].k.includes(j)) && acik(D[i], D[j]));
+      if (j === undefined) continue;
+      D[i].k.push(j);
+      D[j].k.push(i);
+    }
+    for (let tur = 0; tur < 8; tur++)
+      for (const i of yakin) {
+        const d = D[i];
+        if (d.k.length !== 2) continue;
+        const [a, b] = d.k.map((k) => D[k]),
+          ux = b.x - a.x,
+          uz = b.z - a.z,
+          u = Math.hypot(ux, uz);
+        if (u < 0.5 || u > 9) continue;
+        const w = ((d.x - a.x) * uz - (d.z - a.z) * ux) / u,
+          e = ((x - a.x) * uz - (z - a.z) * ux) / u,
+          y = { x: d.x - (w * uz) / u, z: d.z + (w * ux) / u, k: d.k };
+        // Yalniz kalkan engele dogru: baska seyden kacan kivrim yerinde kalir
+        if (w * (e - w) >= 0 || Math.abs(w) < 0.05 || !acik(a, y) || !acik(y, b)) continue;
+        d.x = y.x;
+        d.z = y.z;
+      }
+  }
   var(ad: string) {
     return this.sira.has(ad);
   }
@@ -737,11 +777,10 @@ export const aracDurumu = (a: Arac): AracDurumu => {
   };
 };
 
-/** Bina ve engellerin 8 metrelik izgarasi: noktaya r yakinlikta dolu yer var mi. */
-export function doluluk(
-  binalar: { zemin: Nokta[] }[],
-  engeller: { x: number; z: number; r: number }[],
-): (x: number, z: number, r: number) => boolean {
+/** Noktaya r yakinlikta dolu yer var mi. sil: engel kalkti, yeri acildi. */
+export type Doluluk = ((x: number, z: number, r: number) => boolean) & { sil(q: { x: number; z: number; r: number }): void };
+/** Bina ve engellerin 8 metrelik izgarasi. */
+export function doluluk(binalar: { zemin: Nokta[] }[], engeller: { x: number; z: number; r: number }[]): Doluluk {
   const H = 8,
     b = new Map<string, Nokta[][]>(),
     e = new Map<string, { x: number; z: number; r: number }[]>(),
@@ -759,7 +798,7 @@ export function doluluk(
   for (const q of engeller)
     for (let u = Math.floor((q.x - 2) / H); u <= Math.floor((q.x + 2) / H); u++)
       for (let v = Math.floor((q.z - 2) / H); v <= Math.floor((q.z + 2) / H); v++) koy(e, `${u},${v}`, q);
-  return (x, z, r) => {
+  const bak = (x: number, z: number, r: number) => {
     const k = `${Math.floor(x / H)},${Math.floor(z / H)}`;
     if (e.get(k)?.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + r) ** 2)) return true;
     return !!b.get(k)?.some(
@@ -774,4 +813,14 @@ export function doluluk(
         }),
     );
   };
+  return Object.assign(bak, {
+    sil(q: { x: number; z: number; r: number }) {
+      for (const [k, l] of e)
+        if (l.includes(q))
+          e.set(
+            k,
+            l.filter((o) => o !== q),
+          );
+    },
+  });
 }

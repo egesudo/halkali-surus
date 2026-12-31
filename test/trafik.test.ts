@@ -336,3 +336,38 @@ test("yokusta: araclar yola yatar, agir tasit yavaslar, 10 dakikada kilit olmaz"
   expect(hiz(true, "sedan")).toBeCloseTo(hiz(false, "sedan"), 1);
   f.kapat();
 }, 60_000);
+
+test("koprude yavas giden arac ve yaya alttaki kavsagi bekletmez", () => {
+  const t = new Trafik(ag, 1, 3),
+    p = { x: 0, y: 0, z: 0 },
+    g0 = ag.s.findIndex((s) => s.dur > 400),
+    a = t.koy("sedan", g0, 20, 5)!;
+  let n = 0;
+  for (const d of ag.k
+    .flatMap((_, k) => t["donusler"](k))
+    .filter((d) => d.boy > 8)
+    .slice(0, 400)) {
+    const [g, c] = ag.k[d.kavsak].b[d.no];
+    const izin = (y: number) => {
+      d.yer(d.boy / 2, p);
+      const e: Engel = { x: p.x, z: p.z, y: p.y + y, yon: 0, boy: 4, en: 2, vx: 0, vz: 0 };
+      return t["izin"](a, t["serit"][g], d, t["serit"][c], 5, [e], false);
+    };
+    if (!t["izin"](a, t["serit"][g], d, t["serit"][c], 5, [], false)) continue;
+    n++;
+    expect(izin(0)).toBe(false);
+    expect(izin(6)).toBe(true);
+  }
+  expect(n).toBeGreaterThan(20);
+  ag.c.forEach((c, i) => {
+    if (!c.l.length || t.yayaIsigi(i) !== undefined) return;
+    const yer = t["serit"][c.l[0][0]].yer(c.l[0][1] / 10, p).y,
+      bak = (y: number) => {
+        t.adim(0, { x: 0, z: 0 }, [], [{ x: c.p[0] / 100, z: c.p[1] / 100, y, yolda: true, bekliyor: false }]);
+        return t["mesgul"].has(i);
+      };
+    if (i % 5) return;
+    expect(bak(yer)).toBe(true);
+    expect(bak(yer + 6)).toBe(false);
+  });
+});

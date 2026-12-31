@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import { PARCA, type Parca, type Temel } from "../src/ortak/bicim";
 import { Cevre, dilim } from "../src/oyun/dunya/cevre";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
@@ -188,3 +188,86 @@ test("carpisma dilimleri butun ucgenleri bir kez tasir", async () => {
   expect(en).toBeLessThan(n / 2);
   expect(t).toBeCloseTo(alan(g.kose, g.sira), 0);
 });
+
+test("yuklerken vazgecilirse isci kapanir: parca beklerken de uzak sehir inerken de", async () => {
+  for (const takilan of ["parca", "silusya"]) {
+    let acik = 0;
+    const v = new AbortController(),
+      ilk = temel.parcalar[0].split("_").map((q) => (Number(q) + 0.5) * PARCA);
+    vi.stubGlobal(
+      "Worker",
+      class {
+        onmessage?: (e: { data: { ad: string; veri: ParcaVerisi } }) => void;
+        constructor() {
+          acik++;
+        }
+        postMessage({ ad }: { ad?: string }) {
+          if (ad && takilan === "silusya") void iste(ad).then((veri) => this.onmessage?.({ data: { ad, veri } }));
+        }
+        terminate() {
+          acik--;
+        }
+      },
+    );
+    vi.stubGlobal("fetch", (yol: string, s: { signal: AbortSignal }) =>
+      yol.endsWith("temel.json")
+        ? Promise.resolve({ ok: true, json: () => Promise.resolve(structuredClone(temel)) })
+        : new Promise((_, bozul) => {
+            s.signal.addEventListener("abort", () => bozul(new Error("vazgecildi")));
+            if (takilan === "silusya") setTimeout(() => v.abort(), 5);
+          }),
+    );
+    const f = new FizikDunya(),
+      is = Cevre.kur("/", m, v.signal, () => {}, f, 200, { x: ilk[0], z: ilk[1] });
+    if (takilan === "parca") setTimeout(() => v.abort(), 40);
+    await expect(is).rejects.toThrow();
+    expect(acik, takilan).toBe(0);
+    vi.unstubAllGlobals();
+  }
+}, 60_000);
+test("savrulan konteynerin eski yeri yayalara acilir, yol duzelir", async () => {
+  let n = 0,
+    kivrik = 0,
+    kalan = 0;
+  for (const ad of temel.parcalar.filter((_, i) => i % 12 === 0)) {
+    const v = await iste(ad);
+    if (!v.esya.konteyner.length) continue;
+    // Konteynerin dibindeki kedi yerinde kalir, yayalar onun icin dolanmayi surdurur: burada sayilmaz
+    v.esya.engeller = v.esya.engeller.filter((e) => e.h !== 0.3);
+    const c = new Cevre(temel, m, { iste: () => Promise.resolve(structuredClone(v)), kapat() {} }, null, 1),
+      [x, z] = ad.split("_").map((q) => (Number(q) + 0.5) * PARCA);
+    await dur(c, x, z);
+    for (const [kx, kz, aci] of v.esya.konteyner) {
+      /** Konteynerin yanindan gecen yolun orada yaptigi kivrim. */
+      const kivrim = () =>
+        Math.max(
+          0,
+          ...c.ag.dugum.flatMap((d) => {
+            if (!d || d.k.length !== 2 || Math.hypot(d.x - kx, d.z - kz) > 2) return [];
+            const [a, b] = d.k.map((k) => c.ag.dugum[k]),
+              ux = b.x - a.x,
+              uz = b.z - a.z,
+              u = Math.hypot(ux, uz) || 1;
+            // Yalniz konteynere dogru duzelebilecek kivrim
+            const w = ((d.x - a.x) * uz - (d.z - a.z) * ux) / u,
+              k = ((kx - a.x) * uz - (kz - a.z) * ux) / u;
+            return u < 6 && w * (k - w) < 0 ? [Math.abs(w)] : [];
+          }),
+        );
+      const once = kivrim();
+      expect(c.dolu(kx, kz, 0.1)).toBe(true);
+      c.esyaAl({ ad: "konteyner", x: kx, z: kz, aci });
+      if (!v.esya.engeller.some((e) => e.h >= 1.6 && Math.hypot(e.x - kx, e.z - kz) < e.r + 0.2))
+        expect(c.dolu(kx, kz, 0.1), `${kx},${kz}`).toBe(false);
+      n++;
+      if (once > 0.25) {
+        kivrik++;
+        if (kivrim() > 0.25) kalan++;
+      }
+    }
+    c.kapat();
+  }
+  console.log("konteyner", n, "kivrik", kivrik, "kalan", kalan);
+  expect(kivrik).toBeGreaterThan(5);
+  expect(kalan / kivrik).toBeLessThan(0.1);
+}, 180_000);

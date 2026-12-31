@@ -68,9 +68,6 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Görev 7: gece trafik ve yaya azalir (kalabalik egrisi uydurma)
 - Son inceleme: model inmezse 15 sn'de bir sinirsiz yeniden denenir (Minor'dan yukseltildi, sinamasiz) — oyuncunun araci gorunmez kaliyordu — yanlissa bos yere istek
 - Son inceleme: ayni noktada park etmis araca isinlanma/yola donme denenmedi — ustuste binme fizikle ayrilir — yanlissa bir sicrama
-- Son inceleme: ertelenen küçük eksik: elle secilen "Yuksek" yine otomatik dusurulebilir, ayar Yuksek gosterir
-- Son inceleme: ertelenen küçük eksik: kopru ustunde yavas giden oyuncu alttaki kavsagi bekletebilir
-- Son inceleme: ertelenen küçük eksik: ilk yukleme sirasinda vazgecilirse arka plan iscisi acik kalabilir
 
 ## Aşama 6 (GT yükseltmesi)
 
@@ -91,8 +88,6 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Görev 11: arac ayrintisi kalabaliga gore daralir - bati ucu 956k ucgendi, simdi 533k - uzak araclar otoparkta biraz sade
 - Görev 11: kapali gecede sehir isigi eklendi - karelerin dortte biri tam siyahti - gece bir parca acik
 - Son inceleme: yayayken R artık bırakılan aracı onarmaz, R sonrası vites birdir; kol titreşimi güçlü çarpmada kesilmez
-- Son inceleme: ertelenen küçük eksik: savrulan konteynerin eski yerinden yayalar, parça yeniden yüklenene kadar dolanır
-- Son inceleme: ertelenen küçük eksik: oyun yeniden kurulunca yolun ıslaklığı taşınmaz (hava türü taşınır)
 - Son inceleme: ham harita dosyalarından haritacı adları çıkarıldı; önceki sürümler git geçmişinde duruyor
 
 ## Aşama 7 (gerçek yokuşlar)
@@ -128,3 +123,12 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Yolun kendi keskin dönüşünde korkuluk gelen şeride taşmaz
 - Zemin üçgenlerinin 4 m'den kısa kenarları da belirgin sapmada bölünür - parça sınırındaki basamak buradan geliyordu - üçgen sayısı parça başına en çok %17 arttı; en yüksek kare 3,90 milyon (sınır 4)
 - Gece köprü sınaması artık ekranın üst %77'sine bakar, eşik %12'den %5'e indi - alttaki lambasız ıslak asfalt gerçekten karanlık
+
+### Önceki aşamalardan kalan beş eksik
+
+- Elle seçilen kalite hiç değişmez, çözünürlük de inmez; yalnız Otomatik uyarlar - ayar ne gösteriyorsa o çizilsin - zayıf ekran kartında elle Yüksek seçen takılma görür, ayar penceresinde bunu söyleyen bir cümle var
+- Trafik 2,5 m'den çok yükseklik farkını başka kat sayar: köprüdeki araç ya da yaya alttaki kavşağı ve geçidi bekletmez
+- Yükleme sırasında vazgeçilince yarım kalan şehir ve arka plan işçisi kapanır
+- Savrulan konteynerin eski yeri yayalara açılır, çevresinden dolaşan yol düzelir - yanında kedi, direk ya da ağaç varsa yol onun için kıvrık kalır; konteynerin yeni yerinden yayalar kaçınmaz
+- Yeniden kurulumda bulut, yağmur, sis ve ıslaklık olduğu gibi taşınır
+- İlk karenin süresi eksiye düşmez - açık havada bir an hafif yağmur başlatıyordu

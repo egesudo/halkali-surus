@@ -94,13 +94,14 @@ export class KaliteSecici {
   constructor(
     public basamak: Basamak,
     private tavan: Basamak = "yuksek",
+    /** Elle secilen kalite: ne basamak ne cozunurluk kendiliginden degisir. */ private sabit = false,
   ) {}
   get oran() {
     return ORANLAR[this.kacinci];
   }
   /** Yalniz degiseni dondurur. */
   kare(ms: number): { basamak?: Basamak; oran?: number } | undefined {
-    if (ms > 500) return;
+    if (this.sabit || ms > 500) return;
     this.yavas = ms > 33.4 ? this.yavas + ms : Math.max(0, this.yavas - ms * 2);
     this.hizli = ms < 14 ? this.hizli + ms : 0;
     // 60 Hz ekranda kare 16,7 ms'den kisa olmaz
@@ -135,9 +136,9 @@ export class KaliteSecici {
     }
   }
 }
-export const ilkBasamak = (secim: "oto" | Basamak = "oto"): [Basamak, Basamak] => {
+export const ilkBasamak = (secim: "oto" | Basamak = "oto"): [ilk: Basamak, tavan: Basamak, sabit: boolean] => {
   const istek = SIRA.find(secenek) ?? (secim === "oto" ? undefined : secim);
-  if (istek) return [istek, istek];
+  if (istek) return [istek, istek, true];
   const telefon = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600;
-  return telefon ? ["orta", "orta"] : ["yuksek", "yuksek"];
+  return telefon ? ["orta", "orta", false] : ["yuksek", "yuksek", false];
 };
