@@ -118,7 +118,7 @@ test("kopru altinda gece yagmurda goruntu kararmaz, bozulmaz", async ({ page }, 
     let t = 0,
       s = 1,
       n = 0;
-    for (; n < 25 && s > 0.12; n++) {
+    for (; n < 25 && s > 0.05; n++) {
       o.kare();
       g.drawImage(o.r.domElement, 0, 0, 160, 90);
       const d = g.getImageData(0, 0, 160, 90).data;
@@ -126,15 +126,16 @@ test("kopru altinda gece yagmurda goruntu kararmaz, bozulmaz", async ({ page }, 
       for (let i = 0; i < d.length; i += 4) {
         const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
         t += v / 14400;
-        if (v < 1) s += 1 / 14400;
+        // Alt serit arabanin dibindeki lambasiz islak asfalttir, gercekten karanliktir
+        if (v < 1 && i < 160 * 69 * 4) s += 1 / (160 * 69);
       }
     }
     return [t, s, n];
   });
   console.log("kopru gece yagmur", ort, siyah, kare);
   expect(ort).toBeGreaterThan(20);
-  // Lambalar arasinda islak asfalt gercekten karanliktir; bozuk karede ekranin cogu siyah olur
-  expect(siyah).toBeLessThan(0.12);
+  // Bozuk karede ekranin cogu siyah olur
+  expect(siyah).toBeLessThan(0.05);
   expect(hatalar).toEqual([]);
 });
 

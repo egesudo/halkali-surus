@@ -102,7 +102,7 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Yükseklik verisi binalardan "açma" süzgeciyle arındırıldı - en küçük değer yamacı 3-5 m aşağı kaydırıyordu - geniş çatılarda zemin 1-3 m yüksek kalabilir
 - Ana yolların %99'unda eğim sınırı %10 (hedef %8'di) - bölünmüş yolların alanı karışıyor - ana yolda kısa %10 olabilir
 - Aynı kattaki yan yana yollar birlikte çözülür - bölünmüş caddede basamak kalmasın - yamaçta iki şerit aynı kota zorlanır
-- Parça sınırında 6 cm'ye, köprü yüzeyi sınamasında 40 cm'ye kadar fark kabul edildi; İkitelli kavşağındaki bilinen 13 nokta sınama dışında
+- Köprü yüzeyi sınamasında 40 cm'ye kadar fark kabul edildi; İkitelli kavşağında üst üste binen kollarda bilinen 15 nokta sınama dışında
 - Kapı yerden 2,6 m'den yüksekse bodrum kata iner - 74 basamaklı merdiven çıkıyordu - bazı girişler gerçekte arka taraftadır
 - İstinat duvarı yapılmadı (tasarımda vardı) - 1 : 1'den dik zemin haritanın %0,07'si, veri duvarın yerini bilmiyor - birkaç yerde toprak şev dik görünür
 - Konteyner ve kasa eğime yatar; masa ve tezgâh düz durur, en alçak ayağa göre oturur (ayak uzatılmadı) - birkaç cm gömülme görülebilir
@@ -114,11 +114,17 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Masaüstü bütçesi 700 çağrı / 4 milyon üçgen (tasarımda masaüstü sınırı yoktu); en yüksek ölçülen 526 / 3,88 milyon - zayıf ekran kartında yavaş olabilir
 - Gece köprü sınamasında siyah alan eşiği %5'ten %12'ye çıktı - lambalar arasındaki ıslak asfalt gerçekten karanlık
 - Yokuş kalkış desteği süre sınırı olmadan tutar (tasarımda 1,5 sn vardı) - bırakılan araç kaçmasın - yok
-- Köprü ve rampalarda araziye göreli kot, oyunun gördüğü 2,5 m'lik ızgaraya göre ve ara noktalarla yazılır - son incelemede tabliyelerde 1 m'ye varan basamak bulundu - en çok 15-20 cm'lik beş tümsek kaldı
+- Köprü ve rampalarda araziye göreli kot, oyunun gördüğü 2,5 m'lik ızgaraya göre ve ara noktalarla yazılır - son incelemede tabliyelerde 1 m'ye varan basamak bulundu - kalan tümsekler sonradan giderildi
 - Gazsız inişte vites küçülür; otobüs ve kamyonette ek iniş freni var - tasarım gereği
 - Son inceleme: düzeltilenler: harita kenarındaki duvar yüksek yerde alçak kalıyordu; köprü basamakları; trafik sesi ve su serpintisi yanlış yükseklikteydi; motosiklet yokuşta kayıyordu
-- Son inceleme: ertelenen küçük eksik: en dik sokakta (%17 üstü, yolların 0,85 km'si) otobüsten inilemeyebilir
-- Son inceleme: ertelenen küçük eksik: motosiklet %10, otobüs %20 yokuşta geri geri çıkamaz
-- Son inceleme: ertelenen küçük eksik: İkitelli tarafında (998,-352) yan yana iki sokak arasında dik toprak kenar var
-- Ertelenen küçük eksik: (818,-312) köprüsünün altında 2 m kot farkıyla yan yana giden iki yolun arası dar; asfalt kenarı kıvrılmış görünüyor (yol genişliği içindeki yan eğim haritanın hiçbir yerinde %25'i aşmıyor)
-- Ertelenen küçük eksik: (-1113,250) noktasında çimde 20 cm basamak var
+
+### Küçük eksiklerin giderilmesi
+
+- Yokuş yukarı geri çıkarken pedal tam gaza kadar açılır (düzde %60 kalır); motosikletin geri oranı 1,2'den 2,6'ya çıktı - her taşıt %20 yokuşu geri geri çıkar - gerçek motosiklette geri vites yoktur
+- İnerken kapı önündeki zemin, aracın ortasıyla değil kapının kendi hizasıyla karşılaştırılır - otobüsten en dik sokakta da kendi kapısından inilir
+- Yol kenarındaki toprak en çok 0,55 eğimli; yan yana iki yolun kot farkı aradaki boşluğun taşıyabileceği şevle sınırlı - yalnız iki yerde değil 135 yerde dik kenar vardı - bazı yerlerde zemin gerçekten birkaç metre ayrılır; haritanın (1840,1440) köşesinde 17 hücre dik kaldı
+- Kıyısı 5 m'den çok alçalan su dere sayılır ve vadiyle alçalır; göl, kıyısının alttan üçte birine oturur - derelerin yukarı ucu 10 m çukurda kalıyordu - göl gerçekten 2-3 m yüksek görünebilir
+- Rampa ve tabliyede eğim geçişi yumuşak; alt geçitlerin derinliği korunur
+- Yolun kendi keskin dönüşünde korkuluk gelen şeride taşmaz
+- Zemin üçgenlerinin 4 m'den kısa kenarları da belirgin sapmada bölünür - parça sınırındaki basamak buradan geliyordu - üçgen sayısı parça başına en çok %17 arttı; en yüksek kare 3,90 milyon (sınır 4)
+- Gece köprü sınaması artık ekranın üst %77'sine bakar, eşik %12'den %5'e indi - alttaki lambasız ıslak asfalt gerçekten karanlık

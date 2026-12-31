@@ -45,8 +45,7 @@ test("oyundaki kopru yuzeyi basamaksiz: 2 metrede egim sicramasi yok", async () 
           if (l.length < 3) continue;
           n++;
           const k = Math.abs(l.at(-1)! - 2 * l.at(-2)! + l.at(-3)!);
-          // Bir ayrimda 15 cm kadar tumsek kaldi
-          if (k > 0.3) kotu.push(`${q.map(Math.round)} ${k.toFixed(2)}`);
+          if (k > 0.2) kotu.push(`${q.map(Math.round)} ${k.toFixed(2)}`);
         }
         kalan -= L;
       }

@@ -5,7 +5,7 @@ import { zeminGirdisi } from "../araclar/girdi";
 import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "../araclar/yollar";
 import { Arazi, araziCoz, araziYaz, KENAR } from "@/ortak/arazi";
 import type { Parca, Temel } from "@/ortak/bicim";
-import { uzaklik, type Nokta } from "@/ortak/geo";
+import { icinde, uzaklik, type Nokta } from "@/ortak/geo";
 
 const yol = (kimlik: number, dugum: number[], p: Nokta[], y = p.map(() => 0), sinif = 4): Yol => ({
   kimlik,
@@ -178,8 +178,7 @@ test("kopru tabliyesi altindaki yarigi izlemez: kisa aralikta egimi sicramaz", (
     kotu: string[] = [];
   dosya.ekle("-5_-2", parcaArazi(s.alan, "-5_-2"));
   for (const x of [-1240.3, -1100, -1003.7]) expect(alan(x, -317.2)).toBeCloseTo(dosya.oku(x, -317.2), 3);
-  let n = 0,
-    en = 0;
+  let n = 0;
   for (const y of s.yollar) {
     if (y.sinif > SURULEBILIR || !y.y.some((h) => Math.abs(h) > 0.6)) continue;
     const l: number[] = [],
@@ -202,13 +201,83 @@ test("kopru tabliyesi altindaki yarigi izlemez: kisa aralikta egimi sicramaz", (
       const s = Math.abs(l[i] - 2 * l[i - 1] + l[i - 2]);
       if (!(s >= 0)) continue;
       n++;
-      en = Math.max(en, s);
-      if (s > 0.25) kotu.push(`${q[i].map(Math.round)} ${s.toFixed(2)}`);
+      if (s > 0.3) kotu.push(`${q[i].map(Math.round)} ${s.toFixed(2)}`);
     }
   }
   console.log("tabliye", n, kotu.length, kotu.slice(0, 8).join(" | "));
   expect(n).toBeGreaterThan(1500);
-  // Rampanin yere degdigi dort yerde en cok 20 cm'lik tumsek kaliyor
-  expect(kotu.length).toBeLessThan(6);
-  expect(en).toBeLessThan(0.42);
+  expect(kotu).toEqual([]);
+}, 120_000);
+test("yol kenarinda dik toprak yok: sev en cok 1'e 1", () => {
+  const al = izgaraAlan(s.alan),
+    H = 2.5,
+    gor = new Set<string>(),
+    dik = new Map<string, number>();
+  let n = 0,
+    say = 0;
+  for (const y of s.yollar) {
+    if (y.sinif > SURULEBILIR) continue;
+    for (let i = 1; i < y.p.length; i++) {
+      const [a, b] = [y.p[i - 1], y.p[i]],
+        L = uzaklik(a, b);
+      if (L < 0.5 || Math.abs(y.y[i]) > 3) continue;
+      const [ux, uz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      for (let t = 0; t < L; t += 2)
+        for (let w = -y.g / 2 - 6; w <= y.g / 2 + 6; w += 1.25) {
+          const X = Math.floor((a[0] + ux * t - uz * w) / H) * H,
+            Z = Math.floor((a[1] + uz * t + ux * w) / H) * H,
+            ad = `${X},${Z}`;
+          if (gor.has(ad)) continue;
+          gor.add(ad);
+          n++;
+          const e = Math.hypot(al(X + H, Z + 1) - al(X, Z + 1), al(X + 1, Z + H) - al(X + 1, Z)) / H;
+          if (e <= 1) continue;
+          say++;
+          const k = `${Math.round(X / 40) * 40},${Math.round(Z / 40) * 40}`;
+          dik.set(k, Math.max(dik.get(k) ?? 0, e));
+        }
+    }
+  }
+  console.log("sev", n, say, dik.size, [...dik].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, e]) => `${k}=${e.toFixed(1)}`).join(" ")); // prettier-ignore
+  expect(n).toBeGreaterThan(400_000);
+  expect(say).toBeLessThan(n * 0.0001);
+  // Son incelemede cirkin duran yerler: yan yana iki yolun arasi
+  for (const [x, z] of [
+    [998, -352],
+    [818, -312],
+  ])
+    for (let u = -8; u <= 8; u += 2)
+      for (let v = -8; v <= 8; v += 2) {
+        const e = Math.hypot(al(x + u + H, z + v) - al(x + u, z + v), al(x + u, z + v + H) - al(x + u, z + v)) / H;
+        expect(e, `${x + u},${z + v}`).toBeLessThan(0.62);
+      }
+}, 120_000);
+
+test("su yuzeyi: gol duz, dere yumusak egimli; kiyida dalgalanmaz", () => {
+  const al = izgaraAlan(s.alan);
+  let n = 0;
+  for (const { t, p } of g.yuzey) {
+    if (t !== "su") continue;
+    const X = p.map((q) => q[0]),
+      Z = p.map((q) => q[1]);
+    for (let x = Math.ceil(Math.max(-1500, Math.min(...X)) / 5) * 5; x <= Math.min(1500, Math.max(...X)); x += 5)
+      for (let z = Math.ceil(Math.max(-1200, Math.min(...Z)) / 5) * 5; z <= Math.min(1200, Math.max(...Z)); z += 5) {
+        // Kiyidan 4 m icerisi: yol kiyiya binse de su orada kendi kotundadir
+        if (![0, 1, 2, 3, 4].every((i) => icinde([x + (i % 2 ? (i - 2) * 4 : 0), z + (i && i % 2 === 0 ? (i - 3) * 4 : 0)], p)))
+          continue;
+        const yol = g.yollar.some((y) =>
+          y.p.some((b, i) => {
+            const a = y.p[Math.max(0, i - 1)],
+              [dx, dz] = [b[0] - a[0], b[1] - a[1]],
+              t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+            return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < 20;
+          }),
+        );
+        if (yol) continue;
+        n++;
+        const e = Math.hypot(al(x + 2.5, z) - al(x - 2.5, z), al(x, z + 2.5) - al(x, z - 2.5)) / 5;
+        expect(e, `${x},${z}`).toBeLessThan(0.25);
+      }
+  }
+  expect(n).toBeGreaterThan(200);
 }, 120_000);

@@ -6,6 +6,8 @@ import type { Yigin } from "./yol";
 
 export const PAY = 0.04;
 const EN_KISA = 4,
+  /** Bundan kisa kenar hic bolunmez; arasi yalniz belirgin sapmada. */ EN_AZ = 1,
+  KABA = 0.07,
   EN_KUCUK = 6;
 
 export function bol(y: Yigin, arazi: Arazi["oku"], pay = PAY) {
@@ -29,10 +31,12 @@ export function bol(y: Yigin, arazi: Arazi["oku"], pay = PAY) {
       az = k[a * 3 + 2],
       dx = k[b * 3] - ax,
       dz = k[b * 3 + 2] - az;
-    if (dx * dx + dz * dz >= EN_KISA * EN_KISA) {
+    const uz = dx * dx + dz * dz,
+      sinir = (uz >= EN_KISA * EN_KISA ? pay : KABA) * (1 + 0.4 * g);
+    if (uz >= EN_AZ * EN_AZ) {
       const ha = h(a),
         hb = h(b);
-      if ([0.25, 0.5, 0.75].some((t) => Math.abs(arazi(ax + dx * t, az + dz * t) - ha - (hb - ha) * t) > pay * (1 + 0.4 * g))) {
+      if ([0.25, 0.5, 0.75].some((t) => Math.abs(arazi(ax + dx * t, az + dz * t) - ha - (hb - ha) * t) > sinir)) {
         s = k.length / 3;
         if (g) {
           kusak.set(ad(a, s), g);

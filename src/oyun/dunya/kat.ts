@@ -110,15 +110,15 @@ export function kotluYol(
         new THREE.Box3().setFromPoints([new THREE.Vector3(s.a[0], 0, s.a[1]), new THREE.Vector3(s.b[0], 0, s.b[1])]),
       ),
     );
-  /** Baska bir kotlu yolun ustune dusen kenarda korkuluk olmaz: baglanti acik kalir. */
+  /** Baska bir kotlu yolun ustune dusen kenarda korkuluk olmaz: baglanti acik kalir. Yolun kendi keskin donusunde de. */
   const baskada = (q: Nokta, h: number, no: number, pay: number) =>
     oteki.some((s) => {
-      if (s.i === no) return false;
       const dx = s.b[0] - s.a[0],
         dz = s.b[1] - s.a[1],
         t = Math.max(0, Math.min(1, ((q[0] - s.a[0]) * dx + (q[1] - s.a[1]) * dz) / (dx * dx + dz * dz || 1)));
       return (
-        Math.hypot(s.a[0] + dx * t - q[0], s.a[1] + dz * t - q[1]) < s.g + pay && Math.abs(s.ha + (s.hb - s.ha) * t - h) < 1.2
+        Math.hypot(s.a[0] + dx * t - q[0], s.a[1] + dz * t - q[1]) < s.g + (s.i === no ? -0.4 : pay) &&
+        Math.abs(s.ha + (s.hb - s.ha) * t - h) < 1.2
       );
     });
   const altKot = (q: Nokta): [kot: number, ucgen: number] => {

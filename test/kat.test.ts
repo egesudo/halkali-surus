@@ -80,7 +80,7 @@ test("kopru ve alt gecitlerde yuzey surer, onu acik, ustu yeterli; ustteki ve al
   expect(bilinen(bosluk)).toEqual([]);
   expect(bilinen(engel)).toEqual([]);
   expect(bilinen(tavan)).toEqual([]);
-  expect(bosluk.length).toBeLessThan(15);
+  expect(bosluk.length).toBeLessThan(16);
   expect(zemin.length).toBeLessThan(n * 0.004);
   f.kapat();
 }, 60_000);

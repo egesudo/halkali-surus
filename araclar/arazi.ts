@@ -8,7 +8,7 @@ import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "./yollar";
 type Yukselti = (x: number, z: number) => number;
 export interface Duz {
   p: Nokta[];
-  /** Su en alcak kiyiya iner, oteki duzlukler ortalamaya. */
+  /** Gol alcak kiyiya iner, dere vadiyle alcalir; oteki duzlukler ortalamaya. */
   su?: boolean;
 }
 export interface AraziSonucu {
@@ -46,7 +46,10 @@ export function demOku(dosya = "veri/arazi.json"): Yukselti {
 
 const SIK = 6,
   OMUZ = 1.5,
-  GECIS = 12;
+  GECIS = 12,
+  /** Kiyisi bundan cok alcalan su gol degil deredir. */ DERE = 5;
+/** Yol kenarindaki topragin en dik hali (metre basina). */
+const SEV = 0.55;
 const sinir = (sinif: number) => (sinif < 0 ? 0.025 : sinif <= 1 ? 0.08 : sinif <= 3 ? 0.12 : 0.2);
 
 /** Yolun araya sik noktalar konmus hali; ara noktalarin kimligi eksi. */
@@ -93,8 +96,25 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
 
   // Duzlukler: su kiyinin en alcagina, buyuk yapi ve meydan ortalamaya
   const duz = duzler.map(({ p, su }) => {
-    const h = p.map((q) => dem(q[0], q[1])).sort((a, b) => a - b);
-    return { p, h: su ? h[0] : h.reduce((a, b) => a + b, 0) / h.length, k: kutu(p) };
+    const kiyi = p.map((q) => dem(q[0], q[1])),
+      en = Math.min(...kiyi),
+      // Uydu verisi kiyida tek tuk cukur gosterir: gol, kiyinin alttan ucte birine oturur
+      gol = [...kiyi].sort((a, b) => a - b)[Math.floor(kiyi.length * 0.3)],
+      ort = kiyi.reduce((a, b) => a + b, 0) / kiyi.length,
+      h = su ? gol : ort;
+    if (!su || Math.max(...kiyi) - en < DERE) return { p, su, k: kutu(p), h: () => h };
+    // Dere: enine duz, boyuna cevresindeki kiyilarin agirlikli ortalamasi
+    const yerel = (x: number, z: number) => {
+      let W = 0,
+        T = 0;
+      p.forEach((q, i) => {
+        const w = Math.exp(-((q[0] - x) ** 2 + (q[1] - z) ** 2) / 1600) + 1e-9;
+        W += w;
+        T += w * kiyi[i];
+      });
+      return T / W - 0.5;
+    };
+    return { p, su, k: kutu(p), h: yerel };
   });
 
   // 1. Boyuna kesit: dugum -> mutlak kot
@@ -139,10 +159,11 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         rel = ([p, q, t]: [D, D, number]) => p.y + (q.y - p.y) * t;
       return rel(A) > rel(B) ? [[A, B]] : [[B, A]];
     });
-  // Yan yana ayni kattaki paralel yollar (bolunmus cadde, katilma kolu) ayni kotta gider: aralarinda basamak olmaz
-  const esler: { n: D; a: D; b: D; t: number }[] = [],
+  // Yan yana ayni kattaki paralel yollar (bolunmus cadde, katilma kolu) ayni kotta gider: aralarinda basamak olmaz.
+  // Aralari acildikca kot farki, aradaki sevin tasiyacagi kadar olabilir (pay)
+  const esler: { n: D; a: D; b: D; t: number; pay: number }[] = [],
     yanlar = new Map<string, { y: Yol; i: number }[]>(),
-    Y = 16;
+    Y = 20;
   for (const y of sik)
     if (y.sinif >= 0)
       for (let i = 1; i < y.p.length; i++) {
@@ -157,26 +178,29 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         const u = Math.floor(q[0] / Y),
           v = Math.floor(q[1] / Y),
           [p0, p1] = [y.p[Math.max(0, j - 1)], y.p[Math.min(y.p.length - 1, j + 1)]],
-          en = new Map<number, { m: number; a: D; b: D; t: number }>();
+          en = new Map<number, { m: number; a: D; b: D; t: number; pay: number }>();
         for (let du = -1; du <= 1; du++)
           for (let dv = -1; dv <= 1; dv++)
             for (const { y: o, i } of yanlar.get(`${u + du},${v + dv}`) ?? []) {
               if (o === y) continue;
               const [m, t] = izUzakligi(q, o.p[i - 1], o.p[i]);
-              if (m > (y.g + o.g) / 2 + 1 || m >= (en.get(o.kimlik)?.m ?? Infinity)) continue;
+              const bosluk = m - (y.g + o.g) / 2;
+              if (bosluk > 7 || m >= (en.get(o.kimlik)?.m ?? Infinity)) continue;
               const [ax, az, bx, bz] = [p1[0] - p0[0], p1[1] - p0[1], o.p[i][0] - o.p[i - 1][0], o.p[i][1] - o.p[i - 1][1]],
                 a = d.get(o.dugum[i - 1])!,
                 b = d.get(o.dugum[i])!;
               // Acili yol ancak otekinin asfaltina giriyorsa eslenir
               if (m > o.g / 2 && Math.abs(ax * bx + az * bz) < 0.85 * Math.hypot(ax, az) * Math.hypot(bx, bz)) continue;
               if (Math.abs(a.y + (b.y - a.y) * t - y.y[j]) > 1.2) continue;
-              en.set(o.kimlik, { m, a, b, t });
+              en.set(o.kimlik, { m, a, b, t, pay: Math.max(0, bosluk - 1) * SEV });
             }
-        for (const { a, b, t } of en.values()) esler.push({ n: d.get(y.dugum[j])!, a, b, t });
+        for (const { a, b, t, pay } of en.values()) esler.push({ n: d.get(y.dugum[j])!, a, b, t, pay });
       });
   const esle = () => {
-    for (const { n, a, b, t } of esler) {
-      const f = (n.x - n.y - (a.x - a.y) * (1 - t) - (b.x - b.y) * t) / (1 + (1 - t) ** 2 + t * t);
+    for (const { n, a, b, t, pay } of esler) {
+      const fark = n.x - n.y - (a.x - a.y) * (1 - t) - (b.x - b.y) * t;
+      if (Math.abs(fark) <= pay) continue;
+      const f = (fark - Math.sign(fark) * pay) / (1 + (1 - t) ** 2 + t * t);
       n.x -= f;
       a.x += f * (1 - t);
       b.x += f * t;
@@ -190,6 +214,22 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
       b.x -= f;
     }
   };
+  // Tabliye ve rampada dusey kurba: yerden yuksek ara noktada egim birden degismez (alt gecit derinligini korur)
+  const komsu = new Map<D, { q: D; L: number }[]>();
+  for (const y of sik)
+    for (let i = 1; i < y.p.length; i++) {
+      const [a, b] = [d.get(y.dugum[i - 1])!, d.get(y.dugum[i])!],
+        L = Math.max(uzaklik(y.p[i - 1], y.p[i]), 0.3);
+      for (const [n, q] of [
+        [a, b],
+        [b, a],
+      ])
+        if (n.y > 0.3) (komsu.get(n) ?? komsu.set(n, []).get(n)!).push({ q, L });
+    }
+  const kurba = [...komsu].filter(([, l]) => l.length === 2),
+    kurbala = (k: number) => {
+      for (const [n, [a, b]] of kurba) n.x += ((a.q.x * b.L + b.q.x * a.L) / (a.L + b.L) - n.x) * k;
+    };
   const egimle = () => {
       let en = 0;
       for (const { a, b, e } of ayrit) {
@@ -224,6 +264,10 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
   for (let i = 0; i < 2500; i++) {
     esle();
     if (i < 1800) yay(0.05);
+    if (i > 1000) {
+      kurbala(i < 2100 ? 0.3 : 0.06);
+      esle();
+    }
     egimle();
     if (i % 5 === 0) acikla();
   }
@@ -254,7 +298,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         }
     }
   }
-  const alan: Yukselti = (x, z) => {
+  const ham: Yukselti = (x, z) => {
     let W = 0,
       T = 0,
       en = 0;
@@ -278,11 +322,14 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         if (x < a - GECIS || z < b - GECIS || x > c + GECIS || z > e + GECIS) continue;
         const m = icinde([x, z], q.p) ? 0 : kenaraUzaklik([x, z], q.p);
         // Yol her zaman kazanir: duzluk en cok 0,98 agirlik tasir
-        if (m < GECIS) kat(0.98 * yumusak(1 - (m - 1) / GECIS), q.h);
+        if (m < GECIS) kat(0.98 * yumusak(1 - (m - 1) / GECIS), q.h(x, z));
       }
     const h = dem(x, z);
     return W ? h + (T / W - h) * en : h;
   };
+
+  const sular = duz.filter((q) => q.su).map((q) => q.p),
+    alan = sevle(ham, sular, sik, (q) => Math.abs(d.get(q)!.y) < 3);
 
   // 3. Kotlu yolun goreli kotu: kesit - alan. Zemine degen uclari sifir kalir
   const izgara = izgaraAlan(alan),
@@ -294,7 +341,9 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
       const n = y.dugum[i];
       if (!ayni.has(n)) {
         const v = d.get(n)!.x - izgara(y.p[i][0], y.p[i][1]);
-        ayni.set(n, Math.abs(h) < 0.6 ? h : v);
+        // Yere degen uca dogru kesitten sifira yumusak gecis
+        const w = Math.min(1, Math.abs(h) / 0.6);
+        ayni.set(n, h + (v - h) * w);
       }
       return ayni.get(n)!;
     });
@@ -308,7 +357,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
       n = [y.dugum[0]];
     for (let i = 1; i < y.p.length; i++) {
       const [a, b] = [y.p[i - 1], y.p[i]],
-        N = Math.ceil(uzaklik(a, b) / 1.25),
+        N = Math.ceil(uzaklik(a, b) / 0.6),
         ha = y.y[i - 1] + izgara(...a),
         hb = y.y[i] + izgara(...b),
         // Yukselen yol yere, alcalan yol yerin ustune tasmaz
@@ -322,9 +371,9 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         });
       ara[0][1] = y.y[i - 1];
       ara[N][1] = y.y[i];
-      // Gerekmeyen ara nokta yazilmaz: en cok 3 cm sapma
+      // Gerekmeyen ara nokta yazilmaz: en cok 2 cm sapma
       const bol = (u: number, v: number) => {
-        let en = 0.03,
+        let en = 0.02,
           k = -1;
         for (let j = u + 1; j < v; j++) {
           const s = Math.abs(ara[j][1] - ara[u][1] - ((ara[v][1] - ara[u][1]) * (j - u)) / (v - u));
@@ -345,6 +394,91 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
     Object.assign(y, { p, y: h, dugum: n });
   }
   return { yollar: sonuc, alan };
+}
+
+/**
+ * Yol disindaki topragi SEV egimine kadar yumusatir: 2,5 m'lik izgarada komsu iki nokta arasindaki fazla fark
+ * iki uca bolusturulur, yolun altindaki ve sudaki noktalar yerinde kalir. Izgaranin disinda alan oldugu gibi okunur.
+ */
+function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: number) => boolean): Yukselti {
+  const l = yollar.flatMap((y) => y.p);
+  if (!l.length) return alan;
+  // Izgara oynanan alani 100 m asar; disarida kalan yollar yalniz uzak goruntudedir
+  const PAY = 40,
+    k = kutu(l),
+    x0 = Math.floor(Math.max(k[0], SINIR.x0) / ARALIK) - PAY,
+    z0 = Math.floor(Math.max(k[1], SINIR.z0) / ARALIK) - PAY,
+    x1 = Math.ceil(Math.min(k[2], SINIR.x1) / ARALIK) + PAY,
+    z1 = Math.ceil(Math.min(k[3], SINIR.z1) / ARALIK) + PAY,
+    en = x1 - x0 + 1,
+    boy = z1 - z0 + 1,
+    h = new Float32Array(en * boy),
+    sabit = new Uint8Array(en * boy);
+  for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) h[j * en + i] = alan((x0 + i) * ARALIK, (z0 + j) * ARALIK);
+  for (const y of yollar) {
+    if (y.kot < 0) continue;
+    const r = y.g / 2 + ARALIK * 0.5;
+    for (let i = 1; i < y.p.length; i++) {
+      if (!yerde(y.dugum[i - 1]) && !yerde(y.dugum[i])) continue;
+      const [a, b, c, e] = kutu([y.p[i - 1], y.p[i]]);
+      for (let v = Math.max(z0, Math.floor((b - r) / ARALIK)); v <= Math.min(z1, (e + r) / ARALIK); v++)
+        for (let u = Math.max(x0, Math.floor((a - r) / ARALIK)); u <= Math.min(x1, (c + r) / ARALIK); u++)
+          if (izUzakligi([u * ARALIK, v * ARALIK], y.p[i - 1], y.p[i])[0] <= r) sabit[(v - z0) * en + u - x0] = 1;
+    }
+  }
+  for (const p of sular) {
+    const [a, b, c, e] = kutu(p).map((v) => v / ARALIK);
+    for (let v = Math.max(z0, Math.ceil(b)); v <= Math.min(z1, e); v++)
+      for (let u = Math.max(x0, Math.ceil(a)); u <= Math.min(x1, c); u++)
+        if (icinde([u * ARALIK, v * ARALIK], p)) sabit[(v - z0) * en + u - x0] = 1;
+  }
+  // Yalniz oynayan bloklar ve komsulari yeniden gezilir
+  const B = 16,
+    bu = Math.ceil(en / B),
+    bv = Math.ceil(boy / B),
+    enCok = SEV * ARALIK;
+  let is = new Uint8Array(bu * bv).fill(1);
+  const duzelt = (p: number, q: number) => {
+    const f = h[q] - h[p],
+      t = Math.abs(f) - enCok,
+      say = 2 - sabit[p] - sabit[q];
+    if (t <= 0.005 || !say) return false;
+    const k = (Math.sign(f) * t) / say;
+    if (!sabit[p]) h[p] += k;
+    if (!sabit[q]) h[q] -= k;
+    return true;
+  };
+  for (let tur = 0, var_ = true; tur < 4000 && var_; tur++) {
+    var_ = false;
+    const yeni = new Uint8Array(bu * bv);
+    for (let v = 0; v < bv; v++)
+      for (let u = 0; u < bu; u++) {
+        if (!is[v * bu + u]) continue;
+        let oynadi = false;
+        for (let j = v * B; j < Math.min(boy - 1, v * B + B); j++)
+          for (let i = u * B; i < Math.min(en - 1, u * B + B); i++) {
+            const p = j * en + i;
+            if (duzelt(p, p + 1)) oynadi = true;
+            if (duzelt(p, p + en)) oynadi = true;
+          }
+        if (!oynadi) continue;
+        var_ = true;
+        for (let b = Math.max(0, v - 1); b <= Math.min(bv - 1, v + 1); b++)
+          for (let a = Math.max(0, u - 1); a <= Math.min(bu - 1, u + 1); a++) yeni[b * bu + a] = 1;
+      }
+    is = yeni;
+  }
+  return (x, z) => {
+    const u = x / ARALIK - x0,
+      v = z / ARALIK - z0,
+      i = Math.floor(u),
+      j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= en - 1 || j >= boy - 1) return alan(x, z);
+    const a = u - i,
+      b = v - j,
+      o = j * en + i;
+    return (h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + en] * (1 - a) + h[o + en + 1] * a) * b;
+  };
 }
 
 /** Oyunun gordugu arazi: alanin 2,5 metrelik izgarada dogrusal ara degeri. Dik yarikta alandan yarim metre ayrilabilir. */
