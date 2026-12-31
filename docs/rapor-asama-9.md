@@ -49,7 +49,7 @@ Yukarıdaki sorunlar giderildi (dik köşelerin bir bölümü duruyor, bkz. 12. 
 
 ## 6. Üç boyutlu çevre
 
-Yeni yaprak tacı ışığı hacim olarak alır ve rüzgârda hafif sallanır; her ağacın yeşili biraz farklıdır. Kaldırım yolun kotunda gider: %35'ten fazla yana yatan ölçüm noktası 881'den 354'e indi (104.938 noktada; bu sayım kavşak düzeltmesinden önce yapıldı).
+Yeni yaprak tacı ışığı hacim olarak alır ve rüzgârda hafif sallanır; her ağacın yeşili biraz farklıdır. Kaldırım yolun kotunda gider: %35'ten fazla yana yatan ölçüm noktası 881'den 340'a indi (104.938 noktada).
 
 ## 7. Türkiye'ye özgü ayrıntılar
 

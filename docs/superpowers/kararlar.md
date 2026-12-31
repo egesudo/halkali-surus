@@ -164,7 +164,7 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Aynı caddenin ışıkları yeşil dalgaya göre kaydırıldı: yeşilde varan pay %36'dan %82'ye çıktı - hesap boş yol içindir, sıkışıkta düşer
 - Yoğunluk = kalite × ayar (Sakin, Normal, Yoğun) × saat × yolun sınıfı
 - Ağaç tacı yeniden yapıldı: eski yaprak dokusunun saydamlığı yoktu, yapraklar dörtgen parça görünüyordu. Yeni doku aynı CC0 fotoğraftan `araclar/yaprak.py` ile üretilir; parklara fıstık çamı eklendi
-- Kaldırım artık yolun kotunda gider, yamaç arkasından başlar - önce yamaçtaki kaldırımlar yana yatıktı (%35'ten dik ölçüm noktası 881'den 354'e indi; kalanı çoğunlukla dar ara sokaklar)
+- Kaldırım artık yolun kotunda gider, yamaç arkasından başlar - önce yamaçtaki kaldırımlar yana yatıktı (%35'ten dik ölçüm noktası 881'den 340'a indi; kalanı çoğunlukla dar ara sokaklar)
 - Levha dokuları, son kullanan parça silinince bırakılır - şehir turunda sürekli birikiyordu
 - Asfalta taşan bina izleri 0,6 m payla geri çekilir (1.816 bina, bir binada en çok %37); yarısından çoğunu yitirecek olan ve avlulu binaya dokunulmaz - yol genişlikleri tahmindir, sürülebilir yol öncelikli
 - Kavşak çevresinde komşu iki arazi noktası arası eğim %20'yi aşmaz; köprü uçlarına dokunulmaz - 11 köşe hâlâ %35'ten dik
