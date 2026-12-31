@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
 
-export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan" | "durak" | "gar" | "kapali";
+/** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
+const ATLAS = { dukkan: [3, 1024, 136], yan: [6, 256, 178], apartman: [4, 384, 72] } as const;
+export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali";
 export interface Malzemeler {
   asfalt: THREE.Material;
   bordur: THREE.Material;
@@ -371,45 +373,64 @@ diffuseColor.rgb=r;}`;
   })(S("uzakCephe").onBeforeCompile);
 
   // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
-  const tabelaAtlasi = (
-    l: string[],
-    yazi: (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => void,
-  ) =>
-    tuval(2048, 160 * Math.ceil(l.length / 2), (c) =>
+  type Yazi = (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => void;
+  const tabelaAtlasi = (l: string[], tur: "dukkan" | "yan" | "apartman", yazi: Yazi) => {
+    const [sutun, w, h] = ATLAS[tur];
+    return tuval(sutun * w, h * Math.ceil(l.length / sutun), (c) =>
       l.forEach((q, i) => {
         const [a, b, rk] = q.split("|"),
-          w = 1024,
-          h = 160,
-          renk = Number(rk);
+          r = new THREE.Color(Number(rk)),
+          acikRenk = r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6;
         c.save();
-        c.translate((i % 2) * w, (i >> 1) * h);
-        const r = new THREE.Color(renk),
-          g = c.createLinearGradient(0, 0, 0, h),
-          koyu = r.clone().multiplyScalar(0.72);
-        g.addColorStop(0, `#${r.getHexString()}`);
-        g.addColorStop(1, `#${koyu.getHexString()}`);
-        c.fillStyle = g;
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = "rgba(0,0,0,.25)";
-        c.fillRect(0, 0, w, 5);
-        c.fillRect(0, h - 6, w, 6);
-        yazi(c, a, w / 2, b ? 64 : h / 2, w - 90, 92, r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? "#1c1c1c" : "#fbfaf5");
-        if (b) yazi(c, b, w / 2, 130, w - 160, 30, r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? "#333" : "#f3e9c8");
+        c.translate((i % sutun) * w, Math.floor(i / sutun) * h);
+        if (tur === "yan") {
+          // Eczanenin kirmizi E'si beyaz zeminde, otekiler beyaz cerceveli
+          const e = a === "E";
+          c.fillStyle = e ? "#f6f6f4" : `#${r.getHexString()}`;
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = e ? "#c4121d" : "#f3efe2";
+          c.lineWidth = e ? 14 : 7;
+          c.strokeRect(9, 9, w - 18, h - 18);
+          yazi(c, a, w / 2, h / 2 + 4, w - 44, e ? 150 : 74, e ? "#c4121d" : "#fbfaf5");
+        } else if (tur === "apartman") {
+          c.fillStyle = `#${r.getHexString()}`;
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = "#e9ecf2";
+          c.lineWidth = 3;
+          c.strokeRect(5, 5, w - 10, h - 10);
+          yazi(c, a, w * 0.38, h / 2 + 2, w * 0.66, 46, "#ffffff");
+          yazi(c, b, w * 0.86, h / 2 + 2, w * 0.22, 36, "#ffffff");
+        } else {
+          const g = c.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, `#${r.getHexString()}`);
+          g.addColorStop(1, `#${r.clone().multiplyScalar(0.72).getHexString()}`);
+          c.fillStyle = g;
+          c.fillRect(0, 0, w, h);
+          c.fillStyle = "rgba(0,0,0,.25)";
+          c.fillRect(0, 0, w, 4);
+          c.fillRect(0, h - 5, w, 5);
+          yazi(c, a, w / 2, b ? h * 0.4 : h / 2, w - 66, h * 0.57, acikRenk ? "#1c1c1c" : "#fbfaf5");
+          if (b) yazi(c, b, w / 2, h * 0.81, w - 110, h * 0.2, acikRenk ? "#333" : "#f3e9c8");
+        }
         c.restore();
       }),
     );
-  const tabelaSec = (l: THREE.Material, n: number) => {
+  };
+  const tabelaSec = (l: THREE.Material, n: number, tur: "dukkan" | "yan" | "apartman") => {
+    const [sutun] = ATLAS[tur],
+      isik = { dukkan: 0.75, yan: 0.9, apartman: 0.12 }[tur];
+    l.customProgramCacheKey = () => `levha-${tur}-${n}`;
     l.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vYan;").replace(
         "#include <uv_vertex>",
         `#include <uv_vertex>
-    float sira = 0.0;\n#ifdef USE_INSTANCING_COLOR\nsira = floor(instanceColor.r * 255.0 + 0.5);\n#endif\nvYan = normal.z > 0.5 ? 0.0 : 1.0; vMapUv = vec2((mod(sira, 2.0) + 0.004 + uv.x * 0.992) * 0.5, 1.0 - (floor(sira * 0.5) + 0.02 + (1.0 - uv.y) * 0.96) / ${Math.ceil(n / 2)}.0);`,
+    float sira = 0.0;\n#ifdef USE_INSTANCING_COLOR\nsira = floor(instanceColor.r * 255.0 + 0.5);\n#endif\nvYan = ${tur === "yan" ? "abs(normal.x)" : "normal.z"} > 0.5 ? 0.0 : 1.0; vMapUv = vec2((mod(sira, ${sutun}.0) + 0.004 + uv.x * 0.992) / ${sutun}.0, 1.0 - (floor(sira / ${sutun}.0 + 0.001) + 0.02 + (1.0 - uv.y) * 0.96) / ${Math.ceil(n / sutun)}.0);`,
       );
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying float vYan;")
         .replace(
           "#include <color_fragment>",
-          "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.44), step(0.5, vYan)); totalEmissiveRadiance += diffuseColor.rgb * (1.0 - step(0.5, vYan)) * geceIsik * 0.75;",
+          `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.44), step(0.5, vYan)); totalEmissiveRadiance += diffuseColor.rgb * (1.0 - step(0.5, vYan)) * geceIsik * ${isik};`,
         );
     };
   };
@@ -520,14 +541,14 @@ diffuseColor.rgb=r;}`;
                       c.fillRect(262, 40, 500, h - 80);
                       yazi(c, "YOL KAPALI", w / 2, h / 2 + 4, 460, 88, "#1b1b1b");
                     })
-                  : tabelaAtlasi(metin.split("\n"), yazi);
+                  : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
     l = new THREE.MeshStandardMaterial({
       map: d,
       roughness: tur === "dukkan" ? 0.5 : 0.35,
       metalness: 0.05,
       side: THREE.FrontSide,
     });
-    if (tur === "dukkan") tabelaSec(l, metin.split("\n").length);
+    if (tur === "dukkan" || tur === "yan" || tur === "apartman") tabelaSec(l, metin.split("\n").length, tur);
     dokular.push(d);
     levhalar.set(k, l);
     return l;

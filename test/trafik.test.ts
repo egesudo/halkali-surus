@@ -213,7 +213,7 @@ test("carpma: trafik araci itilir, oyuncu icinden gecmez, sonra yoluna doner", a
     p = h.yer(60, { x: 0, y: 0, z: 0 }),
     yon = h.yon(60);
   f.yuzey(
-    new Float32Array([-2000, 0, -2000, 2000, 0, -2000, 2000, 0, 2000, -2000, 0, 2000]),
+    new Float32Array([-4000, 0, -4000, 4000, 0, -4000, 4000, 0, 4000, -4000, 0, 4000]),
     new Uint32Array([0, 2, 1, 0, 3, 2]),
     1,
   );
@@ -410,7 +410,9 @@ function solama({ karsi = 0, dar = false, sabit = true, sonra = 0, sure = 30 } =
     // Araliksiz karsi akis
     // Uzaklasan arac silinmesin ki akis kesilmesin
     t.sayi = i < karsi * 30 ? 30 : 0;
-    if (i < karsi * 30 && i % 45 === 0) t.koy("hatchback", ters, T.boy * 0.45 - 45 + 5, 8);
+    const giris = T.boy * 0.45 - 40;
+    if (i < karsi * 30 && i % 45 === 0 && !t.liste.some((o) => o.hat === T && Math.abs(o.s - giris) < 7))
+      t.koy("hatchback", ters, giris, 8);
     t.adim(1 / 30, m, [], []);
     e.sabit = sabit && i >= sonra * 30;
     t.ekEngel = [e];

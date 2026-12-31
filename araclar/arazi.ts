@@ -273,7 +273,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
     },
     acikla = () => {
       for (const [[a, b, t], [c, e, s]] of bag) {
-        const f = ACIKLIK + 0.1 - (a.x + (b.x - a.x) * t - (c.x + (e.x - c.x) * s));
+        const f = ACIKLIK + 0.25 - (a.x + (b.x - a.x) * t - (c.x + (e.x - c.x) * s));
         if (f <= 0) continue;
         for (const q of [a, b]) q.x += f / 2;
         for (const q of [c, e]) q.x -= f / 2;

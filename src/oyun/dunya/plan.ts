@@ -68,6 +68,7 @@ export interface BinaPlani {
   zemin: Nokta[];
   cepheler: Cephe[];
   dukkan: boolean;
+  /** Haritada yazan dukkan turu, bkz. ortak/dukkan.ts */ dukkanTuru?: number;
   basamak?: Basamak;
   cati: "kiremit" | "teras";
 }
@@ -292,6 +293,7 @@ export function binaPlani(
       zemin,
       cepheler,
       dukkan,
+      ...(dukkan && k.s! > 1 && { dukkanTuru: k.s! - 2 }),
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
       cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras",
     } satisfies BinaPlani as BinaPlani;

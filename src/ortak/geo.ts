@@ -1,7 +1,7 @@
 export type Nokta = [x: number, z: number];
 
 /** Oynanan alan. Buyuyebilir; izdusumun baslangici sabit kalir ki kodda ve veride duran konumlar kaymasin. */
-export const KUTU = { guney: 41.0145, kuzey: 41.04, bati: 28.7625, dogu: 28.803 };
+export const KUTU = { guney: 41.0145, kuzey: 41.0465, bati: 28.7625, dogu: 28.8118 };
 export const ENLEM0 = 41.0265,
   BOYLAM0 = 28.7805;
 export const KX = 111320 * Math.cos((ENLEM0 * Math.PI) / 180);

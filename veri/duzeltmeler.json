@@ -1,6 +1,7 @@
 {
   "ustGecit": [
-    1236004507
+    1236004507,
+    579038403
   ],
   "silBina": [
     538324121,
@@ -19,14 +20,22 @@
     547748080,
     547180641,
     544872525,
-    544872523
+    544872523,
+    1534481455
   ],
   "silYol": [
     1493616088,
     1499244645,
     1086068949
   ],
-  "yolGenislik": {},
+  "yolGenislik": {
+    "215542908": 7,
+    "215542915": 7,
+    "1175311856": 7,
+    "1175311855": 7,
+    "1032086198": 7,
+    "1032086199": 7
+  },
   "ayak": {
     "4944891584": 2,
     "4944891589": 2
@@ -54,6 +63,14 @@
     "547748080": "Biga Sokak içinden geçiyor",
     "547180641": "Biga Sokak içinden geçiyor",
     "544872525": "96020684 numaralı sokak içinden geçiyor",
-    "544872523": "Nayman Sokağı içinden geçiyor"
+    "544872523": "Nayman Sokağı içinden geçiyor",
+    "579038403": "Altından servis yolu geçiyor (OSM: building_passage)",
+    "1534481455": "300 m'lik depo; haritanın doğu kenarında, beş yol içinden geçiyor",
+    "215542908": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit",
+    "215542915": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit",
+    "1175311856": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit",
+    "1175311855": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit",
+    "1032086198": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit",
+    "1032086199": "1. İkitelli Caddesi üst geçidi: şerit sayısı haritada yok, kavşağın öteki kolları gibi iki şerit"
   }
 }

@@ -9,6 +9,8 @@ import { araziKur, demOku } from "./arazi";
 import { yolKur } from "./yollar";
 import { daralt, type Yuzey } from "./zemin";
 
+/** Zemin hesabinin yan sureclere dosyayla gecen girdisi. */
+export type ZeminIsi = Pick<ReturnType<typeof zeminGirdisi>, "yollar" | "binalar" | "yuzey" | "gecit">;
 export function zeminGirdisi() {
   const h = oku("veri/ham"),
     d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) };

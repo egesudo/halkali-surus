@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 import shapely
 
 SURUM = sys.argv[1] if len(sys.argv) > 1 else "2026-12-16.0"
-B, G, D, K = 28.755, 41.011, 28.812, 41.047  # indir.ts ile ayni alan
+B, G, D, K = 28.755, 41.011, 28.823, 41.055  # indir.ts ile ayni alan
 s3 = fs.S3FileSystem(anonymous=True, region="us-west-2", proxy_options=os.environ.get("HTTPS_PROXY"),
                      **({"tls_ca_file_path": os.environ["SSL_CERT_FILE"]} if os.environ.get("SSL_CERT_FILE") else {}))
 
