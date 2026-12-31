@@ -20,8 +20,8 @@ test("kamera duvarin icine girmez, her gorunumde", () => {
 });
 test("goruntu hizi kamera konumunu degistirmez", () => { const s = [30, 144].map((f) => { const k = kam(), t = new TakipKamera(k, () => null, TASITLAR.sedan.kamera); t.sifirla(hedef()); for (let i = 0; i < f; i++) t.guncelle(hedef({ donus: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1), hiz: 10 }), 1 / f); return k.position.clone(); }); expect(s[0].distanceTo(s[1])).toBeLessThan(0.15); });
 test("klavye: iki tus bir arada, birakinca sifir; sol +1", () => {
-  const g = new GirdiOkuyucu(); g.tus("KeyW", true); g.tus("ArrowLeft", true); expect(g.oku()).toEqual({ gaz: 1, fren: 0, direksiyon: 1, elFreni: false }); g.tus("KeyD", true); expect(g.oku().direksiyon).toBe(0);
-  g.tus("Space", true); expect(g.oku().elFreni).toBe(true); g.birak(); expect(g.oku()).toEqual({ gaz: 0, fren: 0, direksiyon: 0, elFreni: false });
+  const g = new GirdiOkuyucu(); g.tus("KeyW", true); g.tus("ArrowLeft", true); expect(g.oku()).toEqual({ gaz: 1, fren: 0, direksiyon: 1, elFreni: false, kos: false }); g.tus("KeyD", true); expect(g.oku().direksiyon).toBe(0);
+  g.tus("Space", true); expect(g.oku().elFreni).toBe(true); g.birak(); expect(g.oku()).toEqual({ gaz: 0, fren: 0, direksiyon: 0, elFreni: false, kos: false });
   const n: string[] = []; g.olay = (o) => n.push(o); g.tus("KeyC", true); g.tus("KeyC", true); g.tus("KeyC", false); g.tus("KeyR", true); expect(n).toEqual(["kamera", "duzelt"]);
 });
 test("dokunma klavyeyle birlesir, sinir -1..1", () => { const g = new GirdiOkuyucu(); g.dokun({ direksiyon: -3, gaz: 1 }); expect(g.oku()).toMatchObject({ direksiyon: -1, gaz: 1 }); g.dokun({ gaz: 0, fren: 1 }); expect(g.oku()).toMatchObject({ gaz: 0, fren: 1, direksiyon: -1 }); });
