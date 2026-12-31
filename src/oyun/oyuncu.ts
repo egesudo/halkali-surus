@@ -142,7 +142,8 @@ export class Oyuncu {
   /** Ayakta duracak kadar bos mu. */
   bosMu(x: number, z: number, y: number, haric?: RAPIER.RigidBody) {
     return !this.f.dunya.intersectionWithShape(
-      { x, y: y + BOY / 2 + 0.06, z },
+      // Pay: egimli zemin ve alcak bordur engel sayilmaz
+      { x, y: y + BOY / 2 + 0.15, z },
       { x: 0, y: 0, z: 0, w: 1 },
       kapsul(),
       undefined,
@@ -170,8 +171,9 @@ export class Oyuncu {
         [-kx * 1.6, kz],
       ]) {
         const p = this.yer.set(x, 0, z).applyQuaternion(a.donus).add(a.konum),
-          y = this.kot(p.x, p.z, a.konum.y + 1);
-        if (Math.abs(y - a.konum.y) > 0.8 || !this.bosMu(p.x, p.z, y, a.govde)) continue;
+          y = this.kot(p.x, p.z, p.y + 1);
+        // Yokusta aracin onu ile arkasi ayri kottadir: zemin, kapinin kendi hizasiyla karsilastirilir
+        if (Math.abs(y - p.y) > 0.8 || !this.bosMu(p.x, p.z, y, a.govde)) continue;
         const kon = a.konum.clone(),
           don = a.donus.clone(),
           dir = a.direksiyon,

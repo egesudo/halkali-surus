@@ -279,7 +279,7 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
       ],
       vitesler: [2.77, 1.88, 1.45, 1.17, 1.0],
       sonOran: 10.2,
-      geri: 1.2,
+      geri: 2.6,
       fren: 860,
       havaDirenci: 0.36,
       maksAci: 0.58,

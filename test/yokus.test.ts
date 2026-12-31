@@ -149,3 +149,17 @@ test("harita duvari en alcak ve en yuksek yerde de tutar", () => {
     expect(h?.u, String(y)).toBeCloseTo(9, 0);
   }
 });
+test("her tasit en dik sokakta (%20) geri geri cikar, duzde geri hizi sakin kalir", () => {
+  for (const [ad, t] of Object.entries(TASITLAR)) {
+    const k = kur(-0.2, t.ayar);
+    kos(k, 0.5, { elFreni: true });
+    const z = k.a.konum.z;
+    kos(k, 7, { fren: 1 });
+    expect(z - k.a.konum.z, ad).toBeGreaterThan(5);
+    expect(k.a.hizKmh, ad).toBeGreaterThan(5);
+    expect(k.a.yukari.y, ad).toBeGreaterThan(0.95);
+    const d = kur(0, t.ayar);
+    kos(d, 20, { fren: 1 });
+    expect(d.a.hizKmh, ad).toBeLessThan(62);
+  }
+});
