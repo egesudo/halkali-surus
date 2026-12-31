@@ -208,6 +208,9 @@ p.oneri {
   font-size: 16px;
   line-height: 1.4;
 }
+.pencere:has(input[type="range"]) {
+  max-width: 88vw;
+}
 .pencere::backdrop {
   background: rgb(0 0 0/0.55);
 }

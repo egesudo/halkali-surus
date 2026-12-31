@@ -301,3 +301,31 @@ test("haritadan gidilir; saat, ses ve kalite secimi saklanir", async ({ page }, 
   await expect(page.getByRole("button", { name: "Haritayı aç" })).toBeVisible({ timeout: 60000 });
   expect(await o((q) => q.zaman.saat)).toBeGreaterThan(21.9);
 });
+
+test("ayar satirlari ust uste binmez; elle viteste vites dugmeleri gelir", async ({ page }, bilgi) => {
+  await ac(page, "?debug&trafiksiz&kalite=dusuk");
+  await page.evaluate(() =>
+    (window as unknown as { __oyun: { r: import("three").WebGLRenderer } }).__oyun.r.setAnimationLoop(null),
+  );
+  await page.getByRole("button", { name: "Ayarlar" }).first().click();
+  const kutular = await page.locator("dialog[open] fieldset, dialog[open] label:has(input[type=checkbox])").evaluateAll((l) =>
+    l.map((q) => {
+      const r = q.getBoundingClientRect();
+      return [r.left, r.top, r.right, r.bottom];
+    }),
+  );
+  expect(kutular.length).toBeGreaterThan(3);
+  kutular.forEach((a, i) =>
+    kutular
+      .slice(i + 1)
+      .forEach((b) => expect(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1).toBe(false)),
+  );
+  expect(await page.locator("dialog[open]").evaluate((q) => q.scrollWidth - q.clientWidth)).toBeLessThan(2);
+  await page.getByRole("radio", { name: "Elle" }).check({ force: true });
+  await page.screenshot({ path: `test-results/ayar-${bilgi.project.name}.png` });
+  await page.keyboard.press("Escape");
+  if (bilgi.project.name === "telefon") {
+    await expect(page.getByRole("button", { name: /Vites \+/ })).toBeVisible();
+    await page.screenshot({ path: "test-results/vites.png" });
+  }
+});

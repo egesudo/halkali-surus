@@ -78,7 +78,7 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
             </label>
           ))}
         </div>
-        {a.vites === "elle" && <p>X vitesi büyütür, Z küçültür.</p>}
+        {a.vites === "elle" && <p className={s.tus}>X vitesi büyütür, Z küçültür.</p>}
       </fieldset>
       <label className={s.onay}>
         <input type="checkbox" checked={a.yardim} onChange={(e) => degis({ yardim: e.target.checked })} />
