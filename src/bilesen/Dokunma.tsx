@@ -11,11 +11,13 @@ export default function Dokunma({
   olay,
   korna,
   yaya,
+  elle,
 }: {
   dokun(g: Partial<Girdi>): void;
   olay(o: Olay): void;
   korna(a: boolean): void;
   yaya: boolean;
+  elle: boolean;
 }) {
   const cark = useRef<HTMLDivElement>(null),
     bas = useRef<[number, number] | null>(null);
@@ -84,6 +86,22 @@ export default function Dokunma({
       </div>
       {!yaya && (
         <div className={s.sag}>
+          {elle && (
+            <div className={s.sutun}>
+              {pedal(
+                "Vites +",
+                () => olay("vitesArti"),
+                () => {},
+                s.el,
+              )}
+              {pedal(
+                "Vites −",
+                () => olay("vitesEksi"),
+                () => {},
+                s.el,
+              )}
+            </div>
+          )}
           <div className={s.sutun}>
             {pedal(
               "Korna",

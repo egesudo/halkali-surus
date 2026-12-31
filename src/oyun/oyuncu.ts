@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Arac, type Girdi } from "./fizik/arac";
+import type { Zemin } from "./fizik/zemin";
 import { ADIM, GRUP, type FizikDunya } from "./fizik/dunya";
 import type { ParkAraclari } from "./park-araclari";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
@@ -95,6 +96,11 @@ export class Oyuncu {
   arac: Arac | null;
   yuruyen: Yuruyen | null = null;
   private yer = new THREE.Vector3();
+  /** Surus secimleri her yeni araca gecer. */
+  private surus: { yardim: boolean; elle: boolean; zemin?: (x: number, z: number, y: number) => Zemin } = {
+    yardim: true,
+    elle: false,
+  };
   constructor(
     private f: FizikDunya,
     private park: ParkAraclari,
@@ -103,7 +109,22 @@ export class Oyuncu {
     p: THREE.Vector3,
     yon: number,
   ) {
-    this.arac = new Arac(f, TASITLAR[kimlik.ad].ayar, p, yon);
+    this.arac = this.aracKur(kimlik.ad, p, yon);
+  }
+  private aracKur(ad: TasitAdi, p: THREE.Vector3, yon: number) {
+    const a = new Arac(this.f, TASITLAR[ad].ayar, p, yon);
+    this.surusUygula(a);
+    return a;
+  }
+  private surusUygula(a: Arac) {
+    const { yardim: y, elle, zemin } = this.surus;
+    a.yardim = { abs: y, cekis: y, denge: y };
+    a.motor.elle = elle;
+    if (zemin) a.zemin = zemin;
+  }
+  surusSec(s: Partial<Oyuncu["surus"]>) {
+    Object.assign(this.surus, s);
+    if (this.arac) this.surusUygula(this.arac);
   }
   get konum(): THREE.Vector3 {
     return (this.arac ?? this.yuruyen)!.konum;
@@ -169,7 +190,7 @@ export class Oyuncu {
     y.kapat();
     this.yuruyen = null;
     this.kimlik = { ad: p.ad, renk: p.renk, no: p.no };
-    this.arac = new Arac(this.f, TASITLAR[p.ad].ayar, new THREE.Vector3(p.p.x, p.p.y + 0.02, p.p.z), Math.atan2(i.x, i.z));
+    this.arac = this.aracKur(p.ad, new THREE.Vector3(p.p.x, p.p.y + 0.02, p.p.z), Math.atan2(i.x, i.z));
   }
   /** Ekrandaki oneri. */
   oneri(): string | undefined {

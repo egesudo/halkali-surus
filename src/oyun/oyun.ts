@@ -62,6 +62,7 @@ export async function oyunBaslat(
     once = t;
     const yeni = secici.kare(ms);
     if (yeni) uygula(yeni);
+    b.kol.guncelle(dt, !oy.arac);
     const g = girdi.oku();
     if (!serbestKamera) {
       saat.ilerle(dt, () => fizik.adim(g));
@@ -131,6 +132,8 @@ export async function oyunBaslat(
         gorunum.farUnut();
       }
       if (a.akis !== undefined) zaman.akis = a.akis;
+      if (a.yardim !== undefined) oy.surusSec({ yardim: a.yardim });
+      if (a.vites !== undefined) oy.surusSec({ elle: a.vites === "elle" });
       if (a.hava !== undefined) b.hava.sec(a.hava);
     },
   };

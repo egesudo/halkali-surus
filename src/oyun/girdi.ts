@@ -1,5 +1,5 @@
 import type { Girdi } from "./fizik/arac";
-export type Olay = "kamera" | "duzelt" | "bin" | "ses" | "harita" | "ayar" | "far";
+export type Olay = "kamera" | "duzelt" | "bin" | "ses" | "harita" | "ayar" | "far" | "vitesArti" | "vitesEksi";
 const TUS: Record<string, "gaz" | "fren" | "sol" | "sag" | "el" | "kos" | "korna"> = {
   KeyW: "gaz",
   ArrowUp: "gaz",
@@ -23,6 +23,8 @@ const OLAY: Record<string, Olay> = {
   KeyN: "harita",
   KeyO: "ayar",
   KeyL: "far",
+  KeyX: "vitesArti",
+  KeyZ: "vitesEksi",
 };
 const sikistir = (x: number, a: number) => Math.max(a, Math.min(1, x)),
   BOS: Girdi = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false, kos: false };
@@ -34,6 +36,7 @@ export class GirdiOkuyucu {
   private basili = new Set<string>();
   private el: Girdi = { ...BOS };
   private kornaEl = false;
+  /** Oyun kolunun son durumu; takili degilse bos. */ kol?: Girdi & { korna?: boolean };
   /** Tus oyuna aitse true doner. */
   tus(kod: string, bas: boolean): boolean {
     if (!(kod in TUS) && !(kod in OLAY)) return false;
@@ -50,22 +53,24 @@ export class GirdiOkuyucu {
     this.kornaEl = a;
   }
   get korna() {
-    return this.kornaEl || this.basili.has("KeyH");
+    return this.kornaEl || !!this.kol?.korna || this.basili.has("KeyH");
   }
   birak() {
     this.basili.clear();
     this.el = { ...BOS };
     this.kornaEl = false;
+    this.kol = undefined;
   }
   oku(): Girdi {
     const v = (t: string) => (Object.entries(TUS).some(([k, x]) => x === t && this.basili.has(k)) ? 1 : 0),
-      e = this.el;
+      e = this.el,
+      k = this.kol ?? BOS;
     return {
-      gaz: sikistir(v("gaz") + e.gaz, 0),
-      fren: sikistir(v("fren") + e.fren, 0),
-      direksiyon: sikistir(v("sol") - v("sag") + e.direksiyon, -1),
-      elFreni: !!v("el") || e.elFreni,
-      kos: !!v("kos") || !!e.kos,
+      gaz: sikistir(v("gaz") + e.gaz + k.gaz, 0),
+      fren: sikistir(v("fren") + e.fren + k.fren, 0),
+      direksiyon: sikistir(v("sol") - v("sag") + e.direksiyon + k.direksiyon, -1),
+      elFreni: !!v("el") || e.elFreni || k.elFreni,
+      kos: !!v("kos") || !!e.kos || !!k.kos,
     };
   }
   /** Pencere olaylarini baglar; donus baglantiyi keser. */

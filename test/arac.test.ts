@@ -2,6 +2,8 @@ import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
 import { FizikDunya, SabitAdim } from "../src/oyun/fizik/dunya";
 import { Arac, OTOMOBIL, type Girdi } from "../src/oyun/fizik/arac";
+import { kaymaGecikmesi } from "../src/oyun/fizik/lastik";
+import { zeminTutusu, type ZeminSinifi } from "../src/oyun/fizik/zemin";
 beforeAll(() => FizikDunya.hazirla());
 const DT = 1 / 120,
   bos: Girdi = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false };
@@ -161,4 +163,81 @@ test("50 km/s ile bordur ve duvar: arac dunyada kalir, ucmaz", () => {
     expect(a.konum.z).toBeLessThan(18);
     expect(a.yukari.y).toBeGreaterThan(0.6);
   }
+});
+test("yan kuvvet gecikmeli dogar: tepe degerin %63'u tekerin 0,3-0,7 m yolunda", () => {
+  for (const v of [8, 60 / 3.6, 30]) {
+    let a = 0,
+      yol = 0;
+    while (a < 0.632 * 0.08) {
+      a = kaymaGecikmesi(a, 0.08, v, DT);
+      yol += v * DT;
+    }
+    expect(yol).toBeGreaterThan(0.3);
+    expect(yol).toBeLessThan(0.75);
+  }
+});
+test("islakta fren yolu uzar, cimde kalkis yavaslar", () => {
+  const dur = (sinif: ZeminSinifi, islak: number) => {
+      const k = kur(0, 0, 50 / 3.6),
+        z = k.a.konum.z;
+      k.a.zemin = () => zeminTutusu(sinif, islak);
+      kos(k, 8, { fren: 1 }, () => k.a.hizKmh < 0.5);
+      return k.a.konum.z - z;
+    },
+    kalk = (sinif: ZeminSinifi) => {
+      const k = kur();
+      k.a.zemin = () => zeminTutusu(sinif, 0);
+      return kos(k, 20, { gaz: 1 }, () => k.a.hizKmh >= 50);
+    };
+  const oran = dur(1, 1) / dur(1, 0);
+  expect(oran).toBeGreaterThan(1.25);
+  expect(oran).toBeLessThan(1.6);
+  expect(kalk(2)).toBeGreaterThan(kalk(1) * 1.3);
+});
+test("elle vites: kendiliginden artmaz, devir sinirda durur, asiri devre kuculmez", () => {
+  const k = kur();
+  k.a.motor.elle = true;
+  kos(k, 10, { gaz: 1 });
+  expect(k.a.motor.vites).toBe(1);
+  expect(k.a.hizKmh).toBeLessThan(62);
+  k.a.motor.vitesDegis(1);
+  k.a.motor.vitesDegis(1);
+  expect(k.a.motor.vites).toBe(3);
+  kos(k, 9, { gaz: 1 });
+  expect(k.a.hizKmh).toBeGreaterThan(90);
+  k.a.motor.vitesDegis(-1);
+  k.a.motor.vitesDegis(-1);
+  expect(k.a.motor.vites).toBeGreaterThan(1);
+});
+test("yardimlar kapaliyken teker kilitlenir ve islakta arac daha cok savrulur", () => {
+  const en = (yardim: boolean) => {
+      const k = kur(0, 0, 70 / 3.6);
+      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim };
+      k.a.zemin = () => zeminTutusu(1, 1);
+      let kilit = 0;
+      kos(k, 1.5, { fren: 1 }, () => {
+        if (k.a.tekerler[0].hiz === 0 && k.a.hizKmh > 10) kilit++;
+      });
+      return kilit;
+    },
+    sav = (yardim: boolean) => {
+      const k = kur(0, 0, 80 / 3.6);
+      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim };
+      k.a.zemin = () => zeminTutusu(1, 1);
+      let s = 0;
+      const h = new THREE.Vector3();
+      kos(
+        k,
+        4,
+        (t) => ({ direksiyon: t < 0.7 ? 1 : t < 1.6 ? -1 : 0, fren: t < 0.5 ? 0.35 : 0 }),
+        () => {
+          k.a.hizVektoru(h);
+          if (h.length() > 3) s = Math.max(s, Math.abs(Math.sin(Math.atan2(h.x, h.z) - k.a.yon)));
+        },
+      );
+      return s;
+    };
+  expect(en(true)).toBe(0);
+  expect(en(false)).toBeGreaterThan(10);
+  expect(sav(true)).toBeLessThanOrEqual(sav(false));
 });

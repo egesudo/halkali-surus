@@ -7,8 +7,10 @@ export interface Ayar {
   /** Son saat; yoksa sabah. */ saat?: number;
   akis: boolean;
   hava: HavaSecimi;
+  /** ABS, cekis ve savrulma onleyici. */ yardim: boolean;
+  vites: "oto" | "elle";
 }
-export const ILK_AYAR: Ayar = { kalite: "oto", ses: 0.8, akis: true, hava: "oto" };
+export const ILK_AYAR: Ayar = { kalite: "oto", ses: 0.8, akis: true, hava: "oto", yardim: true, vites: "oto" };
 const YER = "halkali-ayar";
 /** Bozuk ya da eksik kayit ilk degerlere doner. */
 export function ayarCoz(m: string | null): Ayar {
@@ -21,6 +23,8 @@ export function ayarCoz(m: string | null): Ayar {
       saat: s(v?.saat, 0, 24),
       akis: typeof v?.akis === "boolean" ? v.akis : true,
       hava: typeof v?.hava === "string" && Object.hasOwn(HAVA_ADLARI, v.hava) ? v.hava : "oto",
+      yardim: v?.yardim !== false,
+      vites: v?.vites === "elle" ? "elle" : "oto",
     };
   } catch {
     return { ...ILK_AYAR };

@@ -82,7 +82,7 @@ export function kotluYol(
   zemin: KotVerisi,
   m: Malzemeler,
   koy: Koy,
-  carp: (y: Yigin, yolMu?: boolean) => void,
+  carp: (y: Yigin, sinif?: number) => void,
 ) {
   const yollar = p.y.filter((y) => y.y && y.s <= 5);
   if (!yollar.length) return;
@@ -146,7 +146,7 @@ export function kotluYol(
           bitis = y.i;
         if ((q.h > -0.04 && q.h < 0.35) || baskada([k[0] + d[0] * 0.2, k[1] + d[1] * 0.2], q.h, bitis, 0.1)) return bosalt();
         const [, no] = altKot([k[0] + d[0] * 0.35, k[1] + d[1] * 0.35]),
-          o = ortulu[i] || (q.h < 0 && no >= 0 && !!zemin.asfalt[no / 3]),
+          o = ortulu[i] || (q.h < 0 && no >= 0 && zemin.asfalt[no / 3] === 1),
           w = {
             k,
             d,
@@ -203,7 +203,7 @@ export function kotluYol(
               [0, -1.5],
             ].some(([x, z]) => {
               const [, u] = altKot([r[0] + x, r[1] + z]);
-              return u >= 0 && zemin.asfalt[u / 3];
+              return u >= 0 && zemin.asfalt[u / 3] === 1;
             }) ||
             oteki.some((s) => {
               const t2 = Math.max(
@@ -264,7 +264,7 @@ export function kotluYol(
   koy(ust.geo("kenar"), m.asfalt, { kotlu: true });
   if (beton.s.length) {
     koy(beton.geo(), m.beton, { kotlu: true }).castShadow = true;
-    carp(beton, false);
+    carp(beton, 0);
   }
   if (boya.s.length) koy(boya.geo(), m.boya, { boya: true }, 5);
   carp(ust);

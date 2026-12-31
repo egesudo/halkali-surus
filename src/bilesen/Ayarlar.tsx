@@ -69,6 +69,22 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
         />
       </div>
       <fieldset className={s.goruntu}>
+        <legend>Vites</legend>
+        <div className={s.sec}>
+          {(["oto", "elle"] as const).map((v) => (
+            <label key={v}>
+              <input type="radio" name="vites" checked={a.vites === v} onChange={() => degis({ vites: v })} />
+              <span>{v === "oto" ? "Otomatik" : "Elle"}</span>
+            </label>
+          ))}
+        </div>
+        {a.vites === "elle" && <p>X vitesi büyütür, Z küçültür.</p>}
+      </fieldset>
+      <label className={s.onay}>
+        <input type="checkbox" checked={a.yardim} onChange={(e) => degis({ yardim: e.target.checked })} />
+        Sürüş yardımları (ABS, çekiş, savrulma önleyici)
+      </label>
+      <fieldset className={s.goruntu}>
         <legend>Görüntü kalitesi</legend>
         <div className={s.sec}>
           {GORUNTU.map(([v, ad]) => (

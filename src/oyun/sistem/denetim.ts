@@ -34,6 +34,8 @@ export class Denetim {
     else if (o === "duzelt") this.yolaDon();
     else if (o === "bin") this.degis();
     else if (o === "far") this.farDegis();
+    else if (o === "vitesArti") this.b.oy.arac?.motor.vitesDegis(1);
+    else if (o === "vitesEksi") this.b.oy.arac?.motor.vitesDegis(-1);
     else if (o === "ses") {
       ses.sus(!ses.sessiz);
       bildir({ sessiz: ses.sessiz });

@@ -6,6 +6,7 @@ import type { Arac } from "../fizik/arac";
 import type { FizikDunya, SabitAdim } from "../fizik/dunya";
 import type { GeceIsiklari } from "../gece";
 import type { GirdiOkuyucu } from "../girdi";
+import type { OyunKolu } from "../oyun-kolu";
 import type { Hava, HavaTuru } from "../hava";
 import type { Isik } from "../isik";
 import type { TakipKamera } from "../kamera";
@@ -72,6 +73,7 @@ export interface Baglam {
   readonly hava: Hava;
   readonly ses: Ses;
   readonly girdi: GirdiOkuyucu;
+  readonly kol: OyunKolu;
   readonly takip: TakipKamera;
   readonly secici: KaliteSecici;
   /** Fizik adiminin birikimi; ara konumlar bununla hesaplanir. */

@@ -1,8 +1,9 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { GRUP, type FizikDunya } from "./dunya";
-import { boyunaSertlik, lastikKuvveti } from "./lastik";
+import { boyunaSertlik, kaymaGecikmesi, lastikKuvveti } from "./lastik";
 import { Motor, type Devirler } from "./motor";
+import { ASFALT, type Zemin } from "./zemin";
 
 export interface TekerAyari {
   x: number;
@@ -49,6 +50,14 @@ export interface TekerDurumu {
   hiz: number;
   temas: boolean;
   kayma: number;
+  /** Gerilen lastigin kayma acisi. */ aciG: number;
+  /** Son temas noktasi ve oradaki tutus. */ yer: THREE.Vector3;
+  tutus: number;
+}
+export interface Yardim {
+  abs: boolean;
+  cekis: boolean;
+  /** Savrulma onleyici. */ denge: boolean;
 }
 
 const teker = (x: number, z: number, on: boolean): TekerAyari => ({
@@ -102,6 +111,8 @@ export class Arac {
   readonly motor: Motor;
   direksiyon = 0;
   frende = false;
+  /** Tekerin altindaki yuzey. */ zemin: (x: number, z: number, y: number) => Zemin = () => ASFALT;
+  yardim: Yardim = { abs: true, cekis: true, denge: true };
   /** Iki tekerlinin viraja yatmasi: sola arti, radyan. */ yatis = 0;
   private onceK = v();
   private onceD = new THREE.Quaternion();
@@ -143,7 +154,18 @@ export class Arac {
         .setCollisionGroups(GRUP.arac),
       this.govde,
     );
-    this.tekerler = a.tekerler.map(() => ({ yuk: 0, boy: 0, aci: 0, donus: 0, hiz: 0, temas: false, kayma: 0 }));
+    this.tekerler = a.tekerler.map(() => ({
+      yuk: 0,
+      boy: 0,
+      aci: 0,
+      donus: 0,
+      hiz: 0,
+      temas: false,
+      kayma: 0,
+      aciG: 0,
+      yer: v(),
+      tutus: 1,
+    }));
     this.kilit = a.tekerler.map(() => null);
     this.motor = new Motor(a);
     this.oku();
@@ -244,28 +266,41 @@ export class Arac {
       cekis = a.tekerler.map((t, i) => (t.cekis ? i : -1)).filter((i) => i >= 0),
       ort = cekis.reduce((s, i) => s + this.tekerler[i].hiz, 0) / cekis.length;
     const tork = this.motor.adim(ort, gaz, this.geri, dt) / cekis.length;
+    // Arka kayarsa dis on teker frenlenir: burun yola geri doner
+    const donme = av.y,
+      dingil = Math.abs(a.tekerler[0].z - a.tekerler.at(-1)!.z),
+      enCok = (0.9 * a.tutunma * 9.81 * this.tekerler[0].tutus) / Math.max(3, mutlak),
+      istenen = Math.max(-enCok, Math.min(enCok, (hiz * this.direksiyon) / dingil)),
+      savrulma =
+        this.yardim.denge && !a.yatma && !g.elFreni && hiz > 6 && donme * (donme - istenen) > 0
+          ? Math.min(1, Math.max(0, Math.abs(donme - istenen) - 0.1) * 3.5)
+          : 0;
     const itme = (f: THREE.Vector3, p: THREE.Vector3) =>
       B.applyImpulseAtPoint({ x: f.x * dt, y: f.y * dt, z: f.z * dt }, p, true);
     a.tekerler.forEach((t, i) => {
       const s = this.tekerler[i],
         c = temas[i],
-        frenT =
+        frenA =
           a.fren * t.frenPayi * fren * t.r * 2 +
           (g.elFreni && !t.doner ? 2600 * olcek : 0) +
           (park ? 2200 * olcek : 0) +
-          6 * olcek;
+          6 * olcek +
+          (t.doner && t.x * donme < 0 ? savrulma * a.fren * 0.5 * t.r : 0);
       s.aci = t.doner ? this.direksiyon : 0;
       if (!c) {
         s.yuk = 0;
         s.kayma = 0;
+        s.aciG = 0;
         this.kilit[i] = null;
         s.hiz += ((t.cekis ? tork : 0) * dt) / EYLEMSIZLIK;
-        const f = (frenT * dt) / EYLEMSIZLIK;
+        const f = (frenA * dt) / EYLEMSIZLIK;
         s.hiz = Math.abs(s.hiz) < f ? 0 : s.hiz - Math.sign(s.hiz) * f;
         s.donus += s.hiz * dt;
         return;
       }
       const { p, n } = c,
+        yuzey = this.zemin(p.x, p.z, p.y),
+        tut = a.tutunma * yuzey.tutus,
         r = p.clone().sub(mk as THREE.Vector3),
         hp = new THREE.Vector3(av.x, av.y, av.z).cross(r).add(this.hz),
         dikey = hp.dot(n);
@@ -276,30 +311,33 @@ export class Arac {
       if (sik > YOL * 0.72) N += SERTLIK * olcek * (sik - YOL * 0.72);
       N = Math.max(0, Math.min(N, a.kutle * 45));
       s.yuk = N * this.yukari.dot(n);
+      s.yer.copy(p);
+      s.tutus = yuzey.tutus;
+      const frenT = frenA + N * (yuzey.direnc - ASFALT.direnc) * t.r;
       const yon = this.ileri.clone().applyAxisAngle(this.yukari, s.aci);
       yon.addScaledVector(n, -yon.dot(n)).normalize();
       const yan = new THREE.Vector3().crossVectors(n, yon),
         vx = hp.dot(yon),
         vy = hp.dot(yan),
         taban = Math.max(Math.abs(vx), 3),
-        aci = Math.atan(vy / taban);
+        aci = (s.aciG = kaymaGecikmesi(s.aciG, Math.atan(vy / taban), vx, dt));
       // Teker donusu: dort ara adimda, kayma sertligi ortuk
       let fx = 0,
         fy = 0;
       const D = dt / 4,
-        sert = (boyunaSertlik(N, a.tutunma) * t.r * t.r) / taban;
+        sert = (boyunaSertlik(N, tut) * t.r * t.r) / taban;
       let T = t.cekis ? tork : 0;
-      if (t.cekis && gaz > 0.02) {
+      if (t.cekis && gaz > 0.02 && this.yardim.cekis) {
         const k = Math.abs((s.hiz * t.r - vx) / taban);
         if (k > 0.1) T *= Math.max(0.1, 1 - (k - 0.1) * 9);
       }
       for (let j = 0; j < 4; j++) {
         const kay = (s.hiz * t.r - vx) / taban,
-          [bx, by] = lastikKuvveti(N, aci, kay, a.tutunma);
+          [bx, by] = lastikKuvveti(N, aci, kay, tut);
         fx = bx;
         fy = by;
         const abs =
-            !g.elFreni && mutlak > 2 && kay * Math.sign(vx || 1) < -0.1
+            this.yardim.abs && !g.elFreni && mutlak > 2 && kay * Math.sign(vx || 1) < -0.1
               ? Math.max(0.08, 1 + (kay * Math.sign(vx || 1) + 0.1) * 14)
               : 1,
           payda = EYLEMSIZLIK + D * sert * (Math.abs(kay) < 0.12 ? 1 : 0.15);
@@ -320,7 +358,7 @@ export class Arac {
         fx = -(KS * o.dot(yon) + CS * vx);
         fy = -(KS * o.dot(yan) + CS * vy);
         const f = Math.hypot(fx, fy),
-          en = N * a.tutunma;
+          en = N * tut;
         if (f > en) {
           fx *= en / f;
           fy *= en / f;

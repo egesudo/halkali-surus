@@ -13,7 +13,18 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi) {
     }
     b.carpma = Math.max(b.carpma, trafik.carpma());
   }
-  if (b.carpma) ses.carp(b.carpma);
+  if (b.carpma) {
+    ses.carp(b.carpma);
+    b.kol.titret(b.carpma / 9, 220);
+  }
+  // Kayan lastik ve bozuk zemin kolu hafifce titretir
+  if (a && a.hizKmh > 12) {
+    const t = a.tekerler.reduce(
+      (s, q) => Math.max(s, (q.temas ? Math.min(1, Math.max(0, q.kayma - 1) * 0.35) : 0) + (q.tutus < 0.6 ? 0.12 : 0)),
+      0,
+    );
+    b.kol.titret(t * 0.6, 90);
+  }
   b.carpma = 0;
   if (yasam.kalkan) ses.kanat();
   const yakin = (trafik?.t.liste ?? [])

@@ -21,3 +21,7 @@ export function lastikKuvveti(
 }
 /** Kayma sifirken boyuna sertlik (N / birim kayma); teker donusunun kararli cozumu icin. */
 export const boyunaSertlik = (yuk: number, tutunma: number) => (yuk * tutunma * C * B) / TEPE_ORAN;
+/** Lastik yana ancak yuvarlandikca gerilir (gevseme boyu, m). */
+const GEVSEME = 0.45;
+export const kaymaGecikmesi = (once: number, hedef: number, hiz: number, dt: number) =>
+  once + (hedef - once) * (1 - Math.exp((-Math.max(3, Math.abs(hiz)) * dt) / GEVSEME));

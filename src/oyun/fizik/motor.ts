@@ -20,7 +20,9 @@ const VERIM = 0.9,
 export class Motor {
   devir: number;
   vites = 1;
+  /** Vitesi oyuncu degistirir. */ elle = false;
   private bekle = 0;
+  private bagli = 0;
   readonly d: Devirler;
   constructor(private a: MotorAyari) {
     this.d = a.devirler ?? BENZINLI;
@@ -36,6 +38,16 @@ export class Motor {
       }
     return 0;
   }
+  /** Elle: motoru asiri devirlendirecek kucultme yapilmaz. */
+  vitesDegis(yon: 1 | -1) {
+    const v = this.vites + yon,
+      o = this.a.vitesler;
+    if (this.vites < 1 || v < 1 || v > o.length) return false;
+    if (yon < 0 && (this.bagli / o[this.vites - 1]) * o[v - 1] > this.d.kesici * 1.03) return false;
+    this.vites = v;
+    this.bekle = this.d.ara * 0.75;
+    return true;
+  }
   /** Teker donusu (rad/s) ve gaza gore cekis tekerlerine giden toplam tork (Nm). */
   adim(teker: number, gaz: number, geri: boolean, dt: number): number {
     if (geri) this.vites = -1;
@@ -44,8 +56,9 @@ export class Motor {
       oran = (geri ? -this.a.geri : this.a.vitesler[this.vites - 1]) * this.a.sonOran,
       bagli = Math.abs(teker * oran) * 9.549,
       kalkis = rolanti + gaz * kalk;
+    this.bagli = bagli;
     this.bekle = Math.max(0, this.bekle - dt);
-    if (!geri && !this.bekle) {
+    if (!this.elle && !geri && !this.bekle) {
       const ust = yukari[0] + gaz * yukari[1],
         alt = asagi[0] + gaz * asagi[1],
         bir = (v: number) => (bagli / this.a.vitesler[this.vites - 1]) * this.a.vitesler[v - 1];

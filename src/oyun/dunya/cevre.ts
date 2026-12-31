@@ -1,4 +1,5 @@
 // Haritadan akan dunya: yakin parcalar iscide hesaplanir, kucuk islere bolunup eklenir; uzaklasan silinir.
+import type { ZeminSinifi } from "../fizik/zemin";
 import * as THREE from "three";
 import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
 import { uzaklik, type Nokta } from "../../ortak/geo";
@@ -336,17 +337,18 @@ export class Cevre {
     }
     return e === -Infinity ? 0 : e;
   };
-  asfaltta = (x: number, z: number): boolean => {
+  asfaltta = (x: number, z: number): boolean => this.zeminSinifi(x, z) === 1;
+  zeminSinifi = (x: number, z: number, ust?: number): ZeminSinifi => {
     let e = -Infinity,
-      a = false;
+      a = 0;
     for (const y of this.yanlar(x, z, 0.5)) {
-      const [h, i] = kotOku(y.v.kot, x, z);
+      const [h, i] = kotOku(y.v.kot, x, z, ust);
       if (i >= 0 && h > e) {
         e = h;
-        a = !!y.v.kot.asfalt[i / 3];
+        a = y.v.kot.asfalt[i / 3];
       }
     }
-    return a;
+    return a as ZeminSinifi;
   };
   dolu = (x: number, z: number, r: number): boolean => this.yanlar(x, z, 12).some((y) => y.dolu(x, z, r));
   /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */

@@ -106,6 +106,8 @@ test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
     saat: 21.5,
     akis: false,
     hava: "sisli",
+    yardim: true,
+    vites: "oto",
   });
   expect(ayarCoz("null")).toEqual(expect.objectContaining({ kalite: "oto" }));
 });

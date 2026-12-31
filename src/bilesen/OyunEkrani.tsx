@@ -168,6 +168,7 @@ export default function OyunEkrani() {
           )}
           <Dokunma
             yaya={yaya}
+            elle={a.vites === "elle"}
             dokun={(g) => oyun.current?.girdi.dokun(g)}
             korna={(a) => oyun.current?.girdi.kornaBas(a)}
             olay={(o) => oyun.current?.girdi.olay(o)}

@@ -15,7 +15,7 @@ export interface YolSonucu {
   asfaltta(x: number, z: number): boolean;
   kot: KotVerisi;
 }
-/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1/0. */
+/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim ya da toprak, 0 oteki. */
 export interface KotVerisi {
   kose: Float32Array;
   sira: Uint32Array;
@@ -80,7 +80,7 @@ export class Yigin {
 
 const H = 4;
 /** Ucgenlerin icinden kot okuyan izgara. */
-export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Set<number>): KotVerisi {
+export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Map<number, number>): KotVerisi {
   let x0 = Infinity,
     z0 = Infinity,
     x1 = -Infinity,
@@ -93,7 +93,7 @@ export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Set<number>):
   }
   const n = s.length / 3,
     bayrak = new Uint8Array(n);
-  asfalt.forEach((i) => (bayrak[i / 3] = 1));
+  asfalt.forEach((s, i) => (bayrak[i / 3] = s));
   if (!n)
     return { kose: k, sira: s, asfalt: bayrak, u0: 0, v0: 0, nu: 0, nv: 0, bas: new Uint32Array(1), oge: new Uint32Array(0) };
   const u0 = Math.floor(x0 / H),
@@ -161,7 +161,7 @@ export function kotCoklu(l: KotVerisi[]) {
       const [h, i] = kotOku(v, x, z, ust);
       if (i >= 0 && h > e) {
         e = h;
-        as = !!v.asfalt[i / 3];
+        as = v.asfalt[i / 3] === 1;
       }
     }
     return [e, as] as const;
@@ -186,10 +186,10 @@ export function yolKur(
   const gorsel = new THREE.Group(),
     ck: number[] = [],
     cs: number[] = [];
-  const asfalt = new Set<number>(),
-    carp = (y: Yigin, yolMu = true) => {
+  const asfalt = new Map<number, number>(),
+    carp = (y: Yigin, sinif = 1) => {
       const o = ck.length / 3;
-      if (yolMu) for (let i = 0; i < y.s.length; i += 3) asfalt.add(cs.length + i);
+      if (sinif) for (let i = 0; i < y.s.length; i += 3) asfalt.set(cs.length + i, sinif);
       for (const v of y.k) ck.push(v);
       for (const i of y.s) cs.push(o + i);
     };
@@ -258,7 +258,7 @@ export function yolKur(
       if (t === "bordur" && !yalnizKot) bordurUstuneYay(y, p, X, Z, buyuk);
       if (!yalnizKot)
         koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true });
-      carp(y, t === "asfalt");
+      carp(y, t === "asfalt" ? 1 : t === "cim" || t === "toprak" ? 2 : 0);
     }
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
