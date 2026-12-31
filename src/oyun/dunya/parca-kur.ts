@@ -127,6 +127,7 @@ export class ParcaKurucu {
         yol.kot,
         [p, ...komsu].flatMap((k) => k.b),
         this.arazi.oku,
+        yol.asfaltta,
       ),
       yanBina = komsu.flatMap((k) => k.b.filter((b) => !b.a).map((b) => ({ zemin: noktalar(b.p) })));
     // Ray, peron, rampa ve kopru altinda agac olmaz

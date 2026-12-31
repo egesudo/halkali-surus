@@ -82,7 +82,7 @@ export function esyaPlani(
           // Dar sokakta ve kose basinda direk, araclarin gectigi yerden disariya kayar
           k = [0.45, 0.8, 1.15, 1.5]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.35));
+            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.35, 9));
         if (k && bos(k, 6)) {
           if (y.s === 4) {
             if (!sira) e.hat.push((sira = []));
@@ -100,7 +100,7 @@ export function esyaPlani(
           if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue;
           const k = [0.95, 1.3, 1.65]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.4));
+            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.4, 7));
           if (k && bos(k, 4.5)) {
             e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]);
             tut(k, 0.16, 5);
@@ -127,7 +127,7 @@ export function esyaPlani(
             r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
           if (r > 0.45) continue;
           const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
-          if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18)) {
+          if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18, 7)) {
             e.agac.push([k[0], k[1], 1.05 + r, r * 20, sabitRastgele(Math.round(q[0] * 3 + q[1]), 8) < 0.3 ? 1 : 0]);
             tut(k, 0.18, 5);
           }

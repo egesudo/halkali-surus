@@ -448,7 +448,8 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
   for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) h[j * en + i] = alan((x0 + i) * ARALIK, (z0 + j) * ARALIK);
   for (const y of yollar) {
     if (y.kot < 0) continue;
-    const r = y.g / 2 + ARALIK * 0.5;
+    // Rampanin kenari yarigin yamacina bitisik: bir sira genis tutulur ki asfaltin kiyisi yukari kivrilmasin
+    const r = y.g / 2 + ARALIK * (y.y.some((v) => Math.abs(v) > 0.05) ? 0.7 : 0.5);
     for (let i = 1; i < y.p.length; i++) {
       if (!yerde(y.dugum[i - 1]) && !yerde(y.dugum[i])) continue;
       const [a, b, c, e] = kutu([y.p[i - 1], y.p[i]]);
@@ -522,10 +523,12 @@ function kavsakYumusat(h: Float32Array, sabit: Uint8Array, en: number, x0: numbe
     R = 16,
     kol = new Map<number, { p: Nokta; k: Set<number> }>(),
     bolge = new Set<number>();
+  // Kopru ucunun kotu tabliyeyle birlikte hesaplanir: oraya dokunulmaz
+  const kopru = new Set(yollar.filter((y) => y.kot !== 0 || y.y.some((v) => Math.abs(v) > 0.05)).flatMap((y) => y.dugum));
   for (const y of yollar) {
     if (y.kot !== 0 || y.sinif > SURULEBILIR) continue;
     y.dugum.forEach((n, i) => {
-      if (n < 0) return;
+      if (n < 0 || kopru.has(n)) return;
       const e = kol.get(n);
       if (e) e.k.add(y.kimlik);
       else kol.set(n, { p: y.p[i], k: new Set([y.kimlik]) });

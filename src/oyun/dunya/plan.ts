@@ -50,6 +50,7 @@ export interface Basamak {
   /** Kapi esigi; kapi bodrumdaysa eksi. */ y: number;
   /** Esikten yere. */ fark: number;
   n: number;
+  /** Sahanligin disari cikmasi, m. */ sahan: number;
   yan: -1 | 0 | 1;
 }
 export interface BinaPlani {
@@ -88,6 +89,7 @@ export function binaPlani(
   kot: (x: number, z: number) => number,
   komsular: BinaKaydi[] = b,
   arazi: (x: number, z: number) => number = () => 0,
+  asfaltta: (x: number, z: number) => boolean = () => false,
 ): BinaPlani[] {
   const iz = new Map<string, { i: number; p: Nokta[] }[]>();
   for (const k of komsular) {
@@ -219,7 +221,7 @@ export function binaPlani(
               );
               if (kapiKat && konut) ekle("pencere", x, 1.35, 1.15, Math.min(2.4, ustY - 0.4), 0);
               if (fark - kapiKat * BODRUM_H > 0.2)
-                basamak = basamakKur(ci, c, x, -kapiKat * BODRUM_H, fark - kapiKat * BODRUM_H, yer, kot);
+                basamak = basamakKur(ci, c, x, -kapiKat * BODRUM_H, fark - kapiKat * BODRUM_H, yer, kot, asfaltta);
             } else if (dukkan && c.tur === "sokak") ekle("vitrin", x, c.bolme - 0.5, 0.12, Math.min(2.55, ustY - 0.4), 0);
             else {
               // Yamaca giren yuzde pencere yerden yukarida baslar
@@ -319,6 +321,7 @@ function basamakKur(
   fark: number,
   yer: (c: Cephe, x: number, o?: number) => number,
   kot: (x: number, z: number) => number,
+  asfaltta: (x: number, z: number) => boolean,
 ): Basamak {
   const n = Math.ceil(fark / BASAMAK),
     uc = 0.4 + n * BASAMAK_EN - c.iceri,
@@ -328,7 +331,11 @@ function basamakKur(
     sol = x - boy > 0;
   // Uzun merdiven yola tasmasin: cephe boyunca, yerin alcaldigi yana iner
   const yan = (n <= 4 && !yolda) || (!sag && !sol) ? 0 : sag && (!sol || yer(c, x + boy) < yer(c, x - boy)) ? 1 : -1;
-  return { cephe, x, y, fark, n, yan };
+  // Kapi asfalta yakinsa sahanlik daralir: arac basamaga carpmaz
+  const uclar = yan ? [x - 0.95, x + 0.95, x + yan * boy] : [x - 0.95, x + 0.95],
+    derin = (o: number) => uclar.every((v) => !asfaltta(c.a[0] + c.u[0] * v + c.d[0] * o, c.a[1] + c.u[1] * v + c.d[1] * o)),
+    sahan = [SAHANLIK, 0.85, 0.6].find((o) => derin(o + 0.3 - c.iceri)) ?? 0.4;
+  return { cephe, x, y, fark, n, sahan, yan };
 }
 /** Yamacta en cok gomulme, metre. */
 export const GOMME = 1.2;

@@ -260,16 +260,17 @@ export function basamakKutulari(p: BinaPlani): [number, number, number, number, 
     // Ust basamak kapi esigi; her biri bir oncekinden disari tasar
     for (let i = 0; i < b.n; i++) {
       const y = b.y - i * h - 0.01,
-        d = 0.4 + i * BASAMAK_EN;
+        // Yanina inemeyen dar cephede basamaklar da kisalir
+        d = Math.min(0.4 + i * BASAMAK_EN, b.sahan < SAHANLIK ? b.sahan + i * 0.05 : 9);
       l.push([b.x, alt, d / 2, 1.9 + (i ? 0.004 * i : 0), y - alt, d]);
     }
     return l;
   }
-  l.push([b.x, alt, SAHANLIK / 2, 1.9, b.y - 0.01 - alt, SAHANLIK]);
+  l.push([b.x, alt, b.sahan / 2, 1.9, b.y - 0.01 - alt, b.sahan]);
   for (let i = 1; i < b.n; i++)
-    l.push([b.x + b.yan * (0.95 + (i - 0.5) * BASAMAK_EN), alt, SAHANLIK / 2, BASAMAK_EN, b.y - i * h - alt, SAHANLIK]);
+    l.push([b.x + b.yan * (0.95 + (i - 0.5) * BASAMAK_EN), alt, b.sahan / 2, BASAMAK_EN, b.y - i * h - alt, b.sahan]);
   // Korkuluk
-  l.push([b.x, b.y, SAHANLIK - 0.04, 1.9, 0.9, 0.05]);
+  l.push([b.x, b.y, b.sahan - 0.04, 1.9, 0.9, 0.05]);
   return l;
 }
 export function yakinParcala(planlar: BinaPlani[]) {

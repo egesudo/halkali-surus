@@ -40,7 +40,7 @@ export function levhaKur(
       burada(q) &&
       !icerde(q) &&
       !yol.asfaltta(q[0], q[1]) &&
-      !arac(q[0], q[1], r) &&
+      !arac(q[0], q[1], r, 5) &&
       !koyulan.some((k) => uzaklik(k, q) < 4) &&
       !dolu.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + r + 0.35);
   const kucuk = (tur: string, q: Nokta, a: number) => {
