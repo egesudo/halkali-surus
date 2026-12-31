@@ -50,3 +50,4 @@ next-env.d.ts
 /yayin
 /public/isci
 /halkali-surus.bundle
+__pycache__/
