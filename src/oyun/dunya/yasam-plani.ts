@@ -1,4 +1,5 @@
 // Sokak yasaminin yeri: simit arabasi, cay ocagi, kedi, kopek, guvercin, bayrak, pazar, elektrik telleri. Yalniz hesap; iscide calisir.
+import type { Koridor } from "./koridor";
 import { noktalar } from "../../ortak/bicim";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Engel, EsyaPlani } from "./esya";
@@ -57,6 +58,7 @@ export interface YasamGirdisi {
   /** Araziye goreli. */ kot(x: number, z: number): number;
   yukseklik(x: number, z: number): number;
   icerde(q: Nokta): boolean;
+  arac?: Koridor;
 }
 
 export function yasamPlani(g: YasamGirdisi): YasamPlani {
@@ -76,7 +78,9 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
     ],
     kaldirim = (q: Nokta, u: number) => cevre(q, u).every((k) => !icerde(k) && !asfaltta(k[0], k[1]) && kot(k[0], k[1]) > 0.1),
     bos = (q: Nokta, u: number) =>
-      !tut.some((k) => uzaklik(k, q) < u) && !engel.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + u * 0.75);
+      !g.arac?.(q[0], q[1], Math.min(u, 0.6)) &&
+      !tut.some((k) => uzaklik(k, q) < u) &&
+      !engel.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + u * 0.75);
   const dik = (q: Nokta, r: number, h: number) => {
       tut.push(q);
       const e = { x: q[0], z: q[1], r, h };

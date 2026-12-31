@@ -1,4 +1,5 @@
 // Sokak direkleri, agaclar, cop konteynerleri ve dukkan onu esyalari.
+import type { Koridor } from "./koridor";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noktalar } from "../../ortak/bicim";
@@ -45,6 +46,7 @@ export function esyaPlani(
   binalar: BinaPlani[],
   kot: (x: number, z: number) => number,
   icerde: (q: Nokta) => boolean,
+  /** Noktadan arac gecer mi: esya oraya konmaz. */ arac: Koridor = () => false,
 ): EsyaPlani {
   const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] },
     dolu = new Map<string, Nokta[]>();
@@ -76,9 +78,11 @@ export function esyaPlani(
         const q = ornekle(l, a, a, 1)[0];
         if (!q) continue;
         const yn = y.s <= 2 ? 1 : y.s === 4 ? (sabitRastgele(y.i, 12) < 0.5 ? 1 : -1) : Math.floor((y.m0 + a) / ara) % 2 ? 1 : -1,
-          o = (g + 0.45) * yn,
-          k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o];
-        if (kot(k[0], k[1]) > 0.121 && !icerde(k) && bos(k, 6)) {
+          // Dar sokakta ve kose basinda direk, araclarin gectigi yerden disariya kayar
+          k = [0.45, 0.8, 1.15, 1.5]
+            .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
+            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.1));
+        if (k && bos(k, 6)) {
           if (y.s === 4) {
             if (!sira) e.hat.push((sira = []));
             sira.push(e.direk.length);
@@ -93,17 +97,20 @@ export function esyaPlani(
           const r = (t: number) => sabitRastgele(y.i * 7 + Math.round((y.m0 + a) * 10) + yn, t),
             q = ornekle(l, a, a, 1)[0];
           if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue;
-          const o = (g + 0.95) * yn,
-            k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o];
-          if (kaldirim(k, 1.9) && bos(k, 4.5)) {
+          const k = [0.95, 1.3, 1.65]
+            .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
+            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.16));
+          if (k && bos(k, 4.5)) {
             e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]);
             tut(k, 0.16, 5);
           }
         }
       if (y.s === 4 && L > 25 && sabitRastgele(y.i, 9) < 0.6) {
         const q = ornekle(l, L * 0.45, L * 0.45, 1)[0],
-          k: Nokta = [q.p[0] + q.y[1] * (g + 1.1), q.p[1] - q.y[0] * (g + 1.1)];
-        if (kaldirim(k, 0.9) && bos(k, 2.5)) {
+          k = [1.1, 1.5, 1.9]
+            .map((o): Nokta => [q.p[0] + q.y[1] * (g + o), q.p[1] - q.y[0] * (g + o)])
+            .find((k) => kaldirim(k, 0.9) && !arac(k[0], k[1], 0.75));
+        if (k && bos(k, 2.5)) {
           e.konteyner.push([k[0], k[1], Math.atan2(-q.y[1], q.y[0])]);
           tut(k, 0.75, 1.3);
         }
@@ -119,7 +126,7 @@ export function esyaPlani(
             r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
           if (r > 0.45) continue;
           const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
-          if (kaldirim(k, 2.4) && bos(k, 6)) {
+          if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18)) {
             e.agac.push([k[0], k[1], 1.05 + r, r * 20]);
             tut(k, 0.18, 5);
           }
@@ -139,13 +146,13 @@ export function esyaPlani(
               a = Math.atan2(-c.u[1], c.u[0]);
             if (r < 0.35) {
               const k = q(0.55);
-              if (kot(...k) > 0.14) {
+              if (kot(...k) > 0.14 && !arac(...k, 0.45)) {
                 e.kasa.push([k[0], k[1], a]);
                 tut(k, 0.45, 0.9);
               }
             } else if (r < 0.6) {
               const k = q(1.05);
-              if (kot(...k) > 0.14) {
+              if (kot(...k) > 0.14 && !arac(...k, 0.4)) {
                 e.masa.push([k[0], k[1], a]);
                 tut(k, 0.4, 0.8);
               }

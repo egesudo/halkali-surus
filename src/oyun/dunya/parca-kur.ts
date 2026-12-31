@@ -1,4 +1,6 @@
 // Tek harita parcasinin butun hesabi: iscide (Web Worker) ya da sinamada calisir. Sonuc duz veridir, kopyasiz aktarilir.
+import { koridorKur, type Koridor } from "./koridor";
+import type { TrafikAgi } from "../trafik/serit";
 import * as THREE from "three";
 import { UZAK_KATMAN } from "../golge";
 import { YANSIMA_KATMANI } from "../yansima/islak";
@@ -82,6 +84,14 @@ export class ParcaKurucu {
       return x;
     };
   }
+  private yolu?: Promise<Koridor | undefined>;
+  /** Araclarin gectigi yer. Serit dosyasi inmezse sehir yine kurulur. */
+  private koridor() {
+    return (this.yolu ??= this.oku("trafik").then(
+      (ag) => koridorKur(ag as unknown as TrafikAgi),
+      () => (this.yolu = undefined),
+    ));
+  }
   private getir(ad: string): Promise<AdliParca> {
     let p = this.ham.get(ad);
     if (!p) {
@@ -98,7 +108,7 @@ export class ParcaKurucu {
   async kur(ad: string): Promise<ParcaVerisi> {
     const [u, v] = ad.split("_").map(Number),
       yan = YAN.map(([a, b]) => `${u + a}_${v + b}`).filter((k) => this.varOlan.has(k)),
-      [p, ...komsu] = await Promise.all([ad, ...yan].map((k) => this.getir(k)));
+      [arac, [p, ...komsu]] = await Promise.all([this.koridor(), Promise.all([ad, ...yan].map((k) => this.getir(k)))]);
     for (const k of [p, ...komsu]) this.arazi.ekle(k.ad, k.e);
     const kotlar = komsu.map((k) => {
       let q = this.kotlar.get(k.ad);
@@ -135,7 +145,7 @@ export class ParcaKurucu {
         ),
       peron = this.temel.alanlar.filter((a) => a.t === "peron").map((a) => noktalar(a.p)),
       agacsiz = (q: Nokta) => hat.some(([a, b, g]) => cizgiye(q, a, b) < g) || peron.some((r) => icinde(q, r));
-    const esya = esyaPlani([p], planlar, yol.kot, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]));
+    const esya = esyaPlani([p], planlar, yol.kot, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), arac);
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z]));
     esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
     const simge = simgeKur(
@@ -145,6 +155,7 @@ export class ParcaKurucu {
       yol,
       icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
       this.m,
+      arac,
     );
     esya.engeller.push(...simge.engeller);
     esya.agac.push(...simge.agac);
@@ -166,6 +177,7 @@ export class ParcaKurucu {
       kot: yol.kot,
       yukseklik: yol.yukseklik,
       icerde,
+      arac,
     });
     esya.engeller.push(...yasam.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }),
