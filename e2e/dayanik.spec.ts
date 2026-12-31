@@ -11,7 +11,7 @@ test("kopan ekran baglami oyunu kaldigi yerden yeniden kurar", async ({ page }) 
 });
 test("depo kapaliyken kalite secimi yine gecerlidir", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("kapali"); } }); });
-  await page.goto("/?trafiksiz"); await hazir(page); await page.getByRole("button", { name: "Ayarlar" }).first().click(); await page.getByRole("radio", { name: "Düşük" }).check(); await expect(page.locator("dialog[open]")).toHaveCount(0); await hazir(page);
+  await page.goto("/?debug&trafiksiz"); await hazir(page); await dur(page); await page.getByRole("button", { name: "Ayarlar" }).first().click(); await page.getByRole("radio", { name: "Düşük" }).check(); await expect(page.locator("dialog[open]")).toHaveCount(0); await hazir(page); await dur(page);
   await page.getByRole("button", { name: "Ayarlar" }).first().click(); await expect(page.getByRole("radio", { name: "Düşük" })).toBeChecked();
 });
 test("harita gec gelirse sonradan belirir", async ({ page }) => {
