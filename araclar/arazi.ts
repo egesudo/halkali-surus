@@ -463,6 +463,7 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
       for (let u = Math.max(x0, Math.ceil(a)); u <= Math.min(x1, c); u++)
         if (icinde([u * ARALIK, v * ARALIK], p)) sabit[(v - z0) * en + u - x0] = 1;
   }
+  kavsakYumusat(h, sabit, en, x0, z0, yollar);
   // Yalniz oynayan bloklar ve komsulari yeniden gezilir
   const B = 16,
     bu = Math.ceil(en / B),
@@ -510,6 +511,51 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
       o = j * en + i;
     return (h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + en] * (1 - a) + h[o + en + 1] * a) * b;
   };
+}
+
+/**
+ * Genis cadde enine duzdur, ona inen yan sokak ise ortadan egimlidir: ikisinin birlestigi kosede dik basamak kalabiliyor.
+ * Kavsagin cevresindeki asfaltta komsu iki nokta arasi KOSE egimini asmayana kadar iki uc birbirine yaklasir.
+ */
+function kavsakYumusat(h: Float32Array, sabit: Uint8Array, en: number, x0: number, z0: number, yollar: Yol[]) {
+  const KOSE = 0.2 * ARALIK,
+    R = 16,
+    kol = new Map<number, { p: Nokta; k: Set<number> }>(),
+    bolge = new Set<number>();
+  for (const y of yollar) {
+    if (y.kot !== 0 || y.sinif > SURULEBILIR) continue;
+    y.dugum.forEach((n, i) => {
+      if (n < 0) return;
+      const e = kol.get(n);
+      if (e) e.k.add(y.kimlik);
+      else kol.set(n, { p: y.p[i], k: new Set([y.kimlik]) });
+    });
+  }
+  for (const { p, k } of kol.values()) {
+    if (k.size < 2) continue;
+    for (let v = Math.ceil((p[1] - R) / ARALIK); v <= (p[1] + R) / ARALIK; v++)
+      for (let u = Math.ceil((p[0] - R) / ARALIK); u <= (p[0] + R) / ARALIK; u++) {
+        const i = u - x0,
+          o = (v - z0) * en + i;
+        if (i > 0 && i < en - 1 && o > en && o < h.length - en && sabit[o]) bolge.add(o);
+      }
+  }
+  let l = [...bolge];
+  for (let tur = 0; tur < 300 && l.length; tur++) {
+    const yeni = new Set<number>();
+    for (const o of l)
+      for (const d of [1, -1, en, -en]) {
+        const q = o + d,
+          f = h[q] - h[o],
+          t = Math.abs(f) - KOSE;
+        if (!sabit[q] || t <= 0.005) continue;
+        const ikisi = bolge.has(q);
+        h[o] += (Math.sign(f) * t) / (ikisi ? 2 : 1);
+        if (ikisi) h[q] -= (Math.sign(f) * t) / 2;
+        for (const k of [o, o + 1, o - 1, o + en, o - en, q, q + 1, q - 1, q + en, q - en]) if (bolge.has(k)) yeni.add(k);
+      }
+    l = [...yeni];
+  }
 }
 
 /** Oyunun gordugu arazi: alanin 2,5 metrelik izgarada dogrusal ara degeri. Dik yarikta alandan yarim metre ayrilabilir. */

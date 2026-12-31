@@ -18,7 +18,10 @@ import type { ZeminParcasi } from "./zemin";
 
 const kos = promisify(execFile),
   CIKTI = "public/harita";
-const { h, binalar: b, yollar: y, yuzey, gecit, arazi } = zeminGirdisi();
+const { h, geri, binalar: b, yollar: y, yuzey, gecit, arazi } = zeminGirdisi();
+console.log(
+  `asfalttan geri cekilen bina ${geri.bina}, toplam ${geri.alan.toFixed(0)} m2, en cok %${(geri.enCok * 100).toFixed(0)}`,
+);
 const { temel, parcalar } = parcala(b, y, h);
 const n = Math.min(8, availableParallelism()),
   // Yan surecler ayni hesabi yinelemesin: girdi bir kez kurulur, dosyadan okunur

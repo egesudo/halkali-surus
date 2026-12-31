@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
+import { geriCek } from "./geri";
 import { oku } from "./oku";
 import { alanTuru } from "./parcala";
 import odak from "../veri/odak.json";
@@ -33,7 +34,10 @@ export function zeminGirdisi() {
     d,
     odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
   );
-  const arazi = araziKur(daralt(yol, binalar), {
+  // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
+  const dar = daralt(yol, binalar),
+    geri = geriCek(binalar, dar);
+  const arazi = araziKur(dar, {
     dem: demOku(),
     raylar: h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")
@@ -45,6 +49,7 @@ export function zeminGirdisi() {
   });
   return {
     h,
+    geri,
     binalar,
     arazi,
     yollar: arazi.yollar,
