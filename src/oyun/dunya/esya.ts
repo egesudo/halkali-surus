@@ -8,63 +8,354 @@ import type { BinaPlani } from "./plan";
 import { boy, ornekle } from "./serit";
 import type { AdliParca } from "./yol";
 
-export interface Engel { x: number; z: number; r: number; h: number }
-export interface EsyaPlani { direk: [x: number, z: number, aci: number][]; /** Ayni sokagin ardisik direkleri. */ hat: number[][]; agac: [x: number, z: number, olcek: number, aci: number][]; konteyner: [x: number, z: number, aci: number][]; kasa: [x: number, z: number, aci: number][]; masa: [x: number, z: number, aci: number][]; engeller: Engel[] }
+export interface Engel {
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+}
+export interface EsyaPlani {
+  direk: [x: number, z: number, aci: number][];
+  /** Ayni sokagin ardisik direkleri. */ hat: number[][];
+  agac: [x: number, z: number, olcek: number, aci: number][];
+  konteyner: [x: number, z: number, aci: number][];
+  kasa: [x: number, z: number, aci: number][];
+  masa: [x: number, z: number, aci: number][];
+  engeller: Engel[];
+}
 
 /** Esyalarin yeri: kaldirimda, yoldan ve binadan uzakta. */
-export function esyaPlani(parcalar: AdliParca[], binalar: BinaPlani[], kot: (x: number, z: number) => number, icerde: (q: Nokta) => boolean): EsyaPlani {
-  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] }, dolu = new Map<string, Nokta[]>();
-  const bos = (q: Nokta, u: number) => { const a = Math.floor(q[0] / 8), b = Math.floor(q[1] / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) if ((dolu.get(`${i},${j}`) ?? []).some((p) => uzaklik(p, q) < u)) return false; return true; };
-  const tut = (q: Nokta, r: number, h: number) => { const k = `${Math.floor(q[0] / 8)},${Math.floor(q[1] / 8)}`; dolu.set(k, [...(dolu.get(k) ?? []), q]); if (r) e.engeller.push({ x: q[0], z: q[1], r, h }); };
-  const kaldirim = (q: Nokta, u: number) => kot(q[0], q[1]) > 0.145 && !icerde(q) && [0, 1.57, 3.14, 4.71].every((a) => !icerde([q[0] + u * Math.cos(a), q[1] + u * Math.sin(a)]));
-  for (const p of parcalar) for (const y of p.y) {
-    if (y.s > 4 || y.y) continue; let sira: number[] | undefined; const l = noktalar(y.p), L = boy(l), g = y.g / 20, ara = y.s <= 2 ? 27 : 32;
-    for (let a = ara / 2 - (y.m0 % ara) + (y.m0 % ara > ara / 2 ? ara : 0); a < L; a += ara) { const q = ornekle(l, a, a, 1)[0]; if (!q) continue; const yn = y.s <= 2 ? 1 : y.s === 4 ? (sabitRastgele(y.i, 12) < 0.5 ? 1 : -1) : Math.floor((y.m0 + a) / ara) % 2 ? 1 : -1, o = (g + 0.45) * yn, k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o]; if (kot(k[0], k[1]) > 0.121 && !icerde(k) && bos(k, 6)) { if (y.s === 4) { if (!sira) e.hat.push((sira = [])); sira.push(e.direk.length); } e.direk.push([k[0], k[1], Math.atan2(q.y[1] * yn, -q.y[0] * yn)]); tut(k, 0.1, 8); } }
-    const at = y.s <= 2 ? 11 : 19;
-    for (let a = 5; a < L; a += at) for (const yn of [-1, 1]) { const r = (t: number) => sabitRastgele(y.i * 7 + Math.round((y.m0 + a) * 10) + yn, t), q = ornekle(l, a, a, 1)[0]; if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue; const o = (g + 0.95) * yn, k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o]; if (kaldirim(k, 1.9) && bos(k, 4.5)) { e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]); tut(k, 0.16, 5); } }
-    if (y.s === 4 && L > 25 && sabitRastgele(y.i, 9) < 0.6) { const q = ornekle(l, L * 0.45, L * 0.45, 1)[0], k: Nokta = [q.p[0] + q.y[1] * (g + 1.1), q.p[1] - q.y[0] * (g + 1.1)]; if (kaldirim(k, 0.9) && bos(k, 2.5)) { e.konteyner.push([k[0], k[1], Math.atan2(-q.y[1], q.y[0])]); tut(k, 0.75, 1.3); } }
-  }
+export function esyaPlani(
+  parcalar: AdliParca[],
+  binalar: BinaPlani[],
+  kot: (x: number, z: number) => number,
+  icerde: (q: Nokta) => boolean,
+): EsyaPlani {
+  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] },
+    dolu = new Map<string, Nokta[]>();
+  const bos = (q: Nokta, u: number) => {
+    const a = Math.floor(q[0] / 8),
+      b = Math.floor(q[1] / 8);
+    for (let i = a - 1; i <= a + 1; i++)
+      for (let j = b - 1; j <= b + 1; j++) if ((dolu.get(`${i},${j}`) ?? []).some((p) => uzaklik(p, q) < u)) return false;
+    return true;
+  };
+  const tut = (q: Nokta, r: number, h: number) => {
+    const k = `${Math.floor(q[0] / 8)},${Math.floor(q[1] / 8)}`;
+    dolu.set(k, [...(dolu.get(k) ?? []), q]);
+    if (r) e.engeller.push({ x: q[0], z: q[1], r, h });
+  };
+  const kaldirim = (q: Nokta, u: number) =>
+    kot(q[0], q[1]) > 0.145 &&
+    !icerde(q) &&
+    [0, 1.57, 3.14, 4.71].every((a) => !icerde([q[0] + u * Math.cos(a), q[1] + u * Math.sin(a)]));
+  for (const p of parcalar)
+    for (const y of p.y) {
+      if (y.s > 4 || y.y) continue;
+      let sira: number[] | undefined;
+      const l = noktalar(y.p),
+        L = boy(l),
+        g = y.g / 20,
+        ara = y.s <= 2 ? 27 : 32;
+      for (let a = ara / 2 - (y.m0 % ara) + (y.m0 % ara > ara / 2 ? ara : 0); a < L; a += ara) {
+        const q = ornekle(l, a, a, 1)[0];
+        if (!q) continue;
+        const yn = y.s <= 2 ? 1 : y.s === 4 ? (sabitRastgele(y.i, 12) < 0.5 ? 1 : -1) : Math.floor((y.m0 + a) / ara) % 2 ? 1 : -1,
+          o = (g + 0.45) * yn,
+          k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o];
+        if (kot(k[0], k[1]) > 0.121 && !icerde(k) && bos(k, 6)) {
+          if (y.s === 4) {
+            if (!sira) e.hat.push((sira = []));
+            sira.push(e.direk.length);
+          }
+          e.direk.push([k[0], k[1], Math.atan2(q.y[1] * yn, -q.y[0] * yn)]);
+          tut(k, 0.1, 8);
+        }
+      }
+      const at = y.s <= 2 ? 11 : 19;
+      for (let a = 5; a < L; a += at)
+        for (const yn of [-1, 1]) {
+          const r = (t: number) => sabitRastgele(y.i * 7 + Math.round((y.m0 + a) * 10) + yn, t),
+            q = ornekle(l, a, a, 1)[0];
+          if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue;
+          const o = (g + 0.95) * yn,
+            k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o];
+          if (kaldirim(k, 1.9) && bos(k, 4.5)) {
+            e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]);
+            tut(k, 0.16, 5);
+          }
+        }
+      if (y.s === 4 && L > 25 && sabitRastgele(y.i, 9) < 0.6) {
+        const q = ornekle(l, L * 0.45, L * 0.45, 1)[0],
+          k: Nokta = [q.p[0] + q.y[1] * (g + 1.1), q.p[1] - q.y[0] * (g + 1.1)];
+        if (kaldirim(k, 0.9) && bos(k, 2.5)) {
+          e.konteyner.push([k[0], k[1], Math.atan2(-q.y[1], q.y[0])]);
+          tut(k, 0.75, 1.3);
+        }
+      }
+    }
   // Yesil alanlar
-  for (const p of parcalar) { const [X, Z] = p.ad.split("_").map((v) => Number(v) * 250); for (const z of p.z ?? []) if (z.m === "cim") for (let i = 0; i < z.r[0].length; i += 3 * 5) { const q: Nokta = [X + z.r[0][i] / 100, Z + z.r[0][i + 1] / 100], r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5); if (r > 0.45) continue; const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7]; if (kaldirim(k, 2.4) && bos(k, 6)) { e.agac.push([k[0], k[1], 1.05 + r, r * 20]); tut(k, 0.18, 5); } } }
-  for (const b of binalar) if (b.dukkan) for (const c of b.cepheler) for (const v of c.acikliklar) if (v.t === "vitrin") { const r = sabitRastgele(b.i, 60 + Math.round(v.x0)), x = (v.x0 + v.x1) / 2, q = (o: number): Nokta => [c.a[0] + c.u[0] * x + c.d[0] * (o - c.iceri), c.a[1] + c.u[1] * x + c.d[1] * (o - c.iceri)], a = Math.atan2(-c.u[1], c.u[0]); if (r < 0.35) { const k = q(0.55); if (kot(...k) > 0.14) { e.kasa.push([k[0], k[1], a]); tut(k, 0.45, 0.9); } } else if (r < 0.6) { const k = q(1.05); if (kot(...k) > 0.14) { e.masa.push([k[0], k[1], a]); tut(k, 0.4, 0.8); } } }
+  for (const p of parcalar) {
+    const [X, Z] = p.ad.split("_").map((v) => Number(v) * 250);
+    for (const z of p.z ?? [])
+      if (z.m === "cim")
+        for (let i = 0; i < z.r[0].length; i += 3 * 5) {
+          const q: Nokta = [X + z.r[0][i] / 100, Z + z.r[0][i + 1] / 100],
+            r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
+          if (r > 0.45) continue;
+          const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
+          if (kaldirim(k, 2.4) && bos(k, 6)) {
+            e.agac.push([k[0], k[1], 1.05 + r, r * 20]);
+            tut(k, 0.18, 5);
+          }
+        }
+  }
+  for (const b of binalar)
+    if (b.dukkan)
+      for (const c of b.cepheler)
+        for (const v of c.acikliklar)
+          if (v.t === "vitrin") {
+            const r = sabitRastgele(b.i, 60 + Math.round(v.x0)),
+              x = (v.x0 + v.x1) / 2,
+              q = (o: number): Nokta => [
+                c.a[0] + c.u[0] * x + c.d[0] * (o - c.iceri),
+                c.a[1] + c.u[1] * x + c.d[1] * (o - c.iceri),
+              ],
+              a = Math.atan2(-c.u[1], c.u[0]);
+            if (r < 0.35) {
+              const k = q(0.55);
+              if (kot(...k) > 0.14) {
+                e.kasa.push([k[0], k[1], a]);
+                tut(k, 0.45, 0.9);
+              }
+            } else if (r < 0.6) {
+              const k = q(1.05);
+              if (kot(...k) > 0.14) {
+                e.masa.push([k[0], k[1], a]);
+                tut(k, 0.4, 0.8);
+              }
+            }
+          }
   return e;
 }
 
-const renkli = (g: THREE.BufferGeometry, r: number) => { const h = g.index ? g.toNonIndexed() : g, c = new THREE.Color(r), a = new Float32Array(h.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); h.setAttribute("color", new THREE.BufferAttribute(a, 3)); return h; };
-const kutu = (x: number, y: number, z: number, w: number, h: number, d: number, r: number, ry = 0) => renkli(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), r);
-const sil = (x: number, y: number, z: number, r1: number, r2: number, h: number, r: number, n = 10) => renkli(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), r);
+const renkli = (g: THREE.BufferGeometry, r: number) => {
+  const h = g.index ? g.toNonIndexed() : g,
+    c = new THREE.Color(r),
+    a = new Float32Array(h.attributes.position.count * 3);
+  for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
+  h.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  return h;
+};
+const kutu = (x: number, y: number, z: number, w: number, h: number, d: number, r: number, ry = 0) =>
+  renkli(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), r);
+const sil = (x: number, y: number, z: number, r1: number, r2: number, h: number, r: number, n = 10) =>
+  renkli(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), r);
 
-const KUCUK = ["direk", "konteyner", "kasa", "masa"] as const, EN_COK = { direk: 700, konteyner: 80, kasa: 160, masa: 160 }, AGAC_EN_COK = [90, 420, 2600]; type Kucuk = (typeof KUCUK)[number];
-export interface AgacModeli { yakin: THREE.Mesh[]; orta: THREE.Mesh[] }
+const KUCUK = ["direk", "konteyner", "kasa", "masa"] as const,
+  EN_COK = { direk: 700, konteyner: 80, kasa: 160, masa: 160 },
+  AGAC_EN_COK = [90, 420, 2600];
+type Kucuk = (typeof KUCUK)[number];
+export interface AgacModeli {
+  yakin: THREE.Mesh[];
+  orta: THREE.Mesh[];
+}
 export class Esyalar {
-  readonly grup = new THREE.Group(); private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; yerel: THREE.Matrix4 }[] = []; private kucuk: { o: THREE.InstancedMesh; ad: Kucuk; kat: number }[] = []; private parcalar = new Map<string, { m: Record<Kucuk, THREE.Matrix4[]>; agac: [x: number, z: number, olcek: number, aci: number, y: number][] }>(); private son = new THREE.Vector3(1e9, 0, 0); private atik: { dispose(): void }[] = [];
+  readonly grup = new THREE.Group();
+  private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; yerel: THREE.Matrix4 }[] = [];
+  private kucuk: { o: THREE.InstancedMesh; ad: Kucuk; kat: number }[] = [];
+  private parcalar = new Map<
+    string,
+    { m: Record<Kucuk, THREE.Matrix4[]>; agac: [x: number, z: number, olcek: number, aci: number, y: number][] }
+  >();
+  private son = new THREE.Vector3(1e9, 0, 0);
+  private atik: { dispose(): void }[] = [];
   constructor(m: Malzemeler) {
-    const galvaniz = 0xa3a7a8, geo = { direk: mergeGeometries([sil(0, 0.25, 0, 0.13, 0.15, 0.5, 0x7d8182), sil(0, 4, 0, 0.055, 0.095, 8, galvaniz), renkli(new THREE.CylinderGeometry(0.035, 0.045, 1.7, 8).rotateZ(-1.38).translate(0.82, 8.1, 0), galvaniz), kutu(1.85, 8.26, 0, 0.62, 0.09, 0.24, 0x5d6163), kutu(1.88, 8.21, 0, 0.46, 0.02, 0.18, 0xf2efe2)]),
-      konteyner: mergeGeometries([kutu(0, 0.68, 0, 1.36, 0.92, 0.95, 0x4d6b52), kutu(0, 1.18, 0, 1.44, 0.09, 1.03, 0x3c5541), kutu(0, 0.98, 0.5, 1.44, 0.05, 0.07, 0x3c5541), kutu(0, 0.98, -0.5, 1.44, 0.05, 0.07, 0x3c5541), ...[-0.55, 0.55].flatMap((x) => [-0.36, 0.36].map((z) => renkli(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateX(Math.PI / 2).translate(x, 0.1, z), 0x1d1d1e)))]),
-      kasa: mergeGeometries([0, 1, 2].flatMap((i) => { const x = -0.62 + i * 0.62, r = [0xc6402c, 0xd98a26, 0x5f8a35][i]; return [kutu(x, 0.62, 0, 0.56, 0.05, 0.4, 0x8a6a42), kutu(x, 0.7, 0.2, 0.56, 0.18, 0.02, 0xa07b4c), kutu(x, 0.7, -0.2, 0.56, 0.18, 0.02, 0xa07b4c), kutu(x - 0.28, 0.7, 0, 0.02, 0.18, 0.4, 0xa07b4c), kutu(x + 0.28, 0.7, 0, 0.02, 0.18, 0.4, 0xa07b4c), ...Array.from({ length: 15 }, (_, j) => renkli(new THREE.IcosahedronGeometry(0.062, 0).translate(x - 0.2 + (j % 5) * 0.1, 0.775 + 0.018 * ((j * 7) % 3), -0.12 + Math.floor(j / 5) * 0.12), r))]; }).concat([kutu(0, 0.3, 0, 1.8, 0.6, 0.34, 0x6e5636)])),
-      masa: mergeGeometries([sil(0, 0.7, 0, 0.32, 0.32, 0.03, 0x7a4a2a, 18), sil(0, 0.35, 0, 0.025, 0.025, 0.7, 0x3b3e40), sil(0, 0.02, 0, 0.2, 0.22, 0.03, 0x3b3e40, 14), ...[[-0.62, 0.05], [0.62, -0.08]].flatMap(([x, z]) => [kutu(x, 0.43, z, 0.32, 0.05, 0.32, 0xb48a55), ...[-0.13, 0.13].flatMap((a) => [-0.13, 0.13].map((b) => kutu(x + a, 0.2, z + b, 0.03, 0.42, 0.03, 0x8f6a3e)))]), ...[-0.12, 0.11].flatMap((x) => [sil(x, 0.722, 0.05, 0.055, 0.045, 0.012, 0xe9e7e0, 12), sil(x, 0.77, 0.05, 0.026, 0.02, 0.09, 0x9a2f12, 10)])]) };
-    for (const ad of KUCUK) { const o = new THREE.InstancedMesh(geo[ad]!, m.parca, EN_COK[ad]); o.castShadow = o.receiveShadow = true; o.name = ad; o.frustumCulled = false; o.count = 0; this.grup.add(o); this.atik.push(o, geo[ad]!); this.kucuk.push({ o, ad, kat: ad === "direk" ? 4 : 1.3 }); }
+    const galvaniz = 0xa3a7a8,
+      geo = {
+        direk: mergeGeometries([
+          sil(0, 0.25, 0, 0.13, 0.15, 0.5, 0x7d8182),
+          sil(0, 4, 0, 0.055, 0.095, 8, galvaniz),
+          renkli(new THREE.CylinderGeometry(0.035, 0.045, 1.7, 8).rotateZ(-1.38).translate(0.82, 8.1, 0), galvaniz),
+          kutu(1.85, 8.26, 0, 0.62, 0.09, 0.24, 0x5d6163),
+          kutu(1.88, 8.21, 0, 0.46, 0.02, 0.18, 0xf2efe2),
+        ]),
+        konteyner: mergeGeometries([
+          kutu(0, 0.68, 0, 1.36, 0.92, 0.95, 0x4d6b52),
+          kutu(0, 1.18, 0, 1.44, 0.09, 1.03, 0x3c5541),
+          kutu(0, 0.98, 0.5, 1.44, 0.05, 0.07, 0x3c5541),
+          kutu(0, 0.98, -0.5, 1.44, 0.05, 0.07, 0x3c5541),
+          ...[-0.55, 0.55].flatMap((x) =>
+            [-0.36, 0.36].map((z) =>
+              renkli(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateX(Math.PI / 2).translate(x, 0.1, z), 0x1d1d1e),
+            ),
+          ),
+        ]),
+        kasa: mergeGeometries(
+          [0, 1, 2]
+            .flatMap((i) => {
+              const x = -0.62 + i * 0.62,
+                r = [0xc6402c, 0xd98a26, 0x5f8a35][i];
+              return [
+                kutu(x, 0.62, 0, 0.56, 0.05, 0.4, 0x8a6a42),
+                kutu(x, 0.7, 0.2, 0.56, 0.18, 0.02, 0xa07b4c),
+                kutu(x, 0.7, -0.2, 0.56, 0.18, 0.02, 0xa07b4c),
+                kutu(x - 0.28, 0.7, 0, 0.02, 0.18, 0.4, 0xa07b4c),
+                kutu(x + 0.28, 0.7, 0, 0.02, 0.18, 0.4, 0xa07b4c),
+                ...Array.from({ length: 15 }, (_, j) =>
+                  renkli(
+                    new THREE.IcosahedronGeometry(0.062, 0).translate(
+                      x - 0.2 + (j % 5) * 0.1,
+                      0.775 + 0.018 * ((j * 7) % 3),
+                      -0.12 + Math.floor(j / 5) * 0.12,
+                    ),
+                    r,
+                  ),
+                ),
+              ];
+            })
+            .concat([kutu(0, 0.3, 0, 1.8, 0.6, 0.34, 0x6e5636)]),
+        ),
+        masa: mergeGeometries([
+          sil(0, 0.7, 0, 0.32, 0.32, 0.03, 0x7a4a2a, 18),
+          sil(0, 0.35, 0, 0.025, 0.025, 0.7, 0x3b3e40),
+          sil(0, 0.02, 0, 0.2, 0.22, 0.03, 0x3b3e40, 14),
+          ...[
+            [-0.62, 0.05],
+            [0.62, -0.08],
+          ].flatMap(([x, z]) => [
+            kutu(x, 0.43, z, 0.32, 0.05, 0.32, 0xb48a55),
+            ...[-0.13, 0.13].flatMap((a) => [-0.13, 0.13].map((b) => kutu(x + a, 0.2, z + b, 0.03, 0.42, 0.03, 0x8f6a3e))),
+          ]),
+          ...[-0.12, 0.11].flatMap((x) => [
+            sil(x, 0.722, 0.05, 0.055, 0.045, 0.012, 0xe9e7e0, 12),
+            sil(x, 0.77, 0.05, 0.026, 0.02, 0.09, 0x9a2f12, 10),
+          ]),
+        ]),
+      };
+    for (const ad of KUCUK) {
+      const o = new THREE.InstancedMesh(geo[ad]!, m.parca, EN_COK[ad]);
+      o.castShadow = o.receiveShadow = true;
+      o.name = ad;
+      o.frustumCulled = false;
+      o.count = 0;
+      this.grup.add(o);
+      this.atik.push(o, geo[ad]!);
+      this.kucuk.push({ o, ad, kat: ad === "direk" ? 4 : 1.3 });
+    }
   }
   ekle(ad: string, p: EsyaPlani, kot: (x: number, z: number) => number) {
-    this.parcalar.set(ad, { m: Object.fromEntries(KUCUK.map((k) => [k, p[k].map(([x, z, a]) => new THREE.Matrix4().makeRotationY(a).setPosition(x, kot(x, z), z))])) as Record<Kucuk, THREE.Matrix4[]>, agac: p.agac.map(([x, z, o, a]) => [x, z, o, a, kot(x, z) - 0.03]) }); this.son.x = 1e9;
+    this.parcalar.set(ad, {
+      m: Object.fromEntries(
+        KUCUK.map((k) => [k, p[k].map(([x, z, a]) => new THREE.Matrix4().makeRotationY(a).setPosition(x, kot(x, z), z))]),
+      ) as Record<Kucuk, THREE.Matrix4[]>,
+      agac: p.agac.map(([x, z, o, a]) => [x, z, o, a, kot(x, z) - 0.03]),
+    });
+    this.son.x = 1e9;
   }
-  cikar(ad: string) { this.parcalar.delete(ad); this.son.x = 1e9; }
+  cikar(ad: string) {
+    this.parcalar.delete(ad);
+    this.son.x = 1e9;
+  }
   /** Agac modeli indikten sonra cagrilir; uzaktakiler icin tek kare resim cekilir. */
   agacKur(yakin: THREE.Object3D, orta: THREE.Object3D, r: THREE.WebGLRenderer) {
-    const ekle = (o: THREE.Object3D, tur: 0 | 1) => { o.updateMatrixWorld(true); o.traverse((q) => { const n = q as THREE.Mesh; if (!n.isMesh) return; const mt = n.material as THREE.MeshStandardMaterial; if (mt.alphaTest || mt.transparent) { mt.transparent = false; mt.alphaTest = 0.45; mt.side = THREE.DoubleSide; } const i = new THREE.InstancedMesh(n.geometry, mt, AGAC_EN_COK[tur]); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; this.agac.push({ ornek: i, tur, yerel: n.matrixWorld.clone() }); this.grup.add(i); this.atik.push(i); }); };
-    const kutu3 = new THREE.Box3().setFromObject(orta), b = kutu3.getSize(new THREE.Vector3()), en = Math.max(b.x, b.z), ort = kutu3.getCenter(new THREE.Vector3());
-    const s = new THREE.Scene(), h = new THREE.WebGLRenderTarget(256, 512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace }), k = new THREE.OrthographicCamera(-en / 2, en / 2, b.y / 2, -b.y / 2, 0.1, 50); k.position.set(ort.x, ort.y, ort.z + 20);
-    ekle(yakin, 0); ekle(orta, 1); s.add(orta, new THREE.HemisphereLight(0xffffff, 0x777766, 3.4)); const eski = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.autoUpdate] as const; r.setRenderTarget(h); r.setClearColor(0x46542f, 0); r.clear(); r.render(s, k); r.setRenderTarget(eski[0]); r.setClearAlpha(eski[1]);
+    const ekle = (o: THREE.Object3D, tur: 0 | 1) => {
+      o.updateMatrixWorld(true);
+      o.traverse((q) => {
+        const n = q as THREE.Mesh;
+        if (!n.isMesh) return;
+        const mt = n.material as THREE.MeshStandardMaterial;
+        if (mt.alphaTest || mt.transparent) {
+          mt.transparent = false;
+          mt.alphaTest = 0.45;
+          mt.side = THREE.DoubleSide;
+        }
+        const i = new THREE.InstancedMesh(n.geometry, mt, AGAC_EN_COK[tur]);
+        i.castShadow = i.receiveShadow = true;
+        i.frustumCulled = false;
+        this.agac.push({ ornek: i, tur, yerel: n.matrixWorld.clone() });
+        this.grup.add(i);
+        this.atik.push(i);
+      });
+    };
+    const kutu3 = new THREE.Box3().setFromObject(orta),
+      b = kutu3.getSize(new THREE.Vector3()),
+      en = Math.max(b.x, b.z),
+      ort = kutu3.getCenter(new THREE.Vector3());
+    const s = new THREE.Scene(),
+      h = new THREE.WebGLRenderTarget(256, 512, {
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        colorSpace: THREE.SRGBColorSpace,
+      }),
+      k = new THREE.OrthographicCamera(-en / 2, en / 2, b.y / 2, -b.y / 2, 0.1, 50);
+    k.position.set(ort.x, ort.y, ort.z + 20);
+    ekle(yakin, 0);
+    ekle(orta, 1);
+    s.add(orta, new THREE.HemisphereLight(0xffffff, 0x777766, 3.4));
+    const eski = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.autoUpdate] as const;
+    r.setRenderTarget(h);
+    r.setClearColor(0x46542f, 0);
+    r.clear();
+    r.render(s, k);
+    r.setRenderTarget(eski[0]);
+    r.setClearAlpha(eski[1]);
     // Arka yuz ayri levhadir: cift yuzlu malzeme normali ters cevirip agaci karartir
-    const levha = new THREE.PlaneGeometry(en, b.y).translate(0, ort.y, 0), g = mergeGeometries([0, 1, 2, 3].map((i) => levha.clone().rotateY((i * Math.PI) / 2).translate(i % 2 ? 0 : ort.x, 0, i % 2 ? ort.z : 0)))!; { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
-    const mt = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, roughness: 1 }), i = new THREE.InstancedMesh(g, mt, AGAC_EN_COK[2]); i.frustumCulled = false; this.agac.push({ ornek: i, tur: 2, yerel: new THREE.Matrix4() }); this.grup.add(i); this.atik.push(i, g, mt, h); this.son.x = 1e9;
+    const levha = new THREE.PlaneGeometry(en, b.y).translate(0, ort.y, 0),
+      g = mergeGeometries(
+        [0, 1, 2, 3].map((i) =>
+          levha
+            .clone()
+            .rotateY((i * Math.PI) / 2)
+            .translate(i % 2 ? 0 : ort.x, 0, i % 2 ? ort.z : 0),
+        ),
+      )!;
+    {
+      const n = g.attributes.normal;
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+    }
+    const mt = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, roughness: 1 }),
+      i = new THREE.InstancedMesh(g, mt, AGAC_EN_COK[2]);
+    i.frustumCulled = false;
+    this.agac.push({ ornek: i, tur: 2, yerel: new THREE.Matrix4() });
+    this.grup.add(i);
+    this.atik.push(i, g, mt, h);
+    this.son.x = 1e9;
   }
   /** Agaclari uzakliga gore uc ayrintidan birine dagitir. */
   guncelle(k: THREE.Vector3, yakin: number) {
-    if (k.distanceToSquared(this.son) < 9) return; this.son.copy(k);
-    for (const { o, ad, kat } of this.kucuk) { let n = 0; for (const p of this.parcalar.values()) for (const q of p.m[ad]) if (n < EN_COK[ad] && Math.hypot(q.elements[12] - k.x, q.elements[14] - k.z) < yakin * kat) o.setMatrixAt(n++, q); o.count = n; o.instanceMatrix.needsUpdate = true; } const l: THREE.Matrix4[][] = [[], [], []];
-    for (const p of this.parcalar.values()) for (const [x, z, o, a, y] of p.agac) { const u = Math.hypot(x - k.x, z - k.z); if (u > 420) continue; const t = u < yakin * 0.32 ? 0 : u < yakin * 0.9 ? 1 : 2; if (l[t].length < AGAC_EN_COK[t]) l[t].push(new THREE.Matrix4().makeRotationY(a).scale(new THREE.Vector3(o, o, o)).setPosition(x, y, z)); }
-    const t = new THREE.Matrix4(); for (const a of this.agac) { l[a.tur].forEach((q, i) => a.ornek.setMatrixAt(i, t.multiplyMatrices(q, a.yerel))); a.ornek.count = l[a.tur].length; a.ornek.instanceMatrix.needsUpdate = true; }
+    if (k.distanceToSquared(this.son) < 9) return;
+    this.son.copy(k);
+    for (const { o, ad, kat } of this.kucuk) {
+      let n = 0;
+      for (const p of this.parcalar.values())
+        for (const q of p.m[ad])
+          if (n < EN_COK[ad] && Math.hypot(q.elements[12] - k.x, q.elements[14] - k.z) < yakin * kat) o.setMatrixAt(n++, q);
+      o.count = n;
+      o.instanceMatrix.needsUpdate = true;
+    }
+    const l: THREE.Matrix4[][] = [[], [], []];
+    for (const p of this.parcalar.values())
+      for (const [x, z, o, a, y] of p.agac) {
+        const u = Math.hypot(x - k.x, z - k.z);
+        if (u > 420) continue;
+        const t = u < yakin * 0.32 ? 0 : u < yakin * 0.9 ? 1 : 2;
+        if (l[t].length < AGAC_EN_COK[t])
+          l[t].push(
+            new THREE.Matrix4()
+              .makeRotationY(a)
+              .scale(new THREE.Vector3(o, o, o))
+              .setPosition(x, y, z),
+          );
+      }
+    const t = new THREE.Matrix4();
+    for (const a of this.agac) {
+      l[a.tur].forEach((q, i) => a.ornek.setMatrixAt(i, t.multiplyMatrices(q, a.yerel)));
+      a.ornek.count = l[a.tur].length;
+      a.ornek.instanceMatrix.needsUpdate = true;
+    }
   }
-  kapat() { this.atik.forEach((a) => a.dispose()); }
+  kapat() {
+    this.atik.forEach((a) => a.dispose());
+  }
 }

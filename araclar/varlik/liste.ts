@@ -1,5 +1,14 @@
 export type Lisans = "CC0" | "MIT" | "CC-BY";
-export interface Varlik { ad: string; tur?: "doku" | "insan" | "arac" | "gok" | "agac" | "esya"; kaynak: string; lisans: Lisans; yazar: string; not?: string; ucgen?: number; dosyalar: { yuksek: string[]; dusuk: string[] } }
+export interface Varlik {
+  ad: string;
+  tur?: "doku" | "insan" | "arac" | "gok" | "agac" | "esya";
+  kaynak: string;
+  lisans: Lisans;
+  yazar: string;
+  not?: string;
+  ucgen?: number;
+  dosyalar: { yuksek: string[]; dusuk: string[] };
+}
 
 /** Kaynagi, yazari veya izinli lisansi olmayan kayitlarin aciklamasi. */
 export function denetle(l: Varlik[]): string[] {
@@ -40,6 +49,11 @@ export const INSANLAR: { ad: string; yol: string; cins: "m" | "f"; yas: "yetiski
   { ad: "erkek_cocuk", yol: "Children/Male_Child_01", cins: "m", yas: "cocuk" },
 ];
 export const HAREKETLER: Record<string, string> = {
-  m_yuru: "xy/m_walk_neutral", f_yuru: "xy/f_walk_neutral", m_yavas: "xy/m_walk_slow_01", m_kos: "xy/m_run_neutral", f_kos: "xy/f_run_neutral",
-  m_dur: "static/m_idle_neutral_01", f_dur: "static/f_idle_neutral_01",
+  m_yuru: "xy/m_walk_neutral",
+  f_yuru: "xy/f_walk_neutral",
+  m_yavas: "xy/m_walk_slow_01",
+  m_kos: "xy/m_run_neutral",
+  f_kos: "xy/f_run_neutral",
+  m_dur: "static/m_idle_neutral_01",
+  f_dur: "static/f_idle_neutral_01",
 };

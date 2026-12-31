@@ -14,27 +14,73 @@ import { trafikKur } from "./trafik";
 import { SURULEBILIR } from "./yollar";
 import type { ZeminParcasi } from "./zemin";
 
-const kos = promisify(execFile), CIKTI = "public/harita";
+const kos = promisify(execFile),
+  CIKTI = "public/harita";
 const { h, binalar: b, yollar: y, yuzey } = zeminGirdisi();
 const { temel, parcalar } = parcala(b, y, h);
 const n = Math.min(8, availableParallelism());
-const zemin = new Map((await Promise.all(Array.from({ length: n }, (_, i) => kos(process.execPath, [...process.execArgv, "araclar/zemin-isci.ts", `${i}`, `${n}`], { maxBuffer: 2 ** 30 })))).flatMap((s) => JSON.parse(s.stdout) as [string, ZeminParcasi][]));
-for (const [ad, z] of zemin) { const p = parcalar.get(ad) ?? { b: [], y: [], d: [], n: [] }; parcalar.set(ad, { ...p, ...z }); }
+const zemin = new Map(
+  (
+    await Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        kos(process.execPath, [...process.execArgv, "araclar/zemin-isci.ts", `${i}`, `${n}`], { maxBuffer: 2 ** 30 }),
+      ),
+    )
+  ).flatMap((s) => JSON.parse(s.stdout) as [string, ZeminParcasi][]),
+);
+for (const [ad, z] of zemin) {
+  const p = parcalar.get(ad) ?? { b: [], y: [], d: [], n: [] };
+  parcalar.set(ad, { ...p, ...z });
+}
 temel.parcalar = [...parcalar.keys()].sort();
 rmSync(CIKTI, { recursive: true, force: true });
 mkdirSync(CIKTI, { recursive: true });
 let boyut = 0;
-const yaz = (ad: string, v: unknown) => { const s = JSON.stringify(v); boyut += gzipSync(s).length; writeFileSync(`${CIKTI}/${ad}.json`, s); };
+const yaz = (ad: string, v: unknown) => {
+  const s = JSON.stringify(v);
+  boyut += gzipSync(s).length;
+  writeFileSync(`${CIKTI}/${ad}.json`, s);
+};
 yaz("temel", temel);
 for (const [ad, p] of parcalar) yaz(ad, p);
-const trafik = trafikKur({ yollar: y, isik: new Set(h.noktalar.filter((q) => q.etiket.highway === "traffic_signals").map((q) => q.kimlik)), donel: new Set(h.yollar.filter((q) => /roundabout|circular/.test(q.etiket.junction ?? "")).map((q) => q.kimlik)), gecitler: [...zemin.values()].flatMap((z) => z.c), duraklar: [...parcalar.values()].flatMap((p) => p.n.filter((q) => q.t === "durak").map((q): [number, number] => [q.p[0] / 10, q.p[1] / 10])) });
-yaz("trafik", trafik); yaz("kroki", krokiKur(y, temel.adlar, [...parcalar.values()].flatMap((p) => p.n.filter((q) => q.t === "gar")))); console.log(`trafik: ${trafik.s.length} serit, ${trafik.k.length} kavsak, ${trafik.k.filter((k) => k.e).length} isikli, ${trafik.k.reduce((t, k) => t + k.b.length, 0)} donus, durakli serit ${trafik.s.filter((q) => q.d).length}, gecit ${trafik.c.filter((q) => q.l.length).length}/${trafik.c.length} (isikli ${trafik.c.filter((q) => q.k !== undefined).length}), ${(gzipSync(JSON.stringify(trafik)).length / 1e3).toFixed(0)} KB`);
-const sil = silusya(b, y); yaz("silusya", sil); const resim = await zeminResmi(y, yuzey, sil); writeFileSync(`${CIKTI}/zemin.webp`, resim); console.log(`siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`);
+const trafik = trafikKur({
+  yollar: y,
+  isik: new Set(h.noktalar.filter((q) => q.etiket.highway === "traffic_signals").map((q) => q.kimlik)),
+  donel: new Set(h.yollar.filter((q) => /roundabout|circular/.test(q.etiket.junction ?? "")).map((q) => q.kimlik)),
+  gecitler: [...zemin.values()].flatMap((z) => z.c),
+  duraklar: [...parcalar.values()].flatMap((p) =>
+    p.n.filter((q) => q.t === "durak").map((q): [number, number] => [q.p[0] / 10, q.p[1] / 10]),
+  ),
+});
+yaz("trafik", trafik);
+yaz(
+  "kroki",
+  krokiKur(
+    y,
+    temel.adlar,
+    [...parcalar.values()].flatMap((p) => p.n.filter((q) => q.t === "gar")),
+  ),
+);
+console.log(
+  `trafik: ${trafik.s.length} serit, ${trafik.k.length} kavsak, ${trafik.k.filter((k) => k.e).length} isikli, ${trafik.k.reduce((t, k) => t + k.b.length, 0)} donus, durakli serit ${trafik.s.filter((q) => q.d).length}, gecit ${trafik.c.filter((q) => q.l.length).length}/${trafik.c.length} (isikli ${trafik.c.filter((q) => q.k !== undefined).length}), ${(gzipSync(JSON.stringify(trafik)).length / 1e3).toFixed(0)} KB`,
+);
+const sil = silusya(b, y);
+yaz("silusya", sil);
+const resim = await zeminResmi(y, yuzey, sil);
+writeFileSync(`${CIKTI}/zemin.webp`, resim);
+console.log(
+  `siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`,
+);
 
-let km = 0, dik = 0;
-for (const q of y) if (q.sinif <= SURULEBILIR) for (let i = 1; i < q.p.length; i++) {
-  const u = uzaklik(q.p[i - 1], q.p[i]);
-  if (kutuda(q.p[i])) km += u / 1000;
-  if (u > 0.5) dik = Math.max(dik, Math.abs(q.y[i] - q.y[i - 1]) / u);
-}
-console.log(`bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`);
+let km = 0,
+  dik = 0;
+for (const q of y)
+  if (q.sinif <= SURULEBILIR)
+    for (let i = 1; i < q.p.length; i++) {
+      const u = uzaklik(q.p[i - 1], q.p[i]);
+      if (kutuda(q.p[i])) km += u / 1000;
+      if (u > 0.5) dik = Math.max(dik, Math.abs(q.y[i] - q.y[i - 1]) / u);
+    }
+console.log(
+  `bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`,
+);

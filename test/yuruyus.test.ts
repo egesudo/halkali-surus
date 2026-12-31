@@ -7,51 +7,204 @@ import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
 import { doluluk, yayaAgi, Yayalar, yayaKoru, type AracDurumu, type YayaTuru } from "../src/oyun/yaya/yuruyus";
 import { bolge } from "./bolge";
 let b: ReturnType<typeof bolge>, ag: ReturnType<typeof yayaAgi>;
-const TUR: YayaTuru[] = ["yetiskin", "yetiskin", "yasli", "cocuk"], merkez = { x: -436, z: -440 }, DT = 1 / 30;
-beforeAll(async () => { await FizikDunya.hazirla(); b = bolge(); ag = yayaAgi(b.ps, { asfaltta: b.yol.asfaltta, dolu: doluluk(b.pl, b.es.engeller) }); });
+const TUR: YayaTuru[] = ["yetiskin", "yetiskin", "yasli", "cocuk"],
+  merkez = { x: -436, z: -440 },
+  DT = 1 / 30;
+beforeAll(async () => {
+  await FizikDunya.hazirla();
+  b = bolge();
+  ag = yayaAgi(b.ps, { asfaltta: b.yol.asfaltta, dolu: doluluk(b.pl, b.es.engeller) });
+});
 const kur = (n = 24, t = TUR) => new Yayalar(ag, n, t, merkez, 7);
-const oto = (x: number, z: number, hx: number, hz: number): AracDurumu => ({ x, z, yon: Math.atan2(hx, hz), hiz: [hx, hz], boy: 4.4, en: 2 });
+const oto = (x: number, z: number, hx: number, hz: number): AracDurumu => ({
+  x,
+  z,
+  yon: Math.atan2(hx, hz),
+  hiz: [hx, hz],
+  boy: 4.4,
+  en: 2,
+});
 
 test("ag: kaldirimda, bagli, gecitler iki yakayi birlestirir", () => {
-  expect(ag.dugum.length).toBeGreaterThan(600); expect(ag.dugum.filter((d) => b.yol.asfaltta(d.x, d.z)).length).toBe(0); expect(ag.gecit.length).toBeGreaterThan(4);
-const kalan = new Set(ag.dugum.keys()), parca: number[] = []; while (kalan.size) { const y = [kalan.values().next().value!]; kalan.delete(y[0]); let n = 0; while (y.length) { n++; for (const k of ag.dugum[y.pop()!].k) if (kalan.delete(k)) y.push(k); } parca.push(n); } console.log("ag", ag.dugum.length, "en buyuk", Math.max(...parca), "gecit", ag.gecit.length);
-  expect(parca.filter((n) => n >= 25).reduce((a, n) => a + n, 0)).toBeGreaterThan(ag.dugum.length * 0.85); expect(ag.dugum.filter((d) => d.k.length < 2).length).toBeLessThan(ag.dugum.length * 0.04);
-  for (const g of ag.gecit) { const [u, v] = g.uc.map((i) => ag.dugum[i]); expect(u.k).toContain(g.uc[1]); expect(u.k.length).toBeGreaterThan(1); expect(v.k.length).toBeGreaterThan(1); }
+  expect(ag.dugum.length).toBeGreaterThan(600);
+  expect(ag.dugum.filter((d) => b.yol.asfaltta(d.x, d.z)).length).toBe(0);
+  expect(ag.gecit.length).toBeGreaterThan(4);
+  const kalan = new Set(ag.dugum.keys()),
+    parca: number[] = [];
+  while (kalan.size) {
+    const y = [kalan.values().next().value!];
+    kalan.delete(y[0]);
+    let n = 0;
+    while (y.length) {
+      n++;
+      for (const k of ag.dugum[y.pop()!].k) if (kalan.delete(k)) y.push(k);
+    }
+    parca.push(n);
+  }
+  console.log("ag", ag.dugum.length, "en buyuk", Math.max(...parca), "gecit", ag.gecit.length);
+  expect(parca.filter((n) => n >= 25).reduce((a, n) => a + n, 0)).toBeGreaterThan(ag.dugum.length * 0.85);
+  expect(ag.dugum.filter((d) => d.k.length < 2).length).toBeLessThan(ag.dugum.length * 0.04);
+  for (const g of ag.gecit) {
+    const [u, v] = g.uc.map((i) => ag.dugum[i]);
+    expect(u.k).toContain(g.uc[1]);
+    expect(u.k.length).toBeGreaterThan(1);
+    expect(v.k.length).toBeGreaterThan(1);
+  }
 });
 test("90 saniye: hiz, ara, yol ve bina kurallari", () => {
-  const y = kur(), hiz = new Map<number, number[]>(), hata: string[] = []; let yakin = 9, gecen = 0; const once = y.liste.map((p) => [p.x, p.z]), bas = y.liste.map((p) => [p.x, p.z]);
-  for (let t = 0; t < 90; t += DT) { y.adim(DT, []); y.liste.forEach((p, i) => {
-    const v = Math.hypot(p.x - once[i][0], p.z - once[i][1]) / DT; once[i] = [p.x, p.z]; if (p.hal === "yuru" && p.hiz > p.dogal * 0.98) { const l = hiz.get(i) ?? []; l.push(v); hiz.set(i, l); } if (v > 1.6) hata.push(`hizli ${v}`);
-    if (b.yol.asfaltta(p.x, p.z)) { gecen++; if (!ag.gecit.some((g) => uzaklik(g.p, [p.x, p.z]) < g.g / 2 + 1.6)) hata.push(`yolda ${p.x.toFixed(1)},${p.z.toFixed(1)}`); }
-    for (let j = 0; j < i; j++) yakin = Math.min(yakin, Math.hypot(p.x - y.liste[j].x, p.z - y.liste[j].z)); }); }
-  expect([...new Set(hata)].slice(0, 5)).toEqual([]); expect(yakin).toBeGreaterThan(0.5); expect(gecen).toBeGreaterThan(30); expect(y.liste.filter((p) => b.pl.some((q) => icinde([p.x, p.z], q.zemin))).length).toBe(0);
-  for (const [i, l] of hiz) { const o = l.reduce((a, c) => a + c, 0) / l.length, yasli = y.liste[i].tur === "yasli"; expect(o).toBeGreaterThan(yasli ? 0.78 : 1.05); expect(o).toBeLessThan(yasli ? 1.02 : 1.52); }
-  expect(hiz.size).toBeGreaterThan(20); expect(y.liste.filter((p, i) => Math.hypot(p.x - bas[i][0], p.z - bas[i][1]) > 8).length).toBeGreaterThan(14); expect(new Set(y.liste.map((p) => p.faz.toFixed(3))).size).toBe(24);
+  const y = kur(),
+    hiz = new Map<number, number[]>(),
+    hata: string[] = [];
+  let yakin = 9,
+    gecen = 0;
+  const once = y.liste.map((p) => [p.x, p.z]),
+    bas = y.liste.map((p) => [p.x, p.z]);
+  for (let t = 0; t < 90; t += DT) {
+    y.adim(DT, []);
+    y.liste.forEach((p, i) => {
+      const v = Math.hypot(p.x - once[i][0], p.z - once[i][1]) / DT;
+      once[i] = [p.x, p.z];
+      if (p.hal === "yuru" && p.hiz > p.dogal * 0.98) {
+        const l = hiz.get(i) ?? [];
+        l.push(v);
+        hiz.set(i, l);
+      }
+      if (v > 1.6) hata.push(`hizli ${v}`);
+      if (b.yol.asfaltta(p.x, p.z)) {
+        gecen++;
+        if (!ag.gecit.some((g) => uzaklik(g.p, [p.x, p.z]) < g.g / 2 + 1.6))
+          hata.push(`yolda ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+      }
+      for (let j = 0; j < i; j++) yakin = Math.min(yakin, Math.hypot(p.x - y.liste[j].x, p.z - y.liste[j].z));
+    });
+  }
+  expect([...new Set(hata)].slice(0, 5)).toEqual([]);
+  expect(yakin).toBeGreaterThan(0.5);
+  expect(gecen).toBeGreaterThan(30);
+  expect(y.liste.filter((p) => b.pl.some((q) => icinde([p.x, p.z], q.zemin))).length).toBe(0);
+  for (const [i, l] of hiz) {
+    const o = l.reduce((a, c) => a + c, 0) / l.length,
+      yasli = y.liste[i].tur === "yasli";
+    expect(o).toBeGreaterThan(yasli ? 0.78 : 1.05);
+    expect(o).toBeLessThan(yasli ? 1.02 : 1.52);
+  }
+  expect(hiz.size).toBeGreaterThan(20);
+  expect(y.liste.filter((p, i) => Math.hypot(p.x - bas[i][0], p.z - bas[i][1]) > 8).length).toBeGreaterThan(14);
+  expect(new Set(y.liste.map((p) => p.faz.toFixed(3))).size).toBe(24);
 });
 test("2 saniye icinde carpacak aractan kaldirima kacar; geciste arac gelirken bekler", () => {
-  let kacan = 0; for (const g of ag.gecit.slice(0, 8)) for (const yn of [1, -1]) {
-    const y = kur(1), p = y.liste[0], c = Math.cos(g.a) * yn, s = Math.sin(g.a) * yn, v = 13; y.gecide(0, ag.gecit.indexOf(g), 0.45); const bx = p.x, bz = p.z; let en = 9;
-    for (let t = 0; t < 4; t += DT) { const d = v * (2 - t), a = oto(bx - c * d, bz - s * d, c * v, s * v); y.adim(DT, [a]); const u = (p.x - a.x) * c + (p.z - a.z) * s, w = -(p.x - a.x) * s + (p.z - a.z) * c; if (Math.abs(u) < 2.2) en = Math.min(en, Math.abs(w)); }
-    if (en > 1.05) kacan++; else console.log("kacamadi", g.p, en); } expect(kacan).toBe(Math.min(8, ag.gecit.length) * 2);
-  const g = ag.gecit[0], y = kur(1), p = y.liste[0]; y.gecide(0, 0, -0.02); const c = Math.cos(g.a), s = Math.sin(g.a); let t = 0; for (; t < 2.4; t += DT) { const d = 10 * (2.6 - t); y.adim(DT, [oto(g.p[0] - c * d, g.p[1] - s * d, c * 10, s * 10)]); expect(b.yol.asfaltta(p.x, p.z)).toBe(false); }
+  let kacan = 0;
+  for (const g of ag.gecit.slice(0, 8))
+    for (const yn of [1, -1]) {
+      const y = kur(1),
+        p = y.liste[0],
+        c = Math.cos(g.a) * yn,
+        s = Math.sin(g.a) * yn,
+        v = 13;
+      y.gecide(0, ag.gecit.indexOf(g), 0.45);
+      const bx = p.x,
+        bz = p.z;
+      let en = 9;
+      for (let t = 0; t < 4; t += DT) {
+        const d = v * (2 - t),
+          a = oto(bx - c * d, bz - s * d, c * v, s * v);
+        y.adim(DT, [a]);
+        const u = (p.x - a.x) * c + (p.z - a.z) * s,
+          w = -(p.x - a.x) * s + (p.z - a.z) * c;
+        if (Math.abs(u) < 2.2) en = Math.min(en, Math.abs(w));
+      }
+      if (en > 1.05) kacan++;
+      else console.log("kacamadi", g.p, en);
+    }
+  expect(kacan).toBe(Math.min(8, ag.gecit.length) * 2);
+  const g = ag.gecit[0],
+    y = kur(1),
+    p = y.liste[0];
+  y.gecide(0, 0, -0.02);
+  const c = Math.cos(g.a),
+    s = Math.sin(g.a);
+  let t = 0;
+  for (; t < 2.4; t += DT) {
+    const d = 10 * (2.6 - t);
+    y.adim(DT, [oto(g.p[0] - c * d, g.p[1] - s * d, c * 10, s * 10)]);
+    expect(b.yol.asfaltta(p.x, p.z)).toBe(false);
+  }
 });
 test("arac yayayi cignemez: 200 km/s ile duran yayanin uzerine", () => {
-  for (const [v, sap] of [[200, 0], [200, 0.7], [50, 0], [15, -0.8]]) {
-    const d = new FizikDunya(); d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2])); const a = new Arac(d, OTOMOBIL, new THREE.Vector3(sap, 0, -90), 0), yaya = [{ x: 0, z: 0 }]; d.adim(); a.hizVer(v / 3.6); let en = 9;
-    for (let t = 0; t < 9; t += ADIM) { a.adim({ gaz: 1, fren: 0, direksiyon: 0, elFreni: false }, ADIM); yayaKoru(a, yaya, ADIM); d.adim(); const q = new THREE.Vector3(-a.konum.x, 0, -a.konum.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a.yon); en = Math.min(en, Math.hypot(Math.max(0, Math.abs(q.x) - 0.98), Math.max(0, Math.abs(q.z - 0.24) - 2.18))); }
-    expect(en).toBeGreaterThan(0.1); expect(a.konum.z).toBeLessThan(0); expect(a.yukari.y).toBeGreaterThan(0.95);
+  for (const [v, sap] of [
+    [200, 0],
+    [200, 0.7],
+    [50, 0],
+    [15, -0.8],
+  ]) {
+    const d = new FizikDunya();
+    d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+    const a = new Arac(d, OTOMOBIL, new THREE.Vector3(sap, 0, -90), 0),
+      yaya = [{ x: 0, z: 0 }];
+    d.adim();
+    a.hizVer(v / 3.6);
+    let en = 9;
+    for (let t = 0; t < 9; t += ADIM) {
+      a.adim({ gaz: 1, fren: 0, direksiyon: 0, elFreni: false }, ADIM);
+      yayaKoru(a, yaya, ADIM);
+      d.adim();
+      const q = new THREE.Vector3(-a.konum.x, 0, -a.konum.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a.yon);
+      en = Math.min(en, Math.hypot(Math.max(0, Math.abs(q.x) - 0.98), Math.max(0, Math.abs(q.z - 0.24) - 2.18)));
+    }
+    expect(en).toBeGreaterThan(0.1);
+    expect(a.konum.z).toBeLessThan(0);
+    expect(a.yukari.y).toBeGreaterThan(0.95);
   }
 });
 test("aracin yanina sikisan yaya icinden gecmez; uzakta kalan yakina tasinir", () => {
-  const y = kur(20); y.liste.forEach((p, i) => { p.x = merkez.x + 300 + i; }); y.adim(DT, [], merkez); expect(y.liste.filter((p) => Math.hypot(p.x - merkez.x, p.z - merkez.z) > 110).length).toBe(0);
-  const z = kur(1), p = z.liste[0], a = { ...oto(p.x + 1.3, p.z, 0, 0.001), hiz: [0, 0] as [number, number] }; for (let t = 0; t < 6; t += DT) { z.adim(DT, [a]); expect(Math.abs(p.x - a.x) > 1.0 || Math.abs(p.z - a.z) > 2.2).toBe(true); }
+  const y = kur(20);
+  y.liste.forEach((p, i) => {
+    p.x = merkez.x + 300 + i;
+  });
+  y.adim(DT, [], merkez);
+  expect(y.liste.filter((p) => Math.hypot(p.x - merkez.x, p.z - merkez.z) > 110).length).toBe(0);
+  const z = kur(1),
+    p = z.liste[0],
+    a = { ...oto(p.x + 1.3, p.z, 0, 0.001), hiz: [0, 0] as [number, number] };
+  for (let t = 0; t < 6; t += DT) {
+    z.adim(DT, [a]);
+    expect(Math.abs(p.x - a.x) > 1.0 || Math.abs(p.z - a.z) > 2.2).toBe(true);
+  }
 });
 test("kopru altindaki yaya ustteki araci durdurmaz, ondan kacmaz", () => {
-  const d = new FizikDunya(); d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2])); const a = new Arac(d, OTOMOBIL, new THREE.Vector3(0, 0, -20), 0); d.adim(); a.hizVer(12);
-  for (let t = 0; t < 2.5; t += ADIM) { a.adim({ gaz: 0.5, fren: 0, direksiyon: 0, elFreni: false }, ADIM); yayaKoru(a, [{ x: 0, z: 0, y: -5 }], ADIM); d.adim(); } expect(a.konum.z).toBeGreaterThan(3);
-  const y = kur(1), p = y.liste[0]; p.y = 0; const o = { ...oto(p.x - 14, p.z, 12, 0), y: 5 }; y.adim(DT, [o]); expect(p.hal).not.toBe("kac"); y.adim(DT, [{ ...o, y: 0 }]); expect(p.hal).toBe("kac");
+  const d = new FizikDunya();
+  d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+  const a = new Arac(d, OTOMOBIL, new THREE.Vector3(0, 0, -20), 0);
+  d.adim();
+  a.hizVer(12);
+  for (let t = 0; t < 2.5; t += ADIM) {
+    a.adim({ gaz: 0.5, fren: 0, direksiyon: 0, elFreni: false }, ADIM);
+    yayaKoru(a, [{ x: 0, z: 0, y: -5 }], ADIM);
+    d.adim();
+  }
+  expect(a.konum.z).toBeGreaterThan(3);
+  const y = kur(1),
+    p = y.liste[0];
+  p.y = 0;
+  const o = { ...oto(p.x - 14, p.z, 12, 0), y: 5 };
+  y.adim(DT, [o]);
+  expect(p.hal).not.toBe("kac");
+  y.adim(DT, [{ ...o, y: 0 }]);
+  expect(p.hal).toBe("kac");
 });
 test("uykudaki yaya hic yoktur, uyaninca yakina yerlesir", () => {
-  const y = kur(6); y.uyut(2, true); y.uyut(3, true); for (let t = 0; t < 3; t += DT) y.adim(DT, [], merkez); const uzak = (i: number) => Math.hypot(y.liste[i].x - merkez.x, y.liste[i].z - merkez.z); expect(uzak(2)).toBeGreaterThan(1e4); expect(uzak(3)).toBeGreaterThan(1e4); expect(uzak(0)).toBeLessThan(120); y.yenile(); y.adim(DT, [], merkez); expect(uzak(2)).toBeGreaterThan(1e4);
-  y.uyut(2, false); y.adim(DT, [], merkez); expect(uzak(2)).toBeLessThan(120);
+  const y = kur(6);
+  y.uyut(2, true);
+  y.uyut(3, true);
+  for (let t = 0; t < 3; t += DT) y.adim(DT, [], merkez);
+  const uzak = (i: number) => Math.hypot(y.liste[i].x - merkez.x, y.liste[i].z - merkez.z);
+  expect(uzak(2)).toBeGreaterThan(1e4);
+  expect(uzak(3)).toBeGreaterThan(1e4);
+  expect(uzak(0)).toBeLessThan(120);
+  y.yenile();
+  y.adim(DT, [], merkez);
+  expect(uzak(2)).toBeGreaterThan(1e4);
+  y.uyut(2, false);
+  y.adim(DT, [], merkez);
+  expect(uzak(2)).toBeLessThan(120);
 });

@@ -3,13 +3,71 @@ import type { Ayar } from "@/oyun/ayarlar";
 import { saatYaz } from "@/oyun/zaman";
 import s from "./Ayarlar.module.css";
 
-const GORUNTU: [Ayar["kalite"], string][] = [["oto", "Otomatik"], ["yuksek", "Yüksek"], ["orta", "Orta"], ["dusuk", "Düşük"]], SAAT: [number, string][] = [[7, "Sabah"], [13, "Öğle"], [19.2, "Gün batımı"], [22, "Gece"]];
+const GORUNTU: [Ayar["kalite"], string][] = [
+    ["oto", "Otomatik"],
+    ["yuksek", "Yüksek"],
+    ["orta", "Orta"],
+    ["dusuk", "Düşük"],
+  ],
+  SAAT: [number, string][] = [
+    [7, "Sabah"],
+    [13, "Öğle"],
+    [19.2, "Gün batımı"],
+    [22, "Gece"],
+  ];
 export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; degis(a: Partial<Ayar>): void }) {
-  return <div className={s.liste}>
-    <div className={s.satir}><label htmlFor="ayar-saat">Saat</label><b aria-hidden>{saatYaz(saat)}</b><input id="ayar-saat" type="range" min={0} max={23.75} step={0.25} value={Math.min(23.75, saat)} aria-valuetext={saatYaz(saat)} onChange={(e) => degis({ saat: Number(e.target.value) })} /></div>
-    <div className={s.sec} role="group" aria-label="Hazır saatler">{SAAT.map(([v, ad]) => <button key={ad} type="button" onClick={() => degis({ saat: v })}>{ad}</button>)}</div>
-    <label className={s.onay}><input type="checkbox" checked={a.akis} onChange={(e) => degis({ akis: e.target.checked })} />Zaman ilerlesin</label>
-    <div className={s.satir}><label htmlFor="ayar-ses">Ses düzeyi</label><b aria-hidden>%{Math.round(a.ses * 100)}</b><input id="ayar-ses" type="range" min={0} max={100} step={5} value={Math.round(a.ses * 100)} onChange={(e) => degis({ ses: Number(e.target.value) / 100 })} /></div>
-    <fieldset className={s.goruntu}><legend>Görüntü kalitesi</legend><div className={s.sec}>{GORUNTU.map(([v, ad]) => <label key={v}><input type="radio" name="kalite" checked={a.kalite === v} onChange={() => degis({ kalite: v })} /><span>{ad}</span></label>)}</div><p>Kalite değişince sokaklar yeniden kurulur.</p></fieldset>
-  </div>;
+  return (
+    <div className={s.liste}>
+      <div className={s.satir}>
+        <label htmlFor="ayar-saat">Saat</label>
+        <b aria-hidden>{saatYaz(saat)}</b>
+        <input
+          id="ayar-saat"
+          type="range"
+          min={0}
+          max={23.75}
+          step={0.25}
+          value={Math.min(23.75, saat)}
+          aria-valuetext={saatYaz(saat)}
+          onChange={(e) => degis({ saat: Number(e.target.value) })}
+        />
+      </div>
+      <div className={s.sec} role="group" aria-label="Hazır saatler">
+        {SAAT.map(([v, ad]) => (
+          <button key={ad} type="button" onClick={() => degis({ saat: v })}>
+            {ad}
+          </button>
+        ))}
+      </div>
+      <label className={s.onay}>
+        <input type="checkbox" checked={a.akis} onChange={(e) => degis({ akis: e.target.checked })} />
+        Zaman ilerlesin
+      </label>
+      <div className={s.satir}>
+        <label htmlFor="ayar-ses">Ses düzeyi</label>
+        <b aria-hidden>%{Math.round(a.ses * 100)}</b>
+        <input
+          id="ayar-ses"
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(a.ses * 100)}
+          onChange={(e) => degis({ ses: Number(e.target.value) / 100 })}
+        />
+      </div>
+      <fieldset className={s.goruntu}>
+        <legend>Görüntü kalitesi</legend>
+        <div className={s.sec}>
+          {GORUNTU.map(([v, ad]) => (
+            <label key={v}>
+              <input type="radio" name="kalite" checked={a.kalite === v} onChange={() => degis({ kalite: v })} />
+              <span>{ad}</span>
+            </label>
+          ))}
+        </div>
+        <p>Kalite değişince sokaklar yeniden kurulur.</p>
+      </fieldset>
+    </div>
+  );
 }

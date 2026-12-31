@@ -11,9 +11,29 @@ test("okuma: mukerrer tek, delikli bina, bozuklar sayilir", () => {
   const d = mkdtempSync(path.join(tmpdir(), "ham-"));
   const dug = [n(1, 0, 0), n(2, 20, 0), n(3, 20, 20), n(4, 0, 20), n(5, 5, 5), n(6, 10, 5), n(7, 10, 10), n(8, 5, 10)];
   const b = { building: "yes" };
-  const a = [...dug, w(10, [1, 2, 3, 4, 1], b), w(20, [1, 2, 1], b), w(21, [1, 3, 2, 4, 1], b), w(22, [1, 2, 99, 1], b), w(30, [1, 2, 99, 3], { highway: "residential" })];
-  const c = [...dug, w(10, [1, 2, 3, 4, 1], b), w(31, [1, 2, 3, 4, 1], {}), w(32, [5, 6, 7, 8, 5], {}),
-    { type: "relation", id: 11, tags: { type: "multipolygon", building: "yes" }, members: [{ type: "way", ref: 31, role: "outer" }, { type: "way", ref: 32, role: "inner" }] }];
+  const a = [
+    ...dug,
+    w(10, [1, 2, 3, 4, 1], b),
+    w(20, [1, 2, 1], b),
+    w(21, [1, 3, 2, 4, 1], b),
+    w(22, [1, 2, 99, 1], b),
+    w(30, [1, 2, 99, 3], { highway: "residential" }),
+  ];
+  const c = [
+    ...dug,
+    w(10, [1, 2, 3, 4, 1], b),
+    w(31, [1, 2, 3, 4, 1], {}),
+    w(32, [5, 6, 7, 8, 5], {}),
+    {
+      type: "relation",
+      id: 11,
+      tags: { type: "multipolygon", building: "yes" },
+      members: [
+        { type: "way", ref: 31, role: "outer" },
+        { type: "way", ref: 32, role: "inner" },
+      ],
+    },
+  ];
   writeFileSync(path.join(d, "parca-a.json.gz"), gzipSync(JSON.stringify({ elements: a })));
   writeFileSync(path.join(d, "parca-b.json.gz"), gzipSync(JSON.stringify({ elements: c })));
   const h = oku(d);
@@ -26,7 +46,9 @@ test("gercek veri: bina sayisi korunur, sinirlar kapali", () => {
   const h = oku("veri/ham");
   const kutudaki = h.binalar.filter((b) => kutuda(ortalama(b.p))).length;
   const at = Object.values(h.atlanan).reduce((a, b) => a + b, 0);
-  expect(kutudaki).toBeLessThanOrEqual(5974); expect(kutudaki).toBeGreaterThanOrEqual(5974 - at);
-  expect(at).toBeLessThan(60); expect(h.sinirlar).toHaveLength(4);
+  expect(kutudaki).toBeLessThanOrEqual(5974);
+  expect(kutudaki).toBeGreaterThanOrEqual(5974 - at);
+  expect(at).toBeLessThan(60);
+  expect(h.sinirlar).toHaveLength(4);
   for (const s of h.sinirlar) expect(s.dugum[0]).toBe(s.dugum.at(-1));
 });

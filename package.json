@@ -14,7 +14,8 @@
     "yasam": "tsx araclar/varlik/yasam-cevir.ts",
     "e2e": "playwright test --trace off",
     "yayin": "NEXT_PUBLIC_PAKET=1 tsx araclar/isci.ts && NEXT_PUBLIC_PAKET=1 next build && tsx araclar/yayin.ts",
-    "isci": "tsx araclar/isci.ts"
+    "isci": "tsx araclar/isci.ts",
+    "bicim": "prettier --write src araclar test e2e"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -41,6 +42,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "meshoptimizer": "^1.3.0",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "tsx": "^4.23.18",
     "typescript": "^5",

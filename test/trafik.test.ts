@@ -9,48 +9,269 @@ import { Trafik, type Engel } from "../src/oyun/trafik/trafik";
 import { seritHatti, type TrafikAgi } from "../src/oyun/trafik/serit";
 const ag = JSON.parse(readFileSync("public/harita/trafik.json", "utf8")) as TrafikAgi;
 test("serit agi: her seritten cikis var, donusler uclara oturur, sagdan akis", () => {
-  expect(ag.s.length).toBeGreaterThan(600); const h = ag.s.map((s, i) => seritHatti(s, i)); let km = 0; ag.s.forEach((s, i) => { km += h[i].boy / 1000; expect(ag.k[s.u].b.some((b) => b[0] === i)).toBe(true); expect(s.dur / 10).toBeLessThanOrEqual(h[i].boy); });
-  expect(km).toBeGreaterThan(80); for (const k of ag.k) for (const [a, b] of k.b) { expect(ag.s[a].u).toBe(ag.s[b].b); }
+  expect(ag.s.length).toBeGreaterThan(600);
+  const h = ag.s.map((s, i) => seritHatti(s, i));
+  let km = 0;
+  ag.s.forEach((s, i) => {
+    km += h[i].boy / 1000;
+    expect(ag.k[s.u].b.some((b) => b[0] === i)).toBe(true);
+    expect(s.dur / 10).toBeLessThanOrEqual(h[i].boy);
+  });
+  expect(km).toBeGreaterThan(80);
+  for (const k of ag.k)
+    for (const [a, b] of k.b) {
+      expect(ag.s[a].u).toBe(ag.s[b].b);
+    }
   // Karsilikli iki serit: digeri solda kalir
-  let ters = 0, n = 0; for (let i = 0; i + 1 < ag.s.length; i++) { const a = h[i], b = h[i + 1]; if (ag.s[i].b !== ag.s[i + 1].u || ag.s[i].u !== ag.s[i + 1].b || ag.s[i].g !== ag.s[i + 1].g) continue; const p = a.yer(a.boy / 2, { x: 0, y: 0, z: 0 }), q = b.yer(b.boy / 2, { x: 0, y: 0, z: 0 }), y = a.yon(a.boy / 2); if (Math.hypot(p.x - q.x, p.z - q.z) > 12) continue; n++; if ((q.x - p.x) * Math.cos(y) - (q.z - p.z) * Math.sin(y) < 0) ters++; } expect(n).toBeGreaterThan(150); expect(ters / n).toBeLessThan(0.03);
+  let ters = 0,
+    n = 0;
+  for (let i = 0; i + 1 < ag.s.length; i++) {
+    const a = h[i],
+      b = h[i + 1];
+    if (ag.s[i].b !== ag.s[i + 1].u || ag.s[i].u !== ag.s[i + 1].b || ag.s[i].g !== ag.s[i + 1].g) continue;
+    const p = a.yer(a.boy / 2, { x: 0, y: 0, z: 0 }),
+      q = b.yer(b.boy / 2, { x: 0, y: 0, z: 0 }),
+      y = a.yon(a.boy / 2);
+    if (Math.hypot(p.x - q.x, p.z - q.z) > 12) continue;
+    n++;
+    if ((q.x - p.x) * Math.cos(y) - (q.z - p.z) * Math.sin(y) < 0) ters++;
+  }
+  expect(n).toBeGreaterThan(150);
+  expect(ters / n).toBeLessThan(0.03);
 });
 test("isik evreleri: carpisan yonler ayni anda yesil yanmaz", () => {
-  const h = (i: number) => seritHatti(ag.s[i], i), l = ag.k.filter((k) => k.e); expect(l.length).toBeGreaterThan(15); for (const k of l) for (const e of k.e!) k.b.forEach((b, i) => { if (e.includes(b[0])) for (const j of k.x[i]) { const q = k.b[j][0], f = Math.abs(Math.sin((h(q).yon(h(q).boy) - h(b[0]).yon(h(b[0]).boy)) / 2)); if (f > 0.2) expect(e.includes(q), `${k.p}`).toBe(false); } });
-  for (const k of l) { const y = new Set(k.e!.flat()); for (const b of k.b) expect(y.has(b[0])).toBe(true); }
+  const h = (i: number) => seritHatti(ag.s[i], i),
+    l = ag.k.filter((k) => k.e);
+  expect(l.length).toBeGreaterThan(15);
+  for (const k of l)
+    for (const e of k.e!)
+      k.b.forEach((b, i) => {
+        if (e.includes(b[0]))
+          for (const j of k.x[i]) {
+            const q = k.b[j][0],
+              f = Math.abs(Math.sin((h(q).yon(h(q).boy) - h(b[0]).yon(h(b[0]).boy)) / 2));
+            if (f > 0.2) expect(e.includes(q), `${k.p}`).toBe(false);
+          }
+      });
+  for (const k of l) {
+    const y = new Set(k.e!.flat());
+    for (const b of k.b) expect(y.has(b[0])).toBe(true);
+  }
 });
 /** Yonlu iki dikdortgen ust uste mi (biraz icerden). */
 type D = { x: number; z: number; y: number; yon: number; boy: number; en: number };
-const kose = (a: D, p = 0.12) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, w]) => { const s = Math.sin(a.yon), c = Math.cos(a.yon), U = u * (a.boy / 2 - p), W = w * (a.en / 2 - p); return [a.x + s * U + c * W, a.z + c * U - s * W]; });
-function ustUste(a: D, b: D) { if (Math.abs(a.y - b.y) > 2.5 || Math.hypot(a.x - b.x, a.z - b.z) > (a.boy + b.boy) / 2 + 2) return false; const A = kose(a), B = kose(b); for (const q of [a.yon, a.yon + Math.PI / 2, b.yon, b.yon + Math.PI / 2]) { const n = [Math.sin(q), Math.cos(q)], pr = (l: number[][]) => { const v = l.map((k) => k[0] * n[0] + k[1] * n[1]); return [Math.min(...v), Math.max(...v)]; }, [a0, a1] = pr(A), [b0, b1] = pr(B); if (a1 < b0 || b1 < a0) return false; } return true; }
-const kutu = (t: Trafik) => t.liste.map((a) => ({ ...t.kutu(a), a }));
-test.each([["Merkez", 0, 0], ["kuzeybati", -700, -600], ["guneydogu", 500, 500]] as const)("%s: 5 dakika carpisma yok, kirmizida gecen yok, trafik akar", (_, x, z) => {
-  const t = new Trafik(ag, 40, 5); let carp = 0, kirmizi = 0, yol = 0, durgun = 0, n = 0, uzun = 0, enUzun = ""; const once = new Map<number, string>(), kim: string[] = [];
-  for (let i = 0; i < 5 * 60 * 30; i++) {
-    t.adim(1 / 30, { x, z }, [], []); if (i < 60) continue; for (const a of t.liste) { yol += a.v / 30; if (a.bekle > uzun) { uzun = a.bekle; enUzun = `${a.ad} ${a.hat.tur}${a.hat.no}@${a.s.toFixed(0)}/${a.hat.boy.toFixed(0)} isik ${a.hat.tur === "serit" ? t.isik(a.hat.no) : ""} rez ${a.rezerve} sonra ${a.rota[1]?.boy.toFixed(0)}`; } const h = a.hat, k = `${h.tur}${h.no}`, e = once.get(a.id); if (h.tur === "donus" && e && e !== k && ag.k[h.kavsak].e) { const r = t.isik(ag.k[h.kavsak].b[h.no][0]); if (r === "kirmizi" || r === "hazir") kirmizi++; } once.set(a.id, k); }
-    if (i % 8) continue; const l = kutu(t); for (let p = 0; p < l.length; p++) { n++; if (l[p].a.v < 0.2) durgun++; for (let q = p + 1; q < l.length; q++) if (ustUste(l[p], l[q])) { carp++; if (kim.length < 12) kim.push(`${(i / 30).toFixed(0)}sn ${l[p].a.ad} ${l[p].a.hat.tur}${l[p].a.hat.no}@${l[p].a.s.toFixed(0)} – ${l[q].a.ad} ${l[q].a.hat.tur}${l[q].a.hat.no}@${l[q].a.s.toFixed(0)} (${l[p].x.toFixed(0)},${l[p].z.toFixed(0)})`); } }
+const kose = (a: D, p = 0.12) =>
+  [
+    [1, 1],
+    [1, -1],
+    [-1, -1],
+    [-1, 1],
+  ].map(([u, w]) => {
+    const s = Math.sin(a.yon),
+      c = Math.cos(a.yon),
+      U = u * (a.boy / 2 - p),
+      W = w * (a.en / 2 - p);
+    return [a.x + s * U + c * W, a.z + c * U - s * W];
+  });
+function ustUste(a: D, b: D) {
+  if (Math.abs(a.y - b.y) > 2.5 || Math.hypot(a.x - b.x, a.z - b.z) > (a.boy + b.boy) / 2 + 2) return false;
+  const A = kose(a),
+    B = kose(b);
+  for (const q of [a.yon, a.yon + Math.PI / 2, b.yon, b.yon + Math.PI / 2]) {
+    const n = [Math.sin(q), Math.cos(q)],
+      pr = (l: number[][]) => {
+        const v = l.map((k) => k[0] * n[0] + k[1] * n[1]);
+        return [Math.min(...v), Math.max(...v)];
+      },
+      [a0, a1] = pr(A),
+      [b0, b1] = pr(B);
+    if (a1 < b0 || b1 < a0) return false;
   }
-  console.log({ carp, kirmizi, km: +(yol / 1000).toFixed(1), durgun: +(durgun / n).toFixed(2), uzun: +uzun.toFixed(0), enUzun, arac: t.liste.length }, kim.join("\n")); expect(t.liste.length).toBeGreaterThan(20); expect(carp).toBe(0); expect(kirmizi).toBe(0); expect(uzun).toBeLessThan(130); expect(durgun / n).toBeLessThan(0.55); expect(yol / t.liste.length / 300).toBeGreaterThan(2.5);
-}, 60_000);
+  return true;
+}
+const kutu = (t: Trafik) => t.liste.map((a) => ({ ...t.kutu(a), a }));
+test.each([
+  ["Merkez", 0, 0],
+  ["kuzeybati", -700, -600],
+  ["guneydogu", 500, 500],
+] as const)(
+  "%s: 5 dakika carpisma yok, kirmizida gecen yok, trafik akar",
+  (_, x, z) => {
+    const t = new Trafik(ag, 40, 5);
+    let carp = 0,
+      kirmizi = 0,
+      yol = 0,
+      durgun = 0,
+      n = 0,
+      uzun = 0,
+      enUzun = "";
+    const once = new Map<number, string>(),
+      kim: string[] = [];
+    for (let i = 0; i < 5 * 60 * 30; i++) {
+      t.adim(1 / 30, { x, z }, [], []);
+      if (i < 60) continue;
+      for (const a of t.liste) {
+        yol += a.v / 30;
+        if (a.bekle > uzun) {
+          uzun = a.bekle;
+          enUzun = `${a.ad} ${a.hat.tur}${a.hat.no}@${a.s.toFixed(0)}/${a.hat.boy.toFixed(0)} isik ${a.hat.tur === "serit" ? t.isik(a.hat.no) : ""} rez ${a.rezerve} sonra ${a.rota[1]?.boy.toFixed(0)}`;
+        }
+        const h = a.hat,
+          k = `${h.tur}${h.no}`,
+          e = once.get(a.id);
+        if (h.tur === "donus" && e && e !== k && ag.k[h.kavsak].e) {
+          const r = t.isik(ag.k[h.kavsak].b[h.no][0]);
+          if (r === "kirmizi" || r === "hazir") kirmizi++;
+        }
+        once.set(a.id, k);
+      }
+      if (i % 8) continue;
+      const l = kutu(t);
+      for (let p = 0; p < l.length; p++) {
+        n++;
+        if (l[p].a.v < 0.2) durgun++;
+        for (let q = p + 1; q < l.length; q++)
+          if (ustUste(l[p], l[q])) {
+            carp++;
+            if (kim.length < 12)
+              kim.push(
+                `${(i / 30).toFixed(0)}sn ${l[p].a.ad} ${l[p].a.hat.tur}${l[p].a.hat.no}@${l[p].a.s.toFixed(0)} – ${l[q].a.ad} ${l[q].a.hat.tur}${l[q].a.hat.no}@${l[q].a.s.toFixed(0)} (${l[p].x.toFixed(0)},${l[p].z.toFixed(0)})`,
+              );
+          }
+      }
+    }
+    console.log(
+      {
+        carp,
+        kirmizi,
+        km: +(yol / 1000).toFixed(1),
+        durgun: +(durgun / n).toFixed(2),
+        uzun: +uzun.toFixed(0),
+        enUzun,
+        arac: t.liste.length,
+      },
+      kim.join("\n"),
+    );
+    expect(t.liste.length).toBeGreaterThan(20);
+    expect(carp).toBe(0);
+    expect(kirmizi).toBe(0);
+    expect(uzun).toBeLessThan(130);
+    expect(durgun / n).toBeLessThan(0.55);
+    expect(yol / t.liste.length / 300).toBeGreaterThan(2.5);
+  },
+  60_000,
+);
 test("oyuncu kavsagi kapatir: ic ice girmez, acilinca cozulur", () => {
-  const t = new Trafik(ag, 40, 9), k = ag.k.map((q, i) => ({ q, i })).filter(({ q }) => q.b.length >= 6).sort((a, b) => Math.hypot(...a.q.p) - Math.hypot(...b.q.p))[0].q, e: Engel = { x: k.p[0] / 10, z: k.p[1] / 10, y: 0, yon: 0.4, boy: 4.6, en: 1.9, vx: 0, vz: 0 }, m = { x: e.x, z: e.z }; let carp = 0;
+  const t = new Trafik(ag, 40, 9),
+    k = ag.k
+      .map((q, i) => ({ q, i }))
+      .filter(({ q }) => q.b.length >= 6)
+      .sort((a, b) => Math.hypot(...a.q.p) - Math.hypot(...b.q.p))[0].q,
+    e: Engel = { x: k.p[0] / 10, z: k.p[1] / 10, y: 0, yon: 0.4, boy: 4.6, en: 1.9, vx: 0, vz: 0 },
+    m = { x: e.x, z: e.z };
+  let carp = 0;
   for (let i = 0; i < 30 * 30; i++) t.adim(1 / 30, m, [], []);
   // Aracin yeri bosken konur
   for (let i = 0; i < 3000 && kutu(t).some((a) => Math.hypot(a.x - e.x, a.z - e.z) < 18); i++) t.adim(1 / 30, m, [], []);
-  for (let i = 0; i < 90 * 30; i++) { t.adim(1 / 30, m, [e], []); const l = kutu(t); if (l.some((a) => ustUste(a, e)) || (i % 10 === 0 && l.some((a, p) => l.some((b, q) => q > p && ustUste(a, b))))) carp++; } expect(carp).toBe(0);
-  let yol = 0; for (let i = 0; i < 60 * 30; i++) { t.adim(1 / 30, m, [], []); if (i > 900) for (const a of t.liste) yol += a.v / 30; } expect(yol / t.liste.length / 30).toBeGreaterThan(2);
+  for (let i = 0; i < 90 * 30; i++) {
+    t.adim(1 / 30, m, [e], []);
+    const l = kutu(t);
+    if (l.some((a) => ustUste(a, e)) || (i % 10 === 0 && l.some((a, p) => l.some((b, q) => q > p && ustUste(a, b))))) carp++;
+  }
+  expect(carp).toBe(0);
+  let yol = 0;
+  for (let i = 0; i < 60 * 30; i++) {
+    t.adim(1 / 30, m, [], []);
+    if (i > 900) for (const a of t.liste) yol += a.v / 30;
+  }
+  expect(yol / t.liste.length / 30).toBeGreaterThan(2);
 }, 60_000);
 test("gecitteki yayaya durur", () => {
-  const t = new Trafik(ag, 1, 3), g = ag.c.find((c) => c.l.length >= 1 && c.k === undefined && ag.s[c.l[0][0]].dur > c.l[0][1] && c.l[0][1] > 450)!, a = t.koy("sedan", g.l[0][0], g.l[0][1] / 10 - 32, 11)!, p = { x: g.p[0] / 100, z: g.p[1] / 100, yolda: true }; expect(a).toBeTruthy(); let en = 99;
-  for (let i = 0; i < 30 * 9; i++) { t.adim(1 / 30, p, [], [p]); const b = t.kutu(a); en = Math.min(en, Math.hypot(b.x + Math.sin(b.yon) * b.boy / 2 - p.x, b.z + Math.cos(b.yon) * b.boy / 2 - p.z)); } expect(a.v).toBeLessThan(0.1); expect(en).toBeGreaterThan(1); expect(en).toBeLessThan(7); for (let i = 0; i < 90; i++) t.adim(1 / 30, p, [], []); expect(a.v).toBeGreaterThan(2);
+  const t = new Trafik(ag, 1, 3),
+    g = ag.c.find((c) => c.l.length >= 1 && c.k === undefined && ag.s[c.l[0][0]].dur > c.l[0][1] && c.l[0][1] > 450)!,
+    a = t.koy("sedan", g.l[0][0], g.l[0][1] / 10 - 32, 11)!,
+    p = { x: g.p[0] / 100, z: g.p[1] / 100, yolda: true };
+  expect(a).toBeTruthy();
+  let en = 99;
+  for (let i = 0; i < 30 * 9; i++) {
+    t.adim(1 / 30, p, [], [p]);
+    const b = t.kutu(a);
+    en = Math.min(en, Math.hypot(b.x + (Math.sin(b.yon) * b.boy) / 2 - p.x, b.z + (Math.cos(b.yon) * b.boy) / 2 - p.z));
+  }
+  expect(a.v).toBeLessThan(0.1);
+  expect(en).toBeGreaterThan(1);
+  expect(en).toBeLessThan(7);
+  for (let i = 0; i < 90; i++) t.adim(1 / 30, p, [], []);
+  expect(a.v).toBeGreaterThan(2);
 });
 test("carpma: trafik araci itilir, oyuncu icinden gecmez, sonra yoluna doner", async () => {
-  await FizikDunya.hazirla(); const f = new FizikDunya(), t = new Trafik(ag, 0, 3), i = ag.s.findIndex((s, n) => s.s <= 1 && t.serit[n].boy > 150 && !s.y), h = t.serit[i], p = h.yer(60, { x: 0, y: 0, z: 0 }), yon = h.yon(60);
-  f.yuzey(new Float32Array([-2000, 0, -2000, 2000, 0, -2000, 2000, 0, 2000, -2000, 0, 2000]), new Uint32Array([0, 2, 1, 0, 3, 2]), 1); const cevre = { hazir: () => true, yukseklik: () => 0 } as never, g = new TrafikAraclari(t, f, cevre), a = t.koy("sedan", i, 80, 0)!; a.kaza = 1e3;
-  const b = new Arac(f, TASITLAR.sedan.ayar, new THREE.Vector3(p.x, 0, p.z), yon); let guc = 0, icinde = 0; const bas = t.kutu(a);
-  for (let n = 0; n < 120 * 12; n++) { const fren = guc > 0; b.adim({ gaz: fren ? 0 : 1, fren: fren ? 1 : 0, direksiyon: 0, elFreni: false } as never, ADIM); g.fizik({ konum: b.konum, yon: b.yon, hiz: b.hizVektoru(new THREE.Vector3()), govde: b.a.govde }, ADIM); f.adim(); guc = Math.max(guc, g.carpma()); if (n % 4 === 0) g.adim(4 * ADIM, b.konum, [], []); const k = t.kutu(a); if (n > 10 && ustUste({ ...k, y: 0 }, { x: b.konum.x, z: b.konum.z, y: 0, yon: b.yon, boy: 4.2, en: 1.6 })) icinde++; }
-  const k = t.kutu(a); expect(guc).toBeGreaterThan(4); expect(icinde).toBeLessThan(4); const u = Math.hypot(k.x - bas.x, k.z - bas.z); expect(u).toBeGreaterThan(0.4); expect(u).toBeLessThan(14); expect(b.yukari.y).toBeGreaterThan(0.95); f.kapat();
+  await FizikDunya.hazirla();
+  const f = new FizikDunya(),
+    t = new Trafik(ag, 0, 3),
+    i = ag.s.findIndex((s, n) => s.s <= 1 && t.serit[n].boy > 150 && !s.y),
+    h = t.serit[i],
+    p = h.yer(60, { x: 0, y: 0, z: 0 }),
+    yon = h.yon(60);
+  f.yuzey(
+    new Float32Array([-2000, 0, -2000, 2000, 0, -2000, 2000, 0, 2000, -2000, 0, 2000]),
+    new Uint32Array([0, 2, 1, 0, 3, 2]),
+    1,
+  );
+  const cevre = { hazir: () => true, yukseklik: () => 0 } as never,
+    g = new TrafikAraclari(t, f, cevre),
+    a = t.koy("sedan", i, 80, 0)!;
+  a.kaza = 1e3;
+  const b = new Arac(f, TASITLAR.sedan.ayar, new THREE.Vector3(p.x, 0, p.z), yon);
+  let guc = 0,
+    icinde = 0;
+  const bas = t.kutu(a);
+  for (let n = 0; n < 120 * 12; n++) {
+    const fren = guc > 0;
+    b.adim({ gaz: fren ? 0 : 1, fren: fren ? 1 : 0, direksiyon: 0, elFreni: false } as never, ADIM);
+    g.fizik({ konum: b.konum, yon: b.yon, hiz: b.hizVektoru(new THREE.Vector3()), govde: b.a.govde }, ADIM);
+    f.adim();
+    guc = Math.max(guc, g.carpma());
+    if (n % 4 === 0) g.adim(4 * ADIM, b.konum, [], []);
+    const k = t.kutu(a);
+    if (n > 10 && ustUste({ ...k, y: 0 }, { x: b.konum.x, z: b.konum.z, y: 0, yon: b.yon, boy: 4.2, en: 1.6 })) icinde++;
+  }
+  const k = t.kutu(a);
+  expect(guc).toBeGreaterThan(4);
+  expect(icinde).toBeLessThan(4);
+  const u = Math.hypot(k.x - bas.x, k.z - bas.z);
+  expect(u).toBeGreaterThan(0.4);
+  expect(u).toBeLessThan(14);
+  expect(b.yukari.y).toBeGreaterThan(0.95);
+  f.kapat();
 });
 test("yaya duran trafik aracina degince kaza olmaz, icinden de gecmez", async () => {
-  await FizikDunya.hazirla(); const f = new FizikDunya(), t = new Trafik(ag, 0, 3), i = ag.s.findIndex((s, n) => s.s <= 1 && t.serit[n].boy > 150 && !s.y), g = new TrafikAraclari(t, f, { hazir: () => true, yukseklik: () => 0 } as never), a = t.koy("sedan", i, 80, 0)!; a.kaza = 1e3; const k = t.kutu(a), s = Math.sin(k.yon), c = Math.cos(k.yon);
-  for (let n = 0; n < 240; n++) { const u = 6 - n * 0.02; g.fizik({ konum: new THREE.Vector3(k.x + s * u, 0, k.z + c * u), yon: k.yon + Math.PI, hiz: { x: -s * 2.4, z: -c * 2.4 }, govde: [0.5, 1.7, 0.5, 0.9, 0], yaya: true }, ADIM); f.adim(); if (n % 4 === 0) g.adim(4 * ADIM, { x: k.x, z: k.z }, [], []); } expect(g.itilen).toBe(0); expect(g.carpma()).toBe(0); expect(g.govdeSayisi).toBe(1); f.kapat();
+  await FizikDunya.hazirla();
+  const f = new FizikDunya(),
+    t = new Trafik(ag, 0, 3),
+    i = ag.s.findIndex((s, n) => s.s <= 1 && t.serit[n].boy > 150 && !s.y),
+    g = new TrafikAraclari(t, f, { hazir: () => true, yukseklik: () => 0 } as never),
+    a = t.koy("sedan", i, 80, 0)!;
+  a.kaza = 1e3;
+  const k = t.kutu(a),
+    s = Math.sin(k.yon),
+    c = Math.cos(k.yon);
+  for (let n = 0; n < 240; n++) {
+    const u = 6 - n * 0.02;
+    g.fizik(
+      {
+        konum: new THREE.Vector3(k.x + s * u, 0, k.z + c * u),
+        yon: k.yon + Math.PI,
+        hiz: { x: -s * 2.4, z: -c * 2.4 },
+        govde: [0.5, 1.7, 0.5, 0.9, 0],
+        yaya: true,
+      },
+      ADIM,
+    );
+    f.adim();
+    if (n % 4 === 0) g.adim(4 * ADIM, { x: k.x, z: k.z }, [], []);
+  }
+  expect(g.itilen).toBe(0);
+  expect(g.carpma()).toBe(0);
+  expect(g.govdeSayisi).toBe(1);
+  f.kapat();
 });
