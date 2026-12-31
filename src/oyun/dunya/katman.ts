@@ -1,0 +1,53 @@
+import * as THREE from "three";
+import type { Malzemeler } from "./malzeme";
+import { parcaTuru, uzakParcala, yakinParcala } from "./bina";
+import type { BinaPlani } from "./plan";
+
+/** Verilen binalarin tek seferlik gorunumu (test ve onizleme icin). */
+export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "uzak"): THREE.Group {
+  const g = new THREE.Group(), koy = (geo: THREE.BufferGeometry, mt: THREE.Material) => { const o = new THREE.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; g.add(o); };
+  if (a === "uzak") { const u = uzakParcala(planlar); koy(u.cephe.geo(), m.uzakCephe); koy(u.kiremit.geo(), m.kiremit); return g; }
+  const y = yakinParcala(planlar); koy(y.siva.geo(), m.siva); koy(y.kiremit.geo(), m.kiremit);
+  for (const [ad, l] of y.T) { const t = parcaTuru(ad, m), o = new THREE.InstancedMesh(t.geo, t.mt, l.m.length); l.m.forEach((x, i) => o.setMatrixAt(i, x)); o.name = ad; o.castShadow = t.golge; g.add(o); }
+  return g;
+}
+
+const PAY = 8;
+interface Yakin { duvar: THREE.Mesh; T: Map<string, { m: Float32Array; c: Float32Array }>; son: number }
+interface Tur { o: THREE.InstancedMesh; golge: boolean }
+
+/** Butun binalar: uzak gorunum iki toplu cizim, yakin gorunum bina basina duvar ve ortak parca kumeleri. */
+export class BinaKatmani {
+  readonly grup = new THREE.Group(); private cephe: THREE.BatchedMesh; private kiremit: THREE.BatchedMesh; private no = new Map<number, number>(); private yakin = new Map<number, Yakin>(); private acik = new Set<number>(); private tur = new Map<string, Tur>(); private kure: THREE.Sphere[]; private imza = ""; private sayac = 0;
+  constructor(private p: BinaPlani[], private m: Malzemeler) {
+    const g = p.map((b) => { const u = uzakParcala([b]); return [u.cephe.geo(), u.kiremit.geo()] as const; }), top = (i: 0 | 1, f: (q: THREE.BufferGeometry) => number) => g.reduce((t, q) => t + f(q[i]), 0);
+    const toplu = (i: 0 | 1, mt: THREE.Material) => { const o = new THREE.BatchedMesh(p.length, Math.max(1, top(i, (q) => q.attributes.position.count)), Math.max(1, top(i, (q) => q.index!.count)), mt); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.sortObjects = false; this.grup.add(o); return o; };
+    this.cephe = toplu(0, m.uzakCephe); this.kiremit = toplu(1, m.kiremit); const birim = new THREE.Matrix4();
+    p.forEach((b, i) => { const n = this.cephe.addInstance(this.cephe.addGeometry(g[i][0])); this.cephe.setMatrixAt(n, birim); this.no.set(i, n); if (g[i][1].index!.count) this.kiremit.setMatrixAt(this.kiremit.addInstance(this.kiremit.addGeometry(g[i][1])), birim); g[i].forEach((q) => q.dispose()); });
+    this.kure = p.map((b) => new THREE.Sphere(new THREE.Vector3(b.orta[0], b.h / 2, b.orta[1]), Math.hypot(b.h / 2 + 2, Math.max(...b.ust.map((q) => Math.hypot(q[0] - b.orta[0], q[1] - b.orta[1]))) + 1.5)));
+  }
+  yakinMi(kimlik: number) { return [...this.acik].some((i) => this.p[i].i === kimlik); }
+  private kur(i: number) {
+    const y = yakinParcala([this.p[i]]), duvar = new THREE.Mesh(y.siva.geo(), this.m.siva); duvar.castShadow = duvar.receiveShadow = true; this.grup.add(duvar);
+    this.yakin.set(i, { duvar, son: 0, T: new Map([...y.T].map(([ad, l]) => { const a = new Float32Array(l.m.length * 16), c = new Float32Array(l.m.length * 3); l.m.forEach((x, j) => { x.toArray(a, j * 16); l.c[j].toArray(c, j * 3); }); return [ad, { m: a, c }]; })) });
+  }
+  guncelle(k: THREE.PerspectiveCamera, yakin: number, hepsi = false) {
+    this.sayac++; let hak = hepsi ? Infinity : 3; const ac: [number, number][] = [];
+    this.p.forEach((b, i) => { const dx = b.orta[0] - k.position.x, dz = b.orta[1] - k.position.z, kaba = Math.hypot(dx, dz) - this.kure[i].radius; if (kaba > yakin + PAY) return; const u = Math.min(...b.cepheler.map((c) => { const t = Math.max(0, Math.min(c.L, (k.position.x - c.a[0]) * c.u[0] + (k.position.z - c.a[1]) * c.u[1])); return Math.hypot(c.a[0] + c.u[0] * t - k.position.x, c.a[1] + c.u[1] * t - k.position.z); })); if (u < yakin + (this.acik.has(i) ? PAY : 0)) ac.push([u, i]); });
+    const yeni = new Set<number>(); for (const [, i] of ac.sort((a, b) => a[0] - b[0])) { if (!this.yakin.has(i)) { if (hak-- <= 0) continue; this.kur(i); } yeni.add(i); this.yakin.get(i)!.son = this.sayac; }
+    for (const i of this.acik) if (!yeni.has(i)) { this.cephe.setVisibleAt(this.no.get(i)!, true); this.yakin.get(i)!.duvar.visible = false; } for (const i of yeni) if (!this.acik.has(i)) { this.cephe.setVisibleAt(this.no.get(i)!, false); this.yakin.get(i)!.duvar.visible = true; } this.acik = yeni;
+    // Kucuk parcalar yalniz gorus alanindaki binalar icin; golge dusurenler hepsi icin
+    const f = new THREE.Frustum(), genis = k.clone(); genis.fov = Math.min(150, k.fov * 1.35); genis.updateProjectionMatrix(); k.updateMatrixWorld(); f.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(genis.projectionMatrix, k.matrixWorldInverse.copy(k.matrixWorld).invert()));
+    const gor = new Set([...yeni].filter((i) => f.intersectsSphere(this.kure[i]))), imza = [...yeni].join() + "|" + [...gor].join(); if (imza === this.imza) return; this.imza = imza;
+    const say = new Map<string, number>(); for (const i of yeni) for (const [ad, l] of this.yakin.get(i)!.T) { if (!this.tur.has(ad)) this.turKur(ad, 64); if (this.tur.get(ad)!.golge || gor.has(i)) say.set(ad, (say.get(ad) ?? 0) + l.m.length / 16); }
+    for (const [ad, t] of this.tur) {
+      const n = say.get(ad) ?? 0; let o = t.o; if (n > o.instanceMatrix.count) { this.sil(o); o = this.turKur(ad, Math.ceil(n * 1.5)).o; } o.count = 0; o.visible = n > 0; if (!n) continue;
+      for (const i of yeni) { const l = this.yakin.get(i)!.T.get(ad); if (!l || !(t.golge || gor.has(i))) continue; (o.instanceMatrix.array as Float32Array).set(l.m, o.count * 16); (o.instanceColor!.array as Float32Array).set(l.c, o.count * 3); o.count += l.m.length / 16; } o.instanceMatrix.needsUpdate = o.instanceColor!.needsUpdate = true;
+    }
+    if (this.yakin.size > 160) for (const [i, y] of this.yakin) if (this.sayac - y.son > 200) { this.sil(y.duvar); y.duvar.geometry.dispose(); this.yakin.delete(i); }
+  }
+  private turKur(ad: string, n: number): Tur { const t = parcaTuru(ad, this.m), o = new THREE.InstancedMesh(t.geo, t.mt, n); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); o.castShadow = t.golge; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.name = ad; this.grup.add(o); const s = { o, golge: t.golge }; this.tur.set(ad, s); return s; }
+  private sil(o: THREE.Mesh) { o.removeFromParent(); if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); }
+  /** Ortak parca geometrileri paylasildigindan burada silinmez. */
+  kapat() { this.tur.forEach((t) => this.sil(t.o)); this.yakin.forEach((y) => y.duvar.geometry.dispose()); this.cephe.dispose(); this.kiremit.dispose(); }
+}

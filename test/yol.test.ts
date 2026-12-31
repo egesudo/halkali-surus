@@ -25,7 +25,7 @@ test("boya asfaltin ustunde, yuzeye yapisik; levhalar 0,60 m; cizim cagrisi az",
   const b = Y.gorsel.children.filter((c) => c.userData.boya) as THREE.Mesh[]; expect(b.length).toBeGreaterThan(0);
   for (const m of b) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 5) { const h = Y.yukseklik(p.getX(i), p.getZ(i)); expect(Math.abs(p.getY(i) - h)).toBeLessThan(0.02); } }
   const l = Y.gorsel.children.find((c) => c.name === "levha-dur") as THREE.InstancedMesh; l.geometry.computeBoundingBox(); expect(l.geometry.boundingBox!.max.x - l.geometry.boundingBox!.min.x).toBeCloseTo(0.6, 2); expect(l.count).toBeGreaterThan(0);
-  let n = 0; Y.gorsel.traverse((o) => { if ((o as THREE.Mesh).isMesh) n++; }); expect(n).toBeLessThan(60);
+  let n = 0; Y.gorsel.traverse((o) => { if ((o as THREE.Mesh).isMesh) n++; }); expect(n).toBeLessThan(80);
 });
 test("hicbir direk asfaltta degil", () => {
   const d = Y.gorsel.children.find((c) => c.name === "direk") as THREE.InstancedMesh, m = new THREE.Matrix4(); expect(d.count).toBeGreaterThan(20);

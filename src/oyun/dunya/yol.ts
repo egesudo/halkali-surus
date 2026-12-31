@@ -1,6 +1,6 @@
 // Yol, kaldirim ve zemin: gorsel, carpisma yuzeyi ve ustune binen boya, yama, rogar, levha.
 import * as THREE from "three";
-import { noktalar, PARCA, type Kavsak, type Parca, type YolParcasi, type ZeminTuru } from "../../ortak/bicim";
+import { noktalar, PARCA, parcaAdi, type Kavsak, type Parca, type YolParcasi, type ZeminTuru } from "../../ortak/bicim";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { BOMBE, GECIT_BOYU } from "../../ortak/zemin";
 import type { Malzemeler } from "./malzeme";
@@ -113,7 +113,8 @@ function kotluYol(p: AdliParca, m: Malzemeler, koy: Koy, carp: (y: Yigin) => voi
 }
 
 function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, adlar: string[], kot: (x: number, z: number) => number, koy: Koy, gorsel: THREE.Group) {
-  const boya = new Yigin(), iz = new Yigin(), yama = new Yigin(), catlak = new Yigin(), rogar = new Yigin(), hissedilir = new Yigin();
+  const yeni = () => ({ boya: new Yigin(), iz: new Yigin(), yama: new Yigin(), catlak: new Yigin(), rogar: new Yigin(), hissedilir: new Yigin() }), yiginlar = new Map(parcalar.map((p) => [p.ad, yeni()])); let { boya, iz, yama, catlak, rogar, hissedilir } = yeni();
+  const gec_ = (ad: string) => ({ boya, iz, yama, catlak, rogar, hissedilir } = yiginlar.get(ad) ?? [...yiginlar.values()][0]);
   const K = kavsaklar.map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10, s: k.s, n: k.n })), gec = parcalar.flatMap((p) => p.c ?? []).map((g) => ({ p: [g.p[0] / 100, g.p[1] / 100] as Nokta, a: g.a, g: g.g / 100 }));
   const izgara = new Map<string, typeof K>(); for (const k of K) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = `${Math.floor(k.p[0] / 25) + a},${Math.floor(k.p[1] / 25) + b}`; izgara.set(q, [...(izgara.get(q) ?? []), k]); }
   const yakin = (p: Nokta, pay: number) => (izgara.get(`${Math.floor(p[0] / 25)},${Math.floor(p[1] / 25)}`) ?? []).some((k) => uzaklik(k.p, p) < k.r + pay) || gec.some((g) => uzaklik(g.p, p) < GECIT_BOYU / 2 + pay - 0.4 && pay > 0);
@@ -135,7 +136,7 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
   const kutu = (y: Yigin, p: Nokta, a: number, b: number, e: number, bol = 3) => { const c = Math.cos(a), s = Math.sin(a), l = Array.from({ length: bol + 1 }, (_, i) => { const t = (i / bol - 0.5) * b; return { p: [p[0] + c * t, p[1] + s * t] as Nokta, y: [c, s] as Nokta, m: i / bol }; }); serit(y, l, 0, e, bol, 1); };
 
   const kollar: { p: Nokta; y: Nokta; yol: YolParcasi; s: number; r: number }[] = [];
-  for (const pr of parcalar) for (const y of pr.y) {
+  for (const pr of parcalar) for (const y of (gec_(pr.ad), pr.y)) {
     if (y.s > 5 || y.y?.some(Boolean)) continue;
     const p = noktalar(y.p), L = boy(p), g = y.g / 10, n = y.s <= 3 ? y.n : y.t ? 1 : 2, se = g / n;
     // Lastik ve yag izleri
@@ -153,7 +154,7 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
     for (const [u, k] of [[0, 1], [p.length - 1, p.length - 2]] as const) { const kv = K.find((q) => uzaklik(q.p, p[u]) < 0.3); if (kv && y.s === 4 && kv.s <= 2 && !(y.t && u === 0)) { const d = uzaklik(p[u], p[k]); if (d > 1) kollar.push({ p: p[u], y: [(p[k][0] - p[u][0]) / d, (p[k][1] - p[u][1]) / d], yol: y, s: kv.s, r: kv.r }); } }
   }
   for (const g of gec) {
-    const c = Math.cos(g.a), s = Math.sin(g.a), n = Math.floor((g.g - 0.5) / 1);
+    gec_(parcaAdi(...g.p)); const c = Math.cos(g.a), s = Math.sin(g.a), n = Math.floor((g.g - 0.5) / 1);
     for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2; kutu(boya, [g.p[0] - s * o, g.p[1] + c * o], g.a, GECIT_BOYU, 0.5, 3); }
     for (const yn of [-1, 1]) { const o = yn * (g.g / 2 + 0.75), x: Nokta = [g.p[0] - s * o, g.p[1] + c * o]; kutu(hissedilir, x, g.a, GECIT_BOYU, 0.6, 3); }
   }
@@ -161,6 +162,7 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
   const ayak = (x: number, z: number, h: number) => direk.push(new THREE.Matrix4().compose(new THREE.Vector3(x, kot(x, z), z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)));
   const levha = (l: THREE.Matrix4[], x: number, z: number, h: number, bak: number) => l.push(new THREE.Matrix4().makeRotationY(bak).setPosition(x, kot(x, z) + h, z));
   for (const k of kollar) {
+    gec_(parcaAdi(...k.p));
     const u = k.r + 1.6, g = k.yol.g / 10, a = Math.atan2(k.y[1], k.y[0]), dur0: Nokta = [k.p[0] + k.y[0] * u, k.p[1] + k.y[1] * u], yarim = k.yol.t ? g - 0.6 : g / 2 - 0.3, sol = k.yol.t ? 0 : -g / 4;
     kutu(boya, [dur0[0] - k.y[1] * sol, dur0[1] + k.y[0] * sol], a + Math.PI / 2, yarim, 0.4, 3);
     // Kavsaga gelen surucunun saginda levha
@@ -177,8 +179,8 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
     say.set(y.ad, (say.get(y.ad) ?? 0) + 1); const ad = adlar[y.ad], l = metin.get(ad) ?? []; metin.set(ad, l); ayak(x, z, 2.75);
     for (const t of [1, -1]) l.push(new THREE.Matrix4().makeRotationY(Math.atan2(-u[1] * t, u[0] * t)).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.034)).premultiply(new THREE.Matrix4().makeTranslation(x, kot(x, z) + 2.55, z)));
   }
-  for (const [y, mt, s] of [[yama, m.yama, 1], [iz, m.iz, 2], [catlak, m.catlak, 3], [rogar, m.rogar, 4], [boya, m.boya, 5], [hissedilir, m.hissedilir, 1]] as [Yigin, THREE.Material, number][]) if (y.s.length) koy(y.geo(), mt, { boya: true }, s);
-  const cok = (g: THREE.BufferGeometry, mt: THREE.Material, l: THREE.Matrix4[], ad: string) => { const o = new THREE.InstancedMesh(g, mt, l.length); l.forEach((x, i) => o.setMatrixAt(i, x)); o.name = ad; o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); gorsel.add(o); };
+  for (const g of yiginlar.values()) for (const [y, mt, s] of [[g.yama, m.yama, 1], [g.iz, m.iz, 2], [g.catlak, m.catlak, 3], [g.rogar, m.rogar, 4], [g.boya, m.boya, 5], [g.hissedilir, m.hissedilir, 1]] as [Yigin, THREE.Material, number][]) if (y.s.length) koy(y.geo(), mt, { boya: true }, s);
+  const cok = (g: THREE.BufferGeometry, mt: THREE.Material, l: THREE.Matrix4[], ad: string) => { const o = new THREE.InstancedMesh(g, mt, l.length); l.forEach((x, i) => o.setMatrixAt(i, x)); o.name = ad; o.castShadow = ad === "direk"; o.receiveShadow = true; o.computeBoundingSphere(); gorsel.add(o); };
   cok(new THREE.CylinderGeometry(0.03, 0.03, 1, 10).translate(0, 0.5, 0), m.metal, direk, "direk");
   cok(sekizgen(0.6), m.levha("dur"), dur, "levha-dur"); cok(new THREE.PlaneGeometry(0.6, 0.6), m.levha("gecit"), gecit, "levha-gecit");
   // Levha arkalari

@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { expect, test } from "vitest";
 import { noktalar, type BinaKaydi, type Parca } from "../src/ortak/bicim";
 import { icinde, uzaklik } from "../src/ortak/geo";
-import { binaCarpisma, binaGorseli } from "../src/oyun/dunya/bina";
+import { binaCarpisma } from "../src/oyun/dunya/bina";
+import { BinaKatmani, binaGorseli } from "../src/oyun/dunya/katman";
 import { binaPlani } from "../src/oyun/dunya/plan";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 const kare = (i: number, x: number, z: number, w: number, d: number, ek: Partial<BinaKaydi> = {}): BinaKaydi => ({ i, t: "konut", p: [x, z, x + w, z, x + w, z + d, x, z + d].map((v) => v * 10), h: 150, ...ek });
@@ -42,4 +43,20 @@ test("uzak gorunum ucgeni yakinin onda birini gecmez; bolge butcede", () => {
 });
 test("carpisma duvarlari cikmanin altini bos birakir", () => {
   const { kose: k, sira: s } = binaCarpisma([P]); expect(s.length % 3).toBe(0); let alt = -Infinity; for (let i = 0; i < k.length; i += 3) if (k[i + 1] < 1) alt = Math.max(alt, k[i + 2]); expect(alt).toBeCloseTo(9, 4);
+});
+test("bozuk normal, olcek veya konum yok (tek bozuk piksel butun ekrani karartir)", () => {
+  const bozuk = new Map<string, number>(), m = bosMalzemeler();
+  for (const a of ["yakin", "uzak"] as const) binaGorseli(binaPlani(hepsi, () => 0.05), m, a).traverse((o) => {
+    const q = o as THREE.InstancedMesh; if (!q.isMesh) return; const ad = `${a} ${q.name}`, say = () => bozuk.set(ad, (bozuk.get(ad) ?? 0) + 1), n = q.geometry.attributes.normal, p = q.geometry.attributes.position;
+    for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5) || !Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) say();
+    if (q.isInstancedMesh) for (let i = 0; i < q.count; i++) { const e = q.instanceMatrix.array, b = i * 16; if (![0, 4, 8].every((s) => Math.hypot(e[b + s], e[b + s + 1], e[b + s + 2]) > 1e-3)) say(); }
+  });
+  expect([...bozuk]).toEqual([]);
+});
+
+test("katman: yakindaki bina ayrintili, uzaktaki sade; geri donunce temizlenir", () => {
+  const k = new BinaKatmani(planlar, bosMalzemeler()), kam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 900); kam.position.set(-448, 2, -480); kam.updateMatrixWorld(); k.guncelle(kam, 42, true);
+  const acik = planlar.filter((p) => k.yakinMi(p.i)); expect(acik.length).toBeGreaterThan(4); for (const p of planlar) { const u = Math.min(...p.ust.map((q) => uzaklik(q, [-448, -480]))); if (u < 38) expect(k.yakinMi(p.i)).toBe(true); if (u > 60) expect(k.yakinMi(p.i)).toBe(false); }
+  const s = say(k.grup); console.log("telefon katman", s); expect(s.c).toBeLessThan(90);
+  kam.position.x += 5000; kam.updateMatrixWorld(); k.guncelle(kam, 42, true); expect(planlar.some((p) => k.yakinMi(p.i))).toBe(false); k.kapat();
 });

@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "harita": "tsx araclar/isle.ts",
-    "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts"
+    "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts",
+    "e2e": "playwright test --trace off"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -24,6 +25,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.63.0",
     "@types/clipper-lib": "^6.4.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

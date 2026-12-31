@@ -407,10 +407,12 @@
   "yazar": "Poly Haven",
   "dosyalar": {
    "yuksek": [
-    "model/agac-yuksek.glb"
+    "model/agac-yuksek.glb",
+    "model/agac-dusuk.glb"
    ],
    "dusuk": [
-    "model/agac-dusuk.glb"
+    "model/agac-dusuk.glb",
+    "model/agac-uzak.glb"
    ]
   },
   "ucgen": 27751

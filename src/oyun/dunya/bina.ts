@@ -4,6 +4,8 @@ import type { Malzemeler } from "./malzeme";
 import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
 import type { Aciklik, BinaPlani, Cephe } from "./plan";
 
+/** Golge dusuren parcalar; kucukler golge gecisine girmez. */
+const GOLGELI = new Set(["demir", "duvar", "kapali", "tente", "klima", "camasir", "gunes", "baca"]);
 const GIRINTI = 0.12, SIVA = 2.4;
 export const DUKKANLAR: [ad: string, renk: number][] = [["UMUT BAKKAL|Tekel Bayi • Şarküteri", 0xb3202a], ["HALK EKMEK FIRINI|Taş Fırın • Simit • Pide", 0xe0a126], ["MERKEZ ECZANESİ", 0xc4121d], ["KARDEŞLER ERKEK KUAFÖRÜ", 0x123f7d], ["DOSTLAR ÇAY OCAĞI|Oyun Salonu", 0x0b5a33], ["BEREKET MANAV|Sebze • Meyve", 0x2c7430], ["USTA TERZİ|Tadilat Yapılır", 0x5d2a52], ["ANADOLU LOKANTASI|Ev Yemekleri • Döner", 0x9a3014], ["GÜVEN KASAP|Dana • Kuzu • Tavuk", 0x86131e], ["ÖZLEM KIRTASİYE|Fotokopi • Oyuncak", 0x0d6e73], ["YILDIZ EMLAK|Kiralık • Satılık", 0x1c2d4f], ["CAN TELEFON|Tamir • Aksesuar", 0x2a2a2e]];
 const TENTE = [0x9c2a24, 0x1f5c3a, 0x274c84, 0xb0752a, 0x6d2b4d];
@@ -42,13 +44,13 @@ function kiremitCati(p: BinaPlani, kiremit: Yuzey, sacak: Yuzey) {
   yuz(y(A), y(B), r1, r1); yuz(y(B), y(C), r2, r1); yuz(y(C), y(D), r2, r2); yuz(y(D), y(A), r1, r2);
   // Sacak alti ve alni
   const g = new THREE.Color(0xd8d2c4), alt = p.h - 0.03;
-  k.forEach((q, i) => { const s = k[(i + 1) % 4], a = u[i], b = u[(i + 1) % 4], d = p.cepheler[i].d; sacak.dortgen([[q[0], alt, q[1]], [s[0], alt, s[1]], [s[0], h0 + 0.02, s[1]], [q[0], h0 + 0.02, q[1]]], [d[0], 0, d[1]], [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], g); sacak.dortgen([[a[0], alt, a[1]], [b[0], alt, b[1]], [s[0], alt, s[1]], [q[0], alt, q[1]]], [0, -1, 0], [[0, 0], [1, 0], [1, 0.2], [0, 0.2]], g); });
+  k.forEach((q, i) => { const s = k[(i + 1) % 4], a = u[i], b = u[(i + 1) % 4], d = p.cepheler[i].d; sacak.dortgen([[q[0], alt, q[1]], [s[0], alt, s[1]], [s[0], h0 + 0.02, s[1]], [q[0], h0 + 0.02, q[1]]], [d[0], 0, d[1]], [[0.02, 0.5], [0.03, 0.5], [0.03, 0.55], [0.02, 0.55]], g); sacak.dortgen([[a[0], alt, a[1]], [b[0], alt, b[1]], [s[0], alt, s[1]], [q[0], alt, q[1]]], [0, -1, 0], [[0.02, 0.5], [0.03, 0.5], [0.03, 0.55], [0.02, 0.55]], g); });
   return { r1, r2, h1 };
 }
 /** Duz cati: cokgen yuzey ve 0,9 m korkuluk duvari. */
 function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean) {
   const o = y.k.length / 3, gri = new THREE.Color(0x8d8a83), h = p.h - 0.02;
-  for (const q of p.ust) { y.k.push(q[0], h, q[1]); y.n.push(0, 1, 0); y.uv.push(q[0] / 3, q[1] / 3); y.c.push(gri.r, gri.g, gri.b); }
+  for (const q of p.ust) { y.k.push(q[0], h, q[1]); y.n.push(0, 1, 0); y.uv.push(korkuluk ? q[0] / 3 : 0.02, korkuluk ? q[1] / 3 : 0.5); y.c.push(gri.r, gri.g, gri.b); }
   for (const f of THREE.ShapeUtils.triangulateShape(p.ust.map((q) => new THREE.Vector2(q[0], q[1])), [])) { const [a, b, c] = f, A = p.ust[a], B = p.ust[b], C = p.ust[c], s = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]); if (s > 0) y.s.push(o + a, o + b, o + c); else y.s.push(o + a, o + c, o + b); }
   if (!korkuluk) return;
   for (const c of p.cepheler) { const H = p.h + 0.85, uv = [[0, 0], [c.L / SIVA, 0], [c.L / SIVA, 0.36], [0, 0.36]], e = 0.18; y.dortgen([nokta(c, 0, p.h, 0), nokta(c, c.L, p.h, 0), nokta(c, c.L, H, 0), nokta(c, 0, H, 0)], [c.d[0], 0, c.d[1]], uv, renk); y.dortgen([nokta(c, c.L, p.h, -e), nokta(c, 0, p.h, -e), nokta(c, 0, H, -e), nokta(c, c.L, H, -e)], [-c.d[0], 0, -c.d[1]], uv, renk); y.dortgen([nokta(c, 0, H, 0), nokta(c, c.L, H, 0), nokta(c, c.L, H, -e), nokta(c, 0, H, -e)], [0, 1, 0], uv, beyaz); }
@@ -57,25 +59,10 @@ function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean)
 let geoBellek: Record<ParcaAdi, THREE.BufferGeometry> | undefined;
 const camGeo = new THREE.PlaneGeometry(1, 1), tabelaGeo = new THREE.BoxGeometry(1, 1, 1);
 
-export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "uzak"): THREE.Group {
-  const g = new THREE.Group(), siva = new Yuzey(), kiremit = new Yuzey();
-  const koy = (geo: THREE.BufferGeometry, mt: THREE.Material | THREE.Material[], golge = true) => { const o = new THREE.Mesh(geo, mt); o.castShadow = golge; o.receiveShadow = true; g.add(o); };
-  if (a === "uzak") {
-    const cephe = new Yuzey();
-    for (const p of planlar) {
-      const r = new THREE.Color(p.renk);
-      for (const c of p.cepheler) {
-        const uv = c.tur === "bitisik" || !c.n ? 0 : 1, y0 = p.taban, L = c.L;
-        // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
-        const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02), V = (h: number) => (h - p.zeminH) / p.katH;
-        cephe.dortgen([nokta(c, 0, y0, 0), nokta(c, L, y0, 0), nokta(c, L, p.h, 0), nokta(c, 0, p.h, 0)], [c.d[0], 0, c.d[1]], [[U(0), V(y0)], [U(L), V(y0)], [U(L), V(p.h)], [U(0), V(p.h)]], r);
-      }
-      if (p.cati === "kiremit") kiremitCati(p, kiremit, siva); else terasCati(p, siva, r, false);
-    }
-    koy(cephe.geo(), m.uzakCephe); koy(siva.geo(), m.siva); koy(kiremit.geo(), m.kiremit); return g;
-  }
-
-  const T: Tekrar = new Map(), G = (geoBellek ??= parcaGeometrileri());
+/** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
+export function yakinParcala(planlar: BinaPlani[]) {
+  const siva = new Yuzey(), kiremit = new Yuzey();
+  const T: Tekrar = new Map();
   const ekle = (ad: string, x: THREE.Matrix4, c: THREE.Color = beyaz) => { let l = T.get(ad); if (!l) T.set(ad, (l = { m: [], c: [] })); l.m.push(x); l.c.push(c); };
   for (const p of planlar) {
     const r = (t: number) => sabitRastgele(p.i, t), renk = new THREE.Color(p.renk), vurgu = new THREE.Color(p.vurgu), zeminRenk = r(30) < 0.4 ? vurgu : renk.clone().multiplyScalar(0.88);
@@ -116,14 +103,26 @@ export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "u
     if (p.cati === "kiremit") { const k = kiremitCati(p, kiremit, siva), t = 0.3 + 0.4 * r(36), bx = k.r1[0] + (k.r2[0] - k.r1[0]) * t, bz = k.r1[2] + (k.r2[2] - k.r1[2]) * t; ekle("baca", dur(bx, k.h1 - 0.35, bz, don)); if (r(37) < 0.6) ekle("canak", dur(bx + 0.9, k.h1 + 0.35, bz, 0.5)); }
     else { terasCati(p, siva, renk, p.h > 4); if (p.kat > 2) { ekle("kutu", new THREE.Matrix4().makeRotationY(don).scale(new THREE.Vector3(2.6, 2.4, 3.2)).setPosition(ox, p.h + 1.2, oz), renk); ekle("baca", dur(ox + 2, p.h, oz + 1.3, don)); } if (r(38) < 0.4 && p.kat > 1) ekle("gunes", dur(ox - 2.2, p.h, oz - 1, 0)); for (let j = 0; j < 3; j++) if (r(41 + j) < 0.5 && p.kat > 1) ekle("canak", dur(ox + (r(44 + j) - 0.5) * 5, p.h + 0.7, oz + (r(47 + j) - 0.5) * 4, 0.4 + r(50 + j) * 0.3)); }
   }
-  koy(siva.geo(), m.siva); koy(kiremit.geo(), m.kiremit);
-  for (const [ad, l] of T) {
-    const tab = ad.startsWith("tabela"), cam = ad.startsWith("cam") && ad !== "camasir", d = tab ? DUKKANLAR[Number(ad.slice(6))] : undefined, metal = m.metal;
-    const o = new THREE.InstancedMesh(tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi], d ? [metal, metal, metal, metal, m.levha("dukkan", d[0], d[1]), metal] : ad === "cam" ? m.cam : ad === "camDukkan" ? m.camDukkan : ["duvar", "kapali", "kutu"].includes(ad) ? m.parcaSiva : m.parca, l.m.length);
-    l.m.forEach((x, i) => o.setMatrixAt(i, x)); if (l.c.some((c) => c !== beyaz)) l.c.forEach((c, i) => o.setColorAt(i, c));
-    o.castShadow = !cam && ad !== "parmaklik"; o.receiveShadow = true; o.name = ad; o.computeBoundingSphere(); g.add(o);
-  }
-  return g;
+  return { siva, kiremit, T };
+}
+export function uzakParcala(planlar: BinaPlani[]) {
+  const cephe = new Yuzey(), kiremit = new Yuzey();
+    for (const p of planlar) {
+      const r = new THREE.Color(p.renk);
+      for (const c of p.cepheler) {
+        const uv = c.tur === "bitisik" || !c.n ? 0 : 1, y0 = p.taban, L = c.L;
+        // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
+        const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02), V = (h: number) => (h - p.zeminH) / p.katH;
+        cephe.dortgen([nokta(c, 0, y0, 0), nokta(c, L, y0, 0), nokta(c, L, p.h, 0), nokta(c, 0, p.h, 0)], [c.d[0], 0, c.d[1]], [[U(0), V(y0)], [U(L), V(y0)], [U(L), V(p.h)], [U(0), V(p.h)]], r);
+      }
+      if (p.cati === "kiremit") kiremitCati(p, kiremit, cephe); else terasCati(p, cephe, r, false);
+    }
+  return { cephe, kiremit };
+}
+/** Bir parca turunun geometrisi, malzemesi ve golge secimi. */
+export function parcaTuru(ad: string, m: Malzemeler) {
+  const G = (geoBellek ??= parcaGeometrileri()), tab = ad.startsWith("tabela"), cam = ad === "cam" || ad === "camDukkan", d = tab ? DUKKANLAR[Number(ad.slice(6))] : undefined, metal = m.metal;
+  return { geo: tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi], mt: d ? [metal, metal, metal, metal, m.levha("dukkan", d[0], d[1]), metal] : ad === "cam" ? m.cam : ad === "camDukkan" ? m.camDukkan : ["duvar", "kapali", "kutu"].includes(ad) ? m.parcaSiva : m.parca, golge: tab || GOLGELI.has(ad) };
 }
 
 /** Duvarlar: zemin kati iceride, ust katlar dista; cikmanin alti bos kalir. */

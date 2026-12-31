@@ -44,7 +44,7 @@ function seyrelt(p: Primitive, hedef: number) {
   for (let i = 0; i < ix.length; i += 3) { const a = bul(ix[i]); ata[bul(ix[i + 1])] = a; ata[bul(ix[i + 2])] = a; }
   const grup = new Map<number, Set<number>>();
   for (let i = 0; i < ix.length; i++) { const a = bul(ix[i]); let g = grup.get(a); if (!g) grup.set(a, (g = new Set())); g.add(ix[i]); }
-  const l = [...grup.values()].filter((g) => g.size > 5), oran = Math.min(1, hedef / 4 / l.length), buyume = Math.min(2.2, Math.sqrt(1 / oran) * 0.8), sira: number[] = [], kn = k.getArray()!;
+  const l = [...grup.values()].filter((g) => g.size > 5), oran = Math.min(1, hedef / 4 / l.length), buyume = Math.min(hedef < 5000 ? 3 : 2.2, Math.sqrt(1 / oran) * 0.8), sira: number[] = [], kn = k.getArray()!;
   l.forEach((g, i) => {
     if (sabitRastgele(i, 3) > oran) return;
     const v = [...g], m = [0, 0, 0];
@@ -65,7 +65,7 @@ function seyrelt(p: Primitive, hedef: number) {
 
 async function agac(): Promise<Varlik> {
   let ucgen = 0;
-  const uret = async (k: "yuksek" | "dusuk") => {
+  const uret = async (k: "yuksek" | "dusuk" | "uzak") => {
     const d = await phModel("tree_small_02"); d.createExtension(EXTTextureWebP).setRequired(true);
     await MeshoptSimplifier.ready;
     for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
@@ -73,14 +73,14 @@ async function agac(): Promise<Varlik> {
       p.getMaterial()!.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setRoughnessFactor(0.85).setMetallicFactor(0);
       for (const s of p.listSemantics()) if (!["POSITION", "NORMAL", "TEXCOORD_0"].includes(s)) p.setAttribute(s, null);
       const once = p.getIndices()!.getCount() / 3;
-      if (yaprak) { const h = k === "yuksek" ? 26000 : 9000; console.log("yaprak", once, seyrelt(p, h)); }
-      else { const h = k === "yuksek" ? 3000 : 1000, s = seyreltDal(p, h); p.getIndices()!.setArray(Uint32Array.from(s)); console.log("dal", p.getMaterial()!.getName(), once, s.length / 3); }
+      if (yaprak) { const h = k === "yuksek" ? 26000 : k === "dusuk" ? 9000 : 3200; console.log("yaprak", once, seyrelt(p, h)); }
+      else { const h = k === "yuksek" ? 3000 : k === "dusuk" ? 1000 : 350, s = seyreltDal(p, h); p.getIndices()!.setArray(Uint32Array.from(s)); console.log("dal", p.getMaterial()!.getName(), once, s.length / 3); }
     }
     await d.transform(prune({ keepLeaves: true }), flatten(), join(), weld(), textureCompress({ encoder: sharp, targetFormat: "webp", resize: k === "yuksek" ? [1024, 1024] : [512, 512] }), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
     if (k === "yuksek") ucgen = say(d);
     return yaz(`model/agac-${k}.glb`, await (await io()).writeBinary(d));
   };
-  return { ad: "agac", tur: "agac", kaynak: "https://polyhaven.com/a/tree_small_02", lisans: "CC0", yazar: "Poly Haven", dosyalar: { yuksek: [await uret("yuksek")], dusuk: [await uret("dusuk")] }, ucgen };
+  return { ad: "agac", tur: "agac", kaynak: "https://polyhaven.com/a/tree_small_02", lisans: "CC0", yazar: "Poly Haven", dosyalar: { yuksek: [await uret("yuksek"), "model/agac-dusuk.glb"], dusuk: [await uret("dusuk"), await uret("uzak")] }, ucgen };
 }
 const seyreltDal = (p: Primitive, h: number) => {
   const ix = Uint32Array.from(p.getIndices()!.getArray()!), k = Float32Array.from(p.getAttribute("POSITION")!.getArray()!);

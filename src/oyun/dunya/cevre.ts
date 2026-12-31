@@ -1,0 +1,40 @@
+// Haritadan kurulan dunya: zemin, binalar (yakin ve uzak gorunum), sokak esyalari.
+import * as THREE from "three";
+import { noktalar, type Parca, type Temel } from "../../ortak/bicim";
+import { icinde, uzaklik, type Nokta } from "../../ortak/geo";
+import { json } from "../yukle";
+import { binaCarpisma } from "./bina";
+import { BinaKatmani } from "./katman";
+import { Esyalar, esyaPlani, type EsyaPlani } from "./esya";
+import type { Malzemeler } from "./malzeme";
+import { binaPlani, type BinaPlani } from "./plan";
+import { yolKur, type AdliParca, type YolSonucu } from "./yol";
+
+/** Ornek bolge ortadadir; cevresindeki parcalar ufku doldurur. */
+export const PARCALAR = { u: [-3, 0], v: [-4, -1] }, SINIR = { x: [-748, 248], z: [-998, -2] };
+const ara = () => new Promise<void>((r) => setTimeout(r, 0));
+
+export class Cevre {
+  readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; private sokaklar: { ad: string; p: Nokta[] }[] = [];
+  private constructor(readonly parcalar: AdliParca[], readonly planlar: BinaPlani[], readonly yol: YolSonucu, readonly esya: Esyalar, readonly esyaPlan: EsyaPlani, readonly binaDuvar: ReturnType<typeof binaCarpisma>, m: Malzemeler, adlar: string[]) {
+    this.binalar = new BinaKatmani(planlar, m); this.grup.add(yol.gorsel, esya.grup, this.binalar.grup);
+    for (const p of parcalar) for (const y of p.y) if (y.ad !== undefined && y.s <= 5) this.sokaklar.push({ ad: adlar[y.ad], p: noktalar(y.p) });
+  }
+  static async kur(kok: string, m: Malzemeler, s: AbortSignal, ilerle: (o: number) => void): Promise<Cevre> {
+    const temel = await json<Temel>(`${kok}harita/temel.json`, s), adlar: string[] = []; for (let u = PARCALAR.u[0]; u <= PARCALAR.u[1]; u++) for (let v = PARCALAR.v[0]; v <= PARCALAR.v[1]; v++) if (temel.parcalar.includes(`${u}_${v}`)) adlar.push(`${u}_${v}`);
+    let n = 0; const ps = await Promise.all(adlar.map(async (ad): Promise<AdliParca> => { const p = await json<Parca>(`${kok}harita/${ad}.json`, s); ilerle((++n / adlar.length) * 0.5); return { ad, ...p }; }));
+    await ara(); const yol = yolKur(ps, m, temel.adlar); ilerle(0.65); await ara(); s.throwIfAborted();
+    const planlar = binaPlani(ps.flatMap((p) => p.b), yol.yukseklik); ilerle(0.75); await ara(); s.throwIfAborted();
+    const iz = new Map<string, Nokta[][]>(); for (const p of planlar) for (let u = Math.floor((p.orta[0] - 40) / 20); u <= Math.floor((p.orta[0] + 40) / 20); u++) for (let v = Math.floor((p.orta[1] - 40) / 20); v <= Math.floor((p.orta[1] + 40) / 20); v++) { if (p.ust.every((q) => q[0] < u * 20 || q[0] > u * 20 + 20) && p.ust.every((q) => q[1] < v * 20 || q[1] > v * 20 + 20) && !icinde([u * 20 + 10, v * 20 + 10], p.ust)) continue; const k = `${u},${v}`, l = iz.get(k); if (l) l.push(p.ust); else iz.set(k, [p.ust]); }
+    const icerde = (q: Nokta) => (iz.get(`${Math.floor(q[0] / 20)},${Math.floor(q[1] / 20)}`) ?? []).some((h) => icinde(q, h)), ep = esyaPlani(ps, planlar, yol.yukseklik, icerde), es = new Esyalar(ep, m, yol.yukseklik); ilerle(0.85); await ara(); s.throwIfAborted();
+    const c = new Cevre(ps, planlar, yol, es, ep, binaCarpisma(planlar), m, temel.adlar); ilerle(1); return c;
+  }
+  /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */
+  guncelle(k: THREE.PerspectiveCamera, yakin: number, hepsi = false) { this.binalar.guncelle(k, yakin, hepsi); this.esya.guncelle(k.position, yakin); }
+  private birak(g: THREE.Object3D) { g.traverse((o) => { const n = o as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if ((n as THREE.Mesh).isMesh) (n as THREE.Mesh).geometry.dispose(); }); g.removeFromParent(); }
+  sokakAdi(x: number, z: number): string {
+    let e = 14, ad = ""; for (const s of this.sokaklar) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = uzaklik([a[0] + dx * t, a[1] + dz * t], [x, z]); if (d < e) { e = d; ad = s.ad; } }
+    return ad;
+  }
+  kapat() { this.esya.kapat(); this.binalar.kapat(); this.birak(this.grup); }
+}

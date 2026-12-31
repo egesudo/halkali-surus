@@ -1,0 +1,26 @@
+export type Basamak = "yuksek" | "orta" | "dusuk";
+const SIRA: Basamak[] = ["dusuk", "orta", "yuksek"];
+export interface KaliteAyari { doku: "yuksek" | "dusuk"; golge: number; golgeAlani: number; ao: boolean; isima: boolean; oran: number; yakin: number; yaya: number; keskinlik: number }
+export const AYARLAR: Record<Basamak, KaliteAyari> = {
+  yuksek: { doku: "yuksek", golge: 4096, golgeAlani: 150, ao: true, isima: true, oran: 1.5, yakin: 80, yaya: 24, keskinlik: 8 },
+  orta: { doku: "dusuk", golge: 2048, golgeAlani: 90, ao: false, isima: false, oran: 1.5, yakin: 42, yaya: 14, keskinlik: 4 },
+  dusuk: { doku: "dusuk", golge: 1024, golgeAlani: 70, ao: false, isima: false, oran: 1, yakin: 30, yaya: 8, keskinlik: 2 },
+};
+
+/** Kare surelerine bakip basamagi degistirir. */
+export class KaliteSecici {
+  private yavas = 0; private hizli = 0; private indi = false;
+  constructor(public basamak: Basamak, private tavan: Basamak = "yuksek") {}
+  /** Basamak degistiyse yenisini dondurur. */
+  kare(ms: number): Basamak | undefined {
+    if (ms > 500) return;
+    this.yavas = ms > 33.4 ? this.yavas + ms : Math.max(0, this.yavas - ms * 2); this.hizli = ms < 14 ? this.hizli + ms : 0;
+    const i = SIRA.indexOf(this.basamak);
+    if (this.yavas >= 2000) { this.yavas = 0; if (i > 0) { this.indi = true; return (this.basamak = SIRA[i - 1]); } }
+    if (this.hizli >= 10000) { this.hizli = 0; if (!this.indi && i < SIRA.indexOf(this.tavan)) return (this.basamak = SIRA[i + 1]); }
+  }
+}
+export const ilkBasamak = (): [Basamak, Basamak] => {
+  const istek = new URLSearchParams(location.search).get("kalite"); if (istek === "yuksek" || istek === "orta" || istek === "dusuk") return [istek, istek];
+  const telefon = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600; return telefon ? ["orta", "orta"] : ["yuksek", "yuksek"];
+};

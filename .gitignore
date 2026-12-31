@@ -45,3 +45,5 @@ next-env.d.ts
 /public/varlik
 /.superpowers
 /veri/onbellek
+/test-results
+/playwright-report
