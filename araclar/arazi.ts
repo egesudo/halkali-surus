@@ -1,6 +1,7 @@
 // Yukseklik alani: uydu yukseltisini yol agina uydurur. Yol boyuna egim sinirinda, enine duz; kopruler araziden bagimsiz duz gecer.
 import { readFileSync } from "node:fs";
 import { ARALIK, araziYaz, KENAR } from "../src/ortak/arazi";
+import { KALDIRIM } from "../src/ortak/zemin";
 import { PARCA, type KabaArazi } from "../src/ortak/bicim";
 import { BOYLAM0, ENLEM0, icinde, KX, KZ, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "./yollar";
@@ -46,6 +47,8 @@ export function demOku(dosya = "veri/arazi.json"): Yukselti {
 
 const SIK = 6,
   OMUZ = 1.5,
+  /** Kaldirim da yolun kotunda gider; yamac kaldirimin arkasindan baslar. */
+  kenarPayi = (y: Yol) => Math.max(OMUZ, (KALDIRIM[y.sinif] ?? 0) + 0.4),
   GECIS = 12,
   /** Kiyisi bundan cok alcalan su gol degil deredir. */ DERE = 5;
 /** Yol kenarindaki topragin en dik hali (metre basina). */
@@ -312,7 +315,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         b = y.p[i],
         A = d.get(y.dugum[i - 1])!,
         B = d.get(y.dugum[i])!,
-        g = y.g / 2 + OMUZ,
+        g = y.g / 2 + kenarPayi(y),
         s = { no: y.kimlik, a, b, ha: A.x - A.y, hb: B.x - B.y, g },
         r = g + GECIS;
       // Yerden kopmus tabliye araziyi cekmez
