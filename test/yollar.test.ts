@@ -68,6 +68,60 @@ test("kopru rampasi 75 metrede iner, dugum kotlari ortak", () => {
   expect(l[1].y[3]).toBe(0);
   expect(enDik(l)).toBeLessThanOrEqual(0.08 + 1e-6);
 });
+test("ana yolun kenarina binen katilma kolu onunla ayni kotta gider, ayrilinca yumusak iner", () => {
+  // Kopruden inen ana yola aciyla katilan kol; kolun oteki ucu yerdeki ara yola baglanir
+  const l = yolKur(
+      ham(
+        y(
+          1,
+          [1, 2],
+          [
+            [-60, 0],
+            [0, 0],
+          ],
+          { bridge: "yes", layer: "1", highway: "primary", lanes: "3" },
+        ),
+        y(
+          2,
+          [2, 3, 4],
+          [
+            [0, 0],
+            [40, 0],
+            [300, 0],
+          ],
+          { highway: "primary", lanes: "3" },
+        ),
+        y(
+          3,
+          [5, 6, 7, 3],
+          [
+            [-28, 14],
+            [2, 10.5],
+            [16, 6.5],
+            [40, 0],
+          ],
+          { highway: "primary_link" },
+        ),
+        y(
+          4,
+          [8, 5],
+          [
+            [-120, 16],
+            [-28, 14],
+          ],
+          { highway: "residential" },
+        ),
+      ),
+      bosDuzeltme,
+    ),
+    [, ana, kol, ara] = l,
+    anaKot = (x: number) => (x < 0 ? 6 : Math.max(0, 6 - 0.08 * x));
+  kol.p.forEach(([x, z], i) => {
+    if (z < (ana.g + kol.g) / 2 - 0.3) expect(Math.abs(kol.y[i] - anaKot(x)), `${x},${z}`).toBeLessThan(0.1);
+  });
+  expect(enDik(l)).toBeLessThanOrEqual(0.14);
+  expect(ara.y[0]).toBe(0);
+});
 test("silYol yolu cikarir, otekilerin kotu durur", () => {
   const h = ham(
     y(
@@ -130,7 +184,8 @@ test("gercek veri: capraz gecislerde aciklik ve egim", () => {
   const c = caprazlar(yollar).filter((q) => q.kotFarkli && kutuda(q.p));
   expect(c.length).toBeGreaterThan(5);
   expect(c.filter((q) => q.fark < 4.5 - 1e-6).map((q) => [q.a, q.b, q.p.map(Math.round), +q.fark.toFixed(2)])).toEqual([]);
-  expect(enDik(yollar)).toBeLessThanOrEqual(0.142);
+  // Virajin icinde ana yola binen kol daha kisadir, onun kotunu izlerken biraz diklesir
+  expect(enDik(yollar)).toBeLessThanOrEqual(0.16);
 });
 test("gercek veri: ortak dugumde kot ayni", () => {
   const k = new Map<number, number>();

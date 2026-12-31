@@ -73,14 +73,9 @@ test("kopru ve alt gecitlerde yuzey surer, onu acik, ustu yeterli; ustteki ve al
     }
   console.log(n, "nokta", { bosluk: bosluk.length, engel: engel.length, tavan: tavan.length, zemin: zemin.length });
   for (const l of [bosluk, engel, tavan, zemin]) console.log(l.slice(0, 60).join("\n"), "\n");
-  // Ikitelli kavsaginda ust uste binen kollar ile otoyolun kenarina degen bir ara sokagin ucu (-623,-793) da boyledir
-  // Iki katilma kolu ana rampanin kenarina binen birkac metrede basamakli kalir (kot verisi haritada yok)
-  const bilinen = (l: string[]) =>
-    l.filter((s) => !/ (40071075|858303843) /.test(s) && !/ -(78|79|80|81)\d,-7[5-9]\d /.test(s) && !/ -623,-793 /.test(s));
-  expect(bilinen(bosluk)).toEqual([]);
-  expect(bilinen(engel)).toEqual([]);
-  expect(bilinen(tavan)).toEqual([]);
-  expect(bosluk.length).toBeLessThan(16);
+  expect(bosluk).toEqual([]);
+  expect(engel).toEqual([]);
+  expect(tavan).toEqual([]);
   expect(zemin.length).toBeLessThan(n * 0.004);
   f.kapat();
 }, 60_000);

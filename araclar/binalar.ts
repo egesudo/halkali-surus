@@ -19,8 +19,9 @@ export interface Duzeltmeler {
   silBina: number[];
   silYol: number[];
   yolGenislik: Record<string, number>;
+  /** Yamaca oturan kopru ayagi: dugum -> yerden kot. Tabliye oradan acikliga dogru yukselir. */ ayak: Record<string, number>;
 }
-export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [], yolGenislik: {} };
+export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [], yolGenislik: {}, ayak: {} };
 
 export const UST_GECIT = 4.5;
 const SANAYI = ["warehouse", "industrial", "roof", "garage", "garages", "shed", "service"];

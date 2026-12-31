@@ -140,28 +140,41 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
   const bag = caprazlar(yollar)
     .filter((c) => c.fark > 1.5)
     .flatMap((c) => {
-      const yer = (kimlik: number) => {
+      type Yer = { p: D; q: D; t: number; yon: Nokta; g: number };
+      const yer = (kimlik: number, k: Nokta) => {
         let e = Infinity,
-          s: [D, D, number] | undefined;
+          s: Yer | undefined;
         for (const y of sik)
           if (y.kimlik === kimlik)
             for (let i = 1; i < y.p.length; i++) {
-              const [m, t] = izUzakligi(c.p, y.p[i - 1], y.p[i]);
+              const [a, b] = [y.p[i - 1], y.p[i]],
+                [m, t] = izUzakligi(k, a, b),
+                L = uzaklik(a, b) || 1;
               if (m < e) {
                 e = m;
-                s = [d.get(y.dugum[i - 1])!, d.get(y.dugum[i])!, t];
+                s = { p: d.get(y.dugum[i - 1])!, q: d.get(y.dugum[i])!, t, yon: [(b[0] - a[0]) / L, (b[1] - a[1]) / L], g: y.g };
               }
             }
         return s!;
       };
-      const A = yer(c.a),
-        B = yer(c.b),
-        rel = ([p, q, t]: [D, D, number]) => p.y + (q.y - p.y) * t;
-      return rel(A) > rel(B) ? [[A, B]] : [[B, A]];
+      const A = yer(c.a, c.p),
+        B = yer(c.b, c.p),
+        rel = ({ p, q, t }: Yer) => p.y + (q.y - p.y) * t,
+        [ust, alt, U, V] = rel(A) > rel(B) ? [c.a, c.b, A, B] : [c.b, c.a, B, A],
+        // Alttaki yol tabliyenin iki kenarinda da sigmali, yalniz eksende degil
+        r = (U.g / 2 + 0.6) / Math.max(0.5, Math.abs(U.yon[0] * V.yon[1] - U.yon[1] * V.yon[0]));
+      return [-r, 0, r].map((o): [[D, D, number], [D, D, number]] => {
+        const k: Nokta = [c.p[0] + V.yon[0] * o, c.p[1] + V.yon[1] * o],
+          [x, z] = [yer(ust, k), yer(alt, k)];
+        return [
+          [x.p, x.q, x.t],
+          [z.p, z.q, z.t],
+        ];
+      });
     });
   // Yan yana ayni kattaki paralel yollar (bolunmus cadde, katilma kolu) ayni kotta gider: aralarinda basamak olmaz.
   // Aralari acildikca kot farki, aradaki sevin tasiyacagi kadar olabilir (pay)
-  const esler: { n: D; a: D; b: D; t: number; pay: number }[] = [],
+  const esler: { n: D; a: D; b: D; t: number; pay: number; biner: boolean }[] = [],
     yanlar = new Map<string, { y: Yol; i: number }[]>(),
     Y = 20;
   for (const y of sik)
@@ -178,7 +191,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         const u = Math.floor(q[0] / Y),
           v = Math.floor(q[1] / Y),
           [p0, p1] = [y.p[Math.max(0, j - 1)], y.p[Math.min(y.p.length - 1, j + 1)]],
-          en = new Map<number, { m: number; a: D; b: D; t: number; pay: number }>();
+          en = new Map<number, { m: number; a: D; b: D; t: number; pay: number; biner: boolean }>();
         for (let du = -1; du <= 1; du++)
           for (let dv = -1; dv <= 1; dv++)
             for (const { y: o, i } of yanlar.get(`${u + du},${v + dv}`) ?? []) {
@@ -192,13 +205,14 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
               // Acili yol ancak otekinin asfaltina giriyorsa eslenir
               if (m > o.g / 2 && Math.abs(ax * bx + az * bz) < 0.85 * Math.hypot(ax, az) * Math.hypot(bx, bz)) continue;
               if (Math.abs(a.y + (b.y - a.y) * t - y.y[j]) > 1.2) continue;
-              en.set(o.kimlik, { m, a, b, t, pay: Math.max(0, bosluk - 1) * SEV });
+              en.set(o.kimlik, { m, a, b, t, pay: Math.max(0, bosluk - 1) * SEV, biner: bosluk < 0 });
             }
-        for (const { a, b, t, pay } of en.values()) esler.push({ n: d.get(y.dugum[j])!, a, b, t, pay });
+        for (const { a, b, t, pay, biner } of en.values()) esler.push({ n: d.get(y.dugum[j])!, a, b, t, pay, biner });
       });
   const esle = () => {
-    for (const { n, a, b, t, pay } of esler) {
-      const fark = n.x - n.y - (a.x - a.y) * (1 - t) - (b.x - b.y) * t;
+    for (const { n, a, b, t, pay, biner } of esler) {
+      // Ust uste binen kollarin yuzeyi, yalniz komsu olanlarin zemini esitlenir
+      const fark = n.x - a.x * (1 - t) - b.x * t - (biner ? 0 : n.y - a.y * (1 - t) - b.y * t);
       if (Math.abs(fark) <= pay) continue;
       const f = (fark - Math.sign(fark) * pay) / (1 + (1 - t) ** 2 + t * t);
       n.x -= f;
@@ -215,18 +229,32 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
     }
   };
   // Tabliye ve rampada dusey kurba: yerden yuksek ara noktada egim birden degismez (alt gecit derinligini korur)
-  const komsu = new Map<D, { q: D; L: number }[]>();
+  const komsu = new Map<D, { q: D; L: number; d: Nokta }[]>();
   for (const y of sik)
     for (let i = 1; i < y.p.length; i++) {
       const [a, b] = [d.get(y.dugum[i - 1])!, d.get(y.dugum[i])!],
-        L = Math.max(uzaklik(y.p[i - 1], y.p[i]), 0.3);
-      for (const [n, q] of [
-        [a, b],
-        [b, a],
-      ])
-        if (n.y > 0.3) (komsu.get(n) ?? komsu.set(n, []).get(n)!).push({ q, L });
+        L = Math.max(uzaklik(y.p[i - 1], y.p[i]), 0.3),
+        yon: Nokta = [(y.p[i][0] - y.p[i - 1][0]) / L, (y.p[i][1] - y.p[i - 1][1]) / L];
+      for (const [n, q, s] of [
+        [a, b, 1],
+        [b, a, -1],
+      ] as const)
+        if (n.y > 0.3) (komsu.get(n) ?? komsu.set(n, []).get(n)!).push({ q, L, d: [yon[0] * s, yon[1] * s] });
     }
-  const kurba = [...komsu].filter(([, l]) => l.length === 2),
+  // Catallanan dugumde duz devam eden iki kol yumusatilir
+  const kurba = [...komsu].flatMap(([n, l]) => {
+      let en = -0.9,
+        s: [(typeof l)[0], (typeof l)[0]] | undefined;
+      for (let i = 1; i < l.length; i++)
+        for (let j = 0; j < i; j++) {
+          const c = l[i].d[0] * l[j].d[0] + l[i].d[1] * l[j].d[1];
+          if (l.length === 2 || c < en) {
+            en = c;
+            s = [l[j], l[i]];
+          }
+        }
+      return s ? [[n, s] as const] : [];
+    }),
     kurbala = (k: number) => {
       for (const [n, [a, b]] of kurba) n.x += ((a.q.x * b.L + b.q.x * a.L) / (a.L + b.L) - n.x) * k;
     };
