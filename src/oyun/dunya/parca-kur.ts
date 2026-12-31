@@ -1,5 +1,5 @@
 // Tek harita parcasinin butun hesabi: iscide (Web Worker) ya da sinamada calisir. Sonuc duz veridir, kopyasiz aktarilir.
-import { koridorKur, type Koridor } from "./koridor";
+import { gecitBaslari, koridorKur, type Koridor } from "./koridor";
 import type { TrafikAgi } from "../trafik/serit";
 import * as THREE from "three";
 import { UZAK_KATMAN } from "../golge";
@@ -110,8 +110,10 @@ export class ParcaKurucu {
   async kur(ad: string): Promise<ParcaVerisi> {
     const [u, v] = ad.split("_").map(Number),
       yan = YAN.map(([a, b]) => `${u + a}_${v + b}`).filter((k) => this.varOlan.has(k)),
-      [arac, [p, ...komsu]] = await Promise.all([this.koridor(), Promise.all([ad, ...yan].map((k) => this.getir(k)))]);
+      [serit, [p, ...komsu]] = await Promise.all([this.koridor(), Promise.all([ad, ...yan].map((k) => this.getir(k)))]);
     for (const k of [p, ...komsu]) this.arazi.ekle(k.ad, k.e);
+    const gecitte = gecitBaslari([p, ...komsu]),
+      arac: Koridor = (x, z, r, h) => gecitte(x, z, r) || !!serit?.(x, z, r, h);
     const kotlar = komsu.map((k) => {
       let q = this.kotlar.get(k.ad);
       if (!q) {
@@ -183,7 +185,7 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
-    const levhalar = levhaKur(p, yol, icerde, arac ?? (() => false), this.m, esya.engeller);
+    const levhalar = levhaKur(p, yol, icerde, arac, this.m, esya.engeller);
     for (const o of levhalar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...levhalar.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }, [

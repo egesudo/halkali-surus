@@ -833,14 +833,17 @@ export class Yayalar {
         kala = Math.max(0, u - a.boy / 2) / v;
         const t = Math.sign(w) || 1,
           yol = [t, -t].flatMap((q) => [0, 0.7, -0.7].map((b) => Math.atan2(n * q, -c * q) + b));
-        const e =
-          yol.find((q) =>
-            [0.6, 1.2, 1.8].every((m) => {
-              const x = y.x + Math.sin(q) * m,
-                z = y.z + Math.cos(q) * m;
-              return !ag.dolu(x, z, 0.3) && (yolda || !ag.asfaltta(x, z));
-            }),
-          ) ?? yol[0];
+        // Kac adim bos: once kaldirimda 1,8 m; yoksa en cok yer olan yan, gerekirse yola
+        const bos = (q: number, yolaDa: boolean) => {
+          let k = 0;
+          for (; k < 3; k++) {
+            const x = y.x + Math.sin(q) * (k + 1) * 0.6,
+              z = y.z + Math.cos(q) * (k + 1) * 0.6;
+            if (ag.dolu(x, z, 0.3) || (!yolaDa && ag.asfaltta(x, z))) break;
+          }
+          return k;
+        };
+        const e = yol.find((q) => bos(q, yolda) === 3) ?? yol.reduce((i, q) => (bos(q, true) > bos(i, true) ? q : i), yol[0]);
         hx = y.x + Math.sin(e) * 3;
         hz = y.z + Math.cos(e) * 3;
         break;

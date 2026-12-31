@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { Parca, Temel } from "../src/ortak/bicim";
+import { gecitBaslari } from "../src/oyun/dunya/koridor";
 import { ParcaKurucu } from "../src/oyun/dunya/parca-kur";
 import { donusHatti, seritHatti, type Hat, type TrafikAgi } from "../src/oyun/trafik/serit";
 
@@ -30,12 +31,14 @@ test("direk, agac, konteyner, tezgah ve levha araclarin gectigi yolda durmaz; so
       q.yer(u, p);
       if (p.y > 1.3 && p.y < 7) ust.push([p.x, p.z, p.y]);
     }
-  const delen: string[] = [];
+  const delen: string[] = [],
+    gecitte: string[] = [];
   const kotu: string[] = [];
   const say: Record<string, number> = {};
   // Ucte bir parca: butun sehir bir dakikayi bulur
   for (const ad of temel.parcalar.filter((_, i) => i % 3 === 0))
     for (const e of (await kurucu.kur(ad)).esya.engeller) {
+      if (gecitBaslari([oku<Parca>(ad)])(e.x, e.z, e.r - 0.05)) gecitte.push(`${e.x.toFixed(0)},${e.z.toFixed(0)} h${e.h}`);
       say[e.h] = (say[e.h] ?? 0) + 1;
       if (e.h >= 5 && ust.some((q) => q[2] < e.h - 0.5 && Math.hypot(q[0] - e.x, q[1] - e.z) < 1.2 + e.r))
         delen.push(`${e.x.toFixed(0)},${e.z.toFixed(0)} h${e.h}`);
@@ -49,6 +52,7 @@ test("direk, agac, konteyner, tezgah ve levha araclarin gectigi yolda durmaz; so
   console.log(kotu.length, say);
   expect(kotu).toEqual([]);
   expect(delen).toEqual([]);
+  expect(gecitte).toEqual([]);
   // Yer degistirme esyayi yok etmemeli
   expect(say[8]).toBeGreaterThan(1700);
   expect(say[5]).toBeGreaterThan(5000);

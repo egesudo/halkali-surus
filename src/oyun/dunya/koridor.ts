@@ -1,4 +1,5 @@
 // Araclarin gectigi yer: serit ve donus hatlarinin cevresi. Sokak esyasi buraya konmaz.
+import type { Parca } from "../../ortak/bicim";
 import { donusHatti, seritHatti, type Hat, type TrafikAgi } from "../trafik/serit";
 
 /** Yarim otobus ve pay. */
@@ -42,4 +43,16 @@ export function koridorKur(ag: Pick<TrafikAgi, "s" | "k">): Koridor {
       }
     return false;
   };
+}
+/** Yaya gecidinin iki basi: kaldirima cikan yer esyayla kapanmaz. */
+export function gecitBaslari(parcalar: Pick<Parca, "c">[]): Koridor {
+  const l = parcalar
+    .flatMap((p) => p.c ?? [])
+    .map((c) => [c.p[0] / 100, c.p[1] / 100, c.g / 200 + 2.1, Math.sin(c.a), Math.cos(c.a)]);
+  return (x, z, r) =>
+    l.some(([X, Z, g, s, k]) => {
+      const a = x - X,
+        b = z - Z;
+      return Math.abs(b * k - a * s) < g + r && Math.abs(a * k + b * s) < 0.75 + r;
+    });
 }

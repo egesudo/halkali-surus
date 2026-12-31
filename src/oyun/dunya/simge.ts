@@ -397,7 +397,7 @@ export function simgeKur(
               const r: Nokta = [c[0] + u[0] * i - u[1] * j * -yn, c[1] + u[1] * i + u[0] * j * -yn];
               return yol.kot(r[0], r[1]) > 0.121 && yol.kot(r[0], r[1]) < 0.4 && !yol.asfaltta(r[0], r[1]) && !icerde(r);
             }) &&
-            !arac(c[0], c[1], 0.4) &&
+            [-1.75, 0, 1.75].every((i) => !arac(c[0] + u[0] * i + u[1] * -yn * 0.6, c[1] + u[1] * i - u[0] * -yn * 0.6, 0.35)) &&
             !yerler.some((r) => uzaklik(r, c) < 6)
           )
             k = c;

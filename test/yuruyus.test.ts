@@ -132,8 +132,8 @@ test("2 saniye icinde carpacak aractan kaldirima kacar; geciste arac gelirken be
   }
 });
 test("40 km/s ile gelen aracin onunden 0,8 saniyede en az 1 m cekilir", () => {
-  for (const yanda of [0, 0.4, -0.4]) {
-    const y = kur(1),
+  for (const [yanda, tohum] of [7, 1, 2, 3, 4, 5].flatMap((s) => [0, 0.4, -0.4].map((q) => [q, s]))) {
+    const y = new Yayalar(ag, 1, TUR, merkez, tohum),
       p = y.liste[0],
       yon = p.yon,
       v = 11.1,
