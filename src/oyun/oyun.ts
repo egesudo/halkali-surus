@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Cevre, SINIR } from "./dunya/cevre";
+import { SINIR } from "./dunya/bolum";
+import { Cevre } from "./dunya/cevre";
 import { malzemeleriKur } from "./dunya/malzeme";
 import { Arac, OTOMOBIL } from "./fizik/arac";
 import { ADIM, FizikDunya, SabitAdim } from "./fizik/dunya";

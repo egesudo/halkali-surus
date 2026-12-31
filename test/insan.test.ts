@@ -20,6 +20,6 @@ function olc(i: Insan, v: number, sn = 4) {
 test.each([["genc_erkek", "yetiskin", 1.13, 1.4], ["genc_kadin", "yetiskin", 1.13, 1.4], ["takim_elbiseli", "yasli", 0.83, 0.97], ["erkek_cocuk", "cocuk", 1.12, 1.28]] as const)("%s: ayak kaymaz, yere basar, ileri bakar", async (ad, tur, a, b) => {
   const m = new InsanModeli(await oku(`${ad}-dusuk`), klip, ad === "genc_kadin" ? "f" : "m", tur, tur === "yasli"), x = new Insan(m, 0.3), y = new Insan(m, 0.8), p = olc(x, a), q = olc(y, b);
   for (const o of [p, q]) { expect(o.kay).toBeLessThan(0.03); expect(Math.abs(o.alt - m.tabanY)).toBeLessThan(0.02); } expect(q.adim).toBeGreaterThan(p.adim * (tur === "cocuk" ? 0.999 : 1.01)); expect(m.boy).toBeGreaterThan(tur === "cocuk" ? 1.1 : 1.55); expect(m.boy).toBeLessThan(2);
-  const s = new THREE.Vector3(), t = new THREE.Vector3(); x.kemik("Bip01_L_Foot").getWorldPosition(s); x.kemik("Bip01_L_Toe0").getWorldPosition(t); expect(t.z).toBeGreaterThan(s.z);
-  const d = new Insan(m, 0.1); for (let i = 0; i < 90; i++) d.guncelle(1 / 60, 0, 0); expect(olc(d, 0, 1).kay).toBeLessThan(0.03); expect(new Set(m.malzemeler).size).toBeGreaterThan(0);
+  const d = new Insan(m, 0.1); for (let i = 0; i < 90; i++) d.guncelle(1 / 60, 0, 0); d.grup.updateMatrixWorld(true); expect(olc(d, 0, 1).kay).toBeLessThan(0.03); expect(new Set(m.malzemeler).size).toBeGreaterThan(0);
+  const s = new THREE.Vector3(), t = new THREE.Vector3(); d.kemik("Bip01_L_Foot").getWorldPosition(s); d.kemik("Bip01_L_Toe0").getWorldPosition(t); expect(t.z).toBeGreaterThan(s.z);
 });

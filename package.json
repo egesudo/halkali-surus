@@ -10,7 +10,8 @@
     "test": "vitest run",
     "harita": "tsx araclar/isle.ts",
     "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "yayin": "next build && tsx araclar/yayin.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

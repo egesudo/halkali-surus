@@ -4,6 +4,7 @@ import { noktalar, type Parca, type Temel } from "../../ortak/bicim";
 import { icinde, uzaklik, type Nokta } from "../../ortak/geo";
 import { json } from "../yukle";
 import { binaCarpisma } from "./bina";
+import { PARCALAR } from "./bolum";
 import { BinaKatmani } from "./katman";
 import { Esyalar, esyaPlani, type EsyaPlani } from "./esya";
 import type { Malzemeler } from "./malzeme";
@@ -11,8 +12,6 @@ import { binaPlani, type BinaPlani } from "./plan";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { yolKur, type AdliParca, type YolSonucu } from "./yol";
 
-/** Ornek bolge ortadadir; cevresindeki parcalar ufku doldurur. */
-export const PARCALAR = { u: [-3, 0], v: [-4, -1] }, SINIR = { x: [-748, 248], z: [-998, -2] };
 const ara = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
