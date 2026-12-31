@@ -145,3 +145,7 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Önü ya da arkası henüz yüklenmemiş parçaya taşan araç bekler
 - Arkası duvara dayalı taşıtta kamera tavanın üstüne çıkar - ilk sınamadaki "otobüsün içine giren kamera" görüntüsünün sebebi büyük ölçüde sınama aracıydı (kamera otomobil ayarında kalmıştı); düzeltme yine de duvar dibindeki gerçek durumu kapatır
 - Tekrar sınamada bulunan: kaldırım taşının dik yanağına boylu boyunca binen teker teması yitiriyor, araç hızla giderken takla atıyordu (otomobil dahil) - 24 cm'den alçak dik yanak artık tekeri taşır, duvara tırmanılmaz
+
+### Vercel yayını
+
+- Doku ve modeller (19 MB) depoya girdi; harita her yayında `veri/ham` içinden üretilir (`vercel.json`) - ikisi de git dışındaydı, Vercel oyunu haritasız kuruyordu - yayın süresi harita üretimi kadar uzar
