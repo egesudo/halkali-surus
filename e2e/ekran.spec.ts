@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-const ac = async (p: Page, q = "?debug&kalite=dusuk") => { await p.goto("/" + q); await expect(p.getByText("km/s")).toBeVisible({ timeout: 80_000 }); };
+// Yalniz ilk test surekli cizer; digerleri donguyu durdurup kareyi elle cizer (yazilimla cizim yavas).
+const ac = async (p: Page, q = "?debug&kalite=dusuk", dongu = false) => { await p.goto("/" + q); await expect(p.getByText("km/s")).toBeVisible({ timeout: 80_000 }); if (!dongu) await p.evaluate(() => (window as unknown as { __oyun: { r: import("three").WebGLRenderer } }).__oyun.r.setAnimationLoop(null)); };
 test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ page }, bilgi) => {
   const hata: string[] = [], dis: string[] = []; let boyut = 0; const isler: Promise<void>[] = [];
   page.on("pageerror", (e) => hata.push(e.message)); page.on("console", (m) => { if (m.type() === "error") hata.push(m.text()); });
   page.on("request", (r) => { if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) dis.push(r.url()); });
   page.on("requestfinished", (r) => { isler.push(r.sizes().then((s) => { boyut += s.responseBodySize; }).catch(() => {})); });
-  await ac(page, bilgi.project.name === "telefon" ? "?debug" : "?debug&kalite=yuksek"); await Promise.all(isler);
+  await ac(page, bilgi.project.name === "telefon" ? "?debug" : "?debug&kalite=yuksek", true); await Promise.all(isler);
   expect(await page.evaluate(() => (window as unknown as { __oyun: { dongu(): number } }).__oyun.dongu())).toBe(1);
   expect(hata).toEqual([]); expect(dis).toEqual([]); console.log(bilgi.project.name, (boyut / 1e6).toFixed(1), "MB", await page.getByText("kare/sn").textContent());
   const [cagri, ucgen] = await page.evaluate(() => { const r = (window as unknown as { __oyun: { r: { info: { render: { calls: number; triangles: number } } } } }).__oyun.r.info.render; return [r.calls, r.triangles]; });
@@ -20,6 +21,13 @@ test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }) => {
 test("harita gelmezse aciklama yazar", async ({ page }) => { await page.route("**/harita/temel.json", (r) => r.fulfill({ status: 503 })); await page.goto("/"); await expect(page.getByText("Harita açılamadı. Bağlantını kontrol edip sayfayı yenile.")).toBeVisible(); });
 test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon"); await ac(page, "?debug&kalite=yuksek");
-  const orta = await page.evaluate(async () => { const o = (window as unknown as { __oyun: { k: import("three").PerspectiveCamera; r: import("three").WebGLRenderer; ciz(): void; serbest: boolean } }).__oyun; o.serbest = true; o.k.position.set(-430, 28, -430); o.k.lookAt(-450, 5, -500); o.k.updateMatrixWorld(); o.ciz(); const g = o.r.getContext(), p = new Uint8Array(4 * 400), w = g.drawingBufferWidth, h = g.drawingBufferHeight; let t = 0; for (const y of [0.3, 0.5, 0.7]) { g.readPixels((w - 400) >> 1, Math.floor(h * y), 400, 1, g.RGBA, g.UNSIGNED_BYTE, p); t += p.reduce((a, b) => a + b, 0) / p.length; } return t / 3; });
+  const orta = await page.evaluate(async () => { const o = (window as unknown as { __oyun: { k: import("three").PerspectiveCamera; r: import("three").WebGLRenderer; ciz(): void; serbest(a: boolean): void } }).__oyun; o.serbest(true); o.k.position.set(-430, 28, -430); o.k.lookAt(-450, 5, -500); o.k.updateMatrixWorld(); o.ciz(); const g = o.r.getContext(), p = new Uint8Array(4 * 400), w = g.drawingBufferWidth, h = g.drawingBufferHeight; let t = 0; for (const y of [0.3, 0.5, 0.7]) { g.readPixels((w - 400) >> 1, Math.floor(h * y), 400, 1, g.RGBA, g.UNSIGNED_BYTE, p); t += p.reduce((a, b) => a + b, 0) / p.length; } return t / 3; });
   expect(orta).toBeGreaterThan(90);
+});
+type Deney = { arac: { konum: { x: number; y: number; z: number }; hizKmh: number }; ilerlet(sn: number): void };
+const olc = (p: Page) => p.evaluate(() => { const a = (window as unknown as { __oyun: Deney }).__oyun.arac; return { x: a.konum.x, y: a.konum.y, z: a.konum.z, hiz: a.hizKmh }; });
+test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, bilgi) => {
+  await ac(page); await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(1)); const a = await olc(page); expect(Math.abs(a.y)).toBeLessThan(0.25);
+  if (bilgi.project.name === "telefon") await page.getByRole("button", { name: "Gaz" }).dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0 }).catch(() => {}); else await page.keyboard.down("KeyW");
+  await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(4)); const b = await olc(page); expect(b.hiz).toBeGreaterThan(25); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(12); expect(Math.abs(b.y)).toBeLessThan(0.3);
 });

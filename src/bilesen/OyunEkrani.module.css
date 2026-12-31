@@ -12,6 +12,9 @@
 .sokak span{background:#b8232c;font-size:12px;padding:1px 8px 2px}
 .hiz{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));margin:0;font-size:16px;text-shadow:0 1px 6px rgb(0 0 0/.7)}
 .hiz b{font-size:60px;line-height:.9;font-variant-numeric:tabular-nums}
+.vites{display:inline-block;min-width:1.5em;margin-left:6px;padding:1px 5px;border:2px solid currentColor;text-align:center;font-weight:700;font-size:18px}
+.tuslar{position:absolute;left:50%;translate:-50% 0;bottom:54px;margin:0;padding:6px 14px;font-size:16px;background:rgb(35 39 43/.7);animation:sil 1s 14s forwards}
+@keyframes sil{to{opacity:0;visibility:hidden}}
 .bilgi{position:absolute;top:12px;left:12px;margin:0;font:13px/1.4 ui-monospace,monospace;background:rgb(0 0 0/.55);padding:3px 7px}
 .kaynak{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));margin:0;font-size:13px;display:flex;gap:12px;text-shadow:0 1px 4px rgb(0 0 0/.8);z-index:3}
 .kaynak a,.kaynak button{color:inherit;font:inherit;background:none;border:0;padding:6px 2px;text-decoration:underline;text-shadow:inherit;cursor:pointer}
@@ -25,3 +28,4 @@
 .pencere button{font:inherit;font-weight:700;background:#f4f3ee;color:#1b3f8f;border:0;padding:10px 22px;min-height:44px;cursor:pointer}
 .cevir{display:none;position:absolute;inset:0;margin:0;place-content:center;background:rgb(20 23 26/.82);font-size:26px;z-index:2}
 @media (orientation:portrait) and (pointer:coarse){.cevir{display:grid}}
+@media (pointer:coarse){.tuslar{display:none}.hiz{right:auto;bottom:auto;left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}.hiz b{font-size:46px}.bilgi{top:auto;bottom:44px;left:50%;translate:-50% 0}.kaynak{z-index:4;font-size:12px}}

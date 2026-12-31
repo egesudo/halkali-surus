@@ -10,4 +10,4 @@ createServer((q, r) => {
   const e = extname(y); r.setHeader("content-type", TUR[e] ?? "application/octet-stream");
   if ([".html", ".js", ".css", ".json"].includes(e)) { if (!bellek.has(y)) bellek.set(y, gzipSync(readFileSync(y))); r.setHeader("content-encoding", "gzip"); return r.end(bellek.get(y)); }
   createReadStream(y).pipe(r);
-}).listen(4173);
+}).listen(Number(process.env.PORT ?? 4173));

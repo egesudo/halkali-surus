@@ -1,0 +1,24 @@
+import RAPIER from "@dimforge/rapier3d-compat";
+
+export const ADIM = 1 / 120;
+export const GRUP = { zemin: 0x0001ffff, arac: 0x0002ffff, yaya: 0x0004ffff };
+let hazir: Promise<void> | undefined;
+export class FizikDunya {
+  static hazirla() { return (hazir ??= RAPIER.init()); }
+  readonly dunya = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  constructor() { this.dunya.timestep = ADIM; }
+  yuzey(kose: Float32Array, sira: Uint32Array, surtunme = 0.35) { this.dunya.createCollider(RAPIER.ColliderDesc.trimesh(kose, sira).setFriction(surtunme).setRestitution(0.05).setCollisionGroups(GRUP.zemin)); }
+  silindir(x: number, y: number, z: number, r: number, h: number) { this.dunya.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
+  kutu(x: number, y: number, z: number, w: number, h: number, d: number) { this.dunya.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z).setFriction(0.3).setCollisionGroups(GRUP.zemin)); }
+  adim() { this.dunya.step(); }
+  /** Zemin, duvar ve direklere isin; carpma uzakligi ve normali. */
+  isin(b: { x: number; y: number; z: number }, y: { x: number; y: number; z: number }, boy: number): { u: number; n: { x: number; y: number; z: number } } | null {
+    const h = this.dunya.castRayAndGetNormal(new RAPIER.Ray(b, y), boy, true, undefined, 0x00010001); return h ? { u: h.timeOfImpact, n: h.normal } : null;
+  }
+  kapat() { this.dunya.free(); }
+}
+/** Goruntu hizindan bagimsiz sabit adim; oran: son iki adim arasindaki yer. */
+export class SabitAdim {
+  private birikim = 0; get oran() { return this.birikim / ADIM; }
+  ilerle(dt: number, adim: () => void) { this.birikim += Math.min(dt, 0.1); while (this.birikim >= ADIM - 1e-9) { adim(); this.birikim -= ADIM; } if (this.birikim < 0) this.birikim = 0; }
+}

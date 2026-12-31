@@ -14,6 +14,14 @@ import { yolKur, type AdliParca, type YolSonucu } from "./yol";
 export const PARCALAR = { u: [-3, 0], v: [-4, -1] }, SINIR = { x: [-748, 248], z: [-998, -2] };
 const ara = () => new Promise<void>((r) => setTimeout(r, 0));
 
+/** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
+export function seritYeri(sokaklar: { p: Nokta[] }[], kot: (x: number, z: number) => number, x: number, z: number, yon: number): { x: number; z: number; yon: number } {
+  let e = Infinity, r = { x, z, yon };
+  for (const s of sokaklar) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 1) continue; const t = Math.max(0.02, Math.min(0.98, ((x - a[0]) * dx + (z - a[1]) * dz) / (L * L))), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(px - x, pz - z); if (d >= e) continue; e = d; const y = Math.atan2(dx, dz); r = { x: px, z: pz, yon: Math.cos(y - yon) < 0 ? y + Math.PI : y }; }
+  const c = -Math.cos(r.yon), n = Math.sin(r.yon), acik = (i: 1 | -1) => { let w = 0; while (w < 6.4 && [-2.2, 0, 2.2].every((b) => kot(r.x + c * (w + 0.1) * i + Math.sin(r.yon) * b, r.z + n * (w + 0.1) * i + Math.cos(r.yon) * b) < 0.115)) w += 0.1; return w; };
+  const sag = acik(1), sol = acik(-1), o = sag > 2.5 ? Math.min(3.2, sag / 2) : Math.max((sag - sol) / 2, sag - 1.25); return { x: r.x + c * o, z: r.z + n * o, yon: r.yon };
+}
+
 export class Cevre {
   readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; private sokaklar: { ad: string; p: Nokta[] }[] = [];
   private constructor(readonly parcalar: AdliParca[], readonly planlar: BinaPlani[], readonly yol: YolSonucu, readonly esya: Esyalar, readonly esyaPlan: EsyaPlani, readonly binaDuvar: ReturnType<typeof binaCarpisma>, m: Malzemeler, adlar: string[]) {
@@ -36,5 +44,7 @@ export class Cevre {
     let e = 14, ad = ""; for (const s of this.sokaklar) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = uzaklik([a[0] + dx * t, a[1] + dz * t], [x, z]); if (d < e) { e = d; ad = s.ad; } }
     return ad;
   }
+  /** En yakin sokakta sag serit: yer ve yon (yone en yakin gidis). */
+  seritYeri(x: number, z: number, yon: number) { return seritYeri(this.sokaklar, this.yol.yukseklik, x, z, yon); }
   kapat() { this.esya.kapat(); this.binalar.kapat(); this.birak(this.grup); }
 }
