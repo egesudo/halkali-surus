@@ -83,6 +83,13 @@ test("konteyner 5 m/s'te savrulur, araci durdurmaz; yavas degince yerinde kalir"
   expect(s.liste[0].b.translation().z).toBeGreaterThan(7);
   expect(a.ileriHiz).toBeGreaterThan(dene(5, false).a.ileriHiz * 0.78);
   expect(dene(1.5).alindi).toBe(false);
+  // Savrulan esya trafige ve yayaya engel olarak bildirilir
+  const [k] = s.engeller(),
+    t = s.liste[0].b.translation();
+  expect(Math.hypot(k.x - t.x, k.z - t.z)).toBeLessThan(0.01);
+  expect(Math.min(k.boy, k.en)).toBeGreaterThan(0.9);
+  expect(Math.max(k.boy, k.en)).toBeLessThan(2);
+  expect(Math.abs(k.y)).toBeLessThan(0.4);
 });
 test("duvara carpan aracin temas yeri okunur", () => {
   const f = new FizikDunya();

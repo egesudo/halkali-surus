@@ -14,6 +14,7 @@ export interface AracDurumu {
   hiz: [number, number];
   boy: number;
   en: number;
+  /** Yola savrulmus cansiz esya: icinden gecilmez ama gecitte beklenmez. */ esya?: boolean;
 }
 interface Dugum {
   x: number;
@@ -54,6 +55,10 @@ export interface Yaya {
   yan: number;
   sure: number;
   takili: number;
+  /** Duran engelin cevresinden dolasirken tuttugu yan ve kalan sure. */ yanYon: number;
+  yanSure: number;
+  /** Kaldirim tamamen kapali: engelin cevresinden yola inerek gecer. */ yanYol: boolean;
+  yanDon: number;
   /** Gecit basinda karsiya gecmek istiyor. */ bekliyor?: boolean;
 }
 
@@ -371,6 +376,10 @@ export class Yayalar {
           yan: 0,
           sure: 0,
           takili: 0,
+          yanYon: 0,
+          yanSure: 0,
+          yanYol: false,
+          yanDon: 0,
         };
       this.liste.push(y);
       this.yerlestir(y, merkez, 8, 62);
@@ -549,6 +558,7 @@ export class Yayalar {
           const gelen =
             this.isik(g) === false ||
             araclar.some((a) => {
+              if (a.esya) return false;
               const v = Math.hypot(...a.hiz);
               if (v < 0.8) return Math.hypot(a.x - g.p[0], a.z - g.p[1]) < 3.4;
               const u = ((g.p[0] - a.x) * a.hiz[0] + (g.p[1] - a.z) * a.hiz[1]) / v;
@@ -561,6 +571,12 @@ export class Yayalar {
             hedefHiz = 0;
           } else if (y.hal === "bekle") y.hal = "yuru";
         } else if (y.hal === "bekle") y.hal = "yuru";
+      }
+      // Engelin cevresinden dolasirken kenari boyunca bakar
+      const [Hx, Hz] = [hx, hz];
+      if (y.yanSure > 1.7) {
+        hx = y.x + Math.sin(y.yanDon) * 2;
+        hz = y.z + Math.cos(y.yanDon) * 2;
       }
       // Uzerine gelen arac
       let tehlike = false,
@@ -644,6 +660,7 @@ export class Yayalar {
         const [ex, ez] = ag.egim(y.x, y.z);
         hedefHiz *= egimHizi(ex * Math.sin(y.yon) + ez * Math.cos(y.yon));
       }
+      y.yanSure -= dt;
       y.hiz += Math.max(-4 * dt, Math.min((y.hal === "kac" ? 14 : 1.8) * dt, hedefHiz - y.hiz));
       if (hedefHiz === 0 && y.hiz < 0.05) y.hiz = 0;
       let nx = y.x + Math.sin(y.yon) * y.hiz * dt,
@@ -651,7 +668,7 @@ export class Yayalar {
       const kac = y.hal === "kac";
       const olmaz = (x: number, z: number) =>
         ag.dolu(x, z, 0.16) ||
-        (!kac && !yolda && !g && ag.asfaltta(x, z)) ||
+        (!kac && !yolda && !g && !(y.yanYol && y.yanSure > 0) && ag.asfaltta(x, z)) ||
         this.liste.some((o) => {
           if (o === y) return false;
           const u = Math.hypot(o.x - x, o.z - z);
@@ -663,12 +680,51 @@ export class Yayalar {
           const m = Math.min(1, (KACIS * 1.5 * dt) / (Math.hypot(...t) || 1));
           nx += t[0] * m;
           nz += t[1] * m;
+          // Duran engelin dibinde kalmaz, kenari boyunca dolasir
+          if (hedefHiz > 0 && Math.hypot(...a.hiz) < 0.3 && (Hx - y.x) * t[0] + (Hz - y.z) * t[1] < 0) {
+            const T = Math.hypot(...t) || 1,
+              k: Nokta = [t[1] / T, -t[0] / T],
+              [bx, bz] = [y.x + t[0] * m, y.z + t[1] * m],
+              ilerle = (q: number, u: number): Nokta => [bx + k[0] * q * u, bz + k[1] * q * u];
+            if (y.yanSure <= 0) {
+              // Kosesine yakin yandan; o yan kapaliysa otekinden, ikisi de kapaliysa yola inerek
+              const w = (y.x - a.x) * k[0] + (y.z - a.z) * k[1],
+                yakin = Math.sign(w) || 1,
+                U = Math.abs(k[0] * Math.sin(a.yon) + k[1] * Math.cos(a.yon)) > 0.7 ? a.boy / 2 : a.en / 2,
+                derin = a.boy + a.en - 2 * U + 0.4,
+                acik = (q: number) => {
+                  // Once kose, sonra engelin yani
+                  const son = U + 0.45 - w * q,
+                    kose = ilerle(q, son);
+                  for (let u = 0.25; u < son; u += 0.25) if (olmaz(...ilerle(q, u))) return false;
+                  for (let u = 0; u < derin; u += 0.25)
+                    if (olmaz(kose[0] - (t[0] / T) * u, kose[1] - (t[1] / T) * u)) return false;
+                  return true;
+                },
+                sec = () => [yakin, -yakin].find(acik);
+              y.yanYol = false;
+              let q = sec();
+              if (!q && a.esya) {
+                y.yanYol = true;
+                y.yanSure = 2;
+                q = sec();
+              }
+              // Gecit yok: geldigi yere doner
+              if (!q && y.son >= 0 && !yolda) [y.son, y.hedef] = [y.hedef, y.son];
+              y.yanYon = q ?? yakin;
+            }
+            y.yanSure = 2;
+            // Varacagi yer engelin altinda kaldiysa sonrakine gider
+            if (itme(a, Hx, Hz, 0.5)) this.sonraki(y);
+            y.yanDon = Math.atan2(k[0] * y.yanYon, k[1] * y.yanYon);
+            [nx, nz] = ilerle(y.yanYon, Math.max(0.5, y.dogal * 0.8) * dt);
+          }
         }
       }
       if (y.hiz > 0 && olmaz(nx, nz)) {
         const yanal = [0.9, -0.9, 1.5, -1.5]
           .map((q) => [y.x + Math.sin(y.yon + q) * y.hiz * dt * 0.6, y.z + Math.cos(y.yon + q) * y.hiz * dt * 0.6])
-          .find((q) => !olmaz(q[0], q[1]));
+          .find((q) => !olmaz(q[0], q[1]) && !araclar.some((a) => itme(a, q[0], q[1], 0.25)));
         if (yanal) [nx, nz] = yanal;
         else {
           nx = y.x;

@@ -209,3 +209,32 @@ test("uykudaki yaya hic yoktur, uyaninca yakina yerlesir", () => {
   y.adim(DT, [], merkez);
   expect(uzak(2)).toBeLessThan(120);
 });
+test("yola savrulmus konteyner: yaya icinden gecmez, yanindan dolasir; gecidin yanindaki esya yayayi bekletmez", () => {
+  let gecen = 0,
+    toplam = 0;
+  for (let i = 0; i < 12; i++) {
+    const y = new Yayalar(ag, 1, TUR, merkez, 40 + i),
+      p = y.liste[0];
+    for (let t = 0; t < 2; t += DT) y.adim(DT, []);
+    if (p.hal !== "yuru" || p.gercek < 0.5) continue;
+    // Yuruyen kisinin onune, yolunun tam ortasina
+    const s = Math.sin(p.yon),
+      c = Math.cos(p.yon),
+      e: AracDurumu = { x: p.x + s * 2.2, z: p.z + c * 2.2, yon: p.yon + 0.2, hiz: [0, 0], boy: 1.03, en: 1.44, esya: true },
+      bas = [p.x, p.z];
+    let ileri = 0;
+    for (let t = 0; t < 14; t += DT) {
+      y.adim(DT, [e]);
+      const dx = p.x - e.x,
+        dz = p.z - e.z,
+        u = dx * Math.sin(e.yon) + dz * Math.cos(e.yon),
+        w = dx * Math.cos(e.yon) - dz * Math.sin(e.yon);
+      expect(Math.abs(u) > e.boy / 2 + 0.15 || Math.abs(w) > e.en / 2 + 0.15).toBe(true);
+      ileri = Math.max(ileri, Math.hypot(p.x - bas[0], p.z - bas[1]));
+    }
+    toplam++;
+    if (ileri > 5) gecen++;
+  }
+  expect(toplam).toBeGreaterThan(5);
+  expect(gecen / toplam).toBeGreaterThan(0.8);
+});
