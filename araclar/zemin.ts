@@ -1,7 +1,7 @@
 // Yol, kaldirim ve avlu yuzeyleri: yollar enine genisletilip birlestirilir, sonra parca parca kesilir.
 import C from "clipper-lib";
-import { PARCA, type AlanTuru, type GecitKaydi, type ZeminKaydi, type ZeminTuru } from "../src/ortak/bicim";
-import { uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { PARCA, type AlanTuru, type CizgiKaydi, type GecitKaydi, type ZeminKaydi, type ZeminTuru } from "../src/ortak/bicim";
+import { sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { BOMBE, BORDUR, BORDUR_GECIT, BORDUR_TASI, HALKA, kaldirimKotu, RAMPA } from "../src/ortak/zemin";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -10,6 +10,7 @@ export interface ZeminParcasi {
   z: ZeminKaydi[];
   k: number[][];
   c: GecitKaydi[];
+  w: CizgiKaydi[];
 }
 export interface Yuzey {
   t: AlanTuru;
@@ -180,6 +181,73 @@ export function daralt(yollar: Yol[], binalar: Bina[]): Yol[] {
   });
 }
 
+/** Kapali cizgilerin, alanin icinde kalip dolu yerlere girmeyen bolumleri. */
+function cizgiKes(halka: Yollar, icinde: Yollar, dolu: Yollar): Yollar {
+  if (!halka.length || !icinde.length) return [];
+  let l = halka.map((p) => [...p, p[0]]);
+  for (const [tur, k] of [
+    [C.ClipType.ctIntersection, icinde],
+    [C.ClipType.ctDifference, dolu],
+  ] as const) {
+    if (!k.length || !l.length) continue;
+    const c = new C.Clipper(),
+      t = new C.PolyTree();
+    c.AddPaths(l as never, C.PolyType.ptSubject, false);
+    c.AddPaths(k as never, C.PolyType.ptClip, true);
+    c.Execute(tur, t, NZ, NZ);
+    l = (C.Clipper.OpenPathsFromPolyTree as unknown as (a: unknown) => Yollar)(t);
+  }
+  return l;
+}
+/** Cizgiyi `boy(i)` uzunlugunda dolu, `ara` uzunlugunda bos parcalara boler; kisa artiklar atilir. */
+export function kapiAc(p: Nokta[], boy: (i: number) => number, ara: number): Nokta[][] {
+  const son: Nokta[][] = [];
+  let i = 0,
+    dolu = true,
+    kalan = boy(0),
+    l: Nokta[] = [p[0]];
+  for (let j = 1; j < p.length; j++) {
+    let a = p[j - 1],
+      u = uzaklik(a, p[j]);
+    while (u > kalan) {
+      const t = kalan / u,
+        q: Nokta = [a[0] + (p[j][0] - a[0]) * t, a[1] + (p[j][1] - a[1]) * t];
+      if (dolu) son.push([...l, q]);
+      l = [q];
+      a = q;
+      u -= kalan;
+      dolu = !dolu;
+      kalan = dolu ? boy(++i) : ara;
+    }
+    kalan -= u;
+    l.push(p[j]);
+  }
+  if (dolu) son.push(l);
+  return son.filter((q) => q.slice(1).reduce((t, r, k) => t + uzaklik(q[k], r), 0) > 1.4);
+}
+/** Kaldirimla avlu arasindaki bahce duvarlari ve santiyelerin cevresindeki perde. */
+function yerCizgileri(kare: Yollar, K: Yollar, bina: Yollar, avlu: Yollar, santiye: Yollar, delik: Yollar, X: number, Z: number) {
+  const w: CizgiKaydi[] = [],
+    engel = birlestir(ote(bina, 0.7), delik);
+  const yaz = (tur: number, l: Yollar, boy: (n: number, i: number) => number, ara: number) => {
+    for (const p of l) {
+      const q = p.map((r): Nokta => [r.X / O, r.Y / O]),
+        no = Math.round(q[0][0] * 3 + q[0][1] * 17);
+      for (const s of kapiAc(q, (i) => boy(no, i), ara))
+        w.push([tur, ...s.flatMap((r) => [Math.round((r[0] - X) * 100), Math.round((r[1] - Z) * 100)])]);
+    }
+  };
+  if (K.length) yaz(0, cizgiKes(ote(K, 0.3), kes(avlu, kare), engel), (n, i) => 6 + 9 * sabitRastgele(n, i), 2.4);
+  if (santiye.length)
+    yaz(
+      1,
+      cizgiKes(ote(santiye, -0.4), kare, birlestir(ote(K, 0.2), ote(bina, 0.7))),
+      (n, i) => 45 + 40 * sabitRastgele(n, i),
+      6,
+    );
+  return w;
+}
+
 export function zeminKur(
   yollar: Yol[],
   binalar: Bina[],
@@ -227,7 +295,7 @@ export function zeminKur(
     return [a, b, c, d];
   };
   const yb = bolum.map((b) => ({ ...b, k: kutu(b.p) })),
-    bb = binalar.filter((b) => !b.taban).map((b) => ({ p: b.p, k: kutu(b.p) })),
+    bb = binalar.filter((b) => !b.taban).map((b) => ({ p: b.p, k: kutu(b.p), s: b.dukkan })),
     ab = alanlar.map((a) => ({ ...a, k: kutu(a.p) }));
 
   // Kopru ve alt gecit rampalarinin zemine degen ya da zemini delen bolumu; ustu kapali tunel (kot -1) delmez
@@ -260,8 +328,8 @@ export function zeminKur(
       topla(y, sig, (h, duz) => h > -3.5 && Math.abs(h) > 0.03 && h < 0.9 && !duz);
     }
 
-  for (let u = Math.floor(-YARIM_X / PARCA); u <= Math.floor(YARIM_X / PARCA); u++)
-    for (let v = Math.floor(-YARIM_Z / PARCA); v <= Math.floor(YARIM_Z / PARCA); v++) {
+  for (let u = Math.floor(SINIR.x0 / PARCA); u <= Math.floor(SINIR.x1 / PARCA); u++)
+    for (let v = Math.floor(SINIR.z0 / PARCA); v <= Math.floor(SINIR.z1 / PARCA); v++) {
       if (!sec(u, v)) continue;
       const X = u * PARCA,
         Z = v * PARCA,
@@ -341,14 +409,29 @@ export function zeminKur(
         ["su", tur("su")],
         ["saha", tur("saha")],
         ["toprak", tur("toprak")],
+        ["yaya", tur("meydan")],
         ["cim", tur("yesil")],
-        ["avlu", ote(bina, 6)],
+        // Sik dokuda bina aralari da beton avludur: 32 metreden dar bosluklar kapanir
+        ["avlu", birlestir(ote(bina, 6), ote(ote(bina, 16), -12))],
       ] as [ZeminTuru, Yollar][])
         if (p.length) {
           alt.push([m, kes(kalan, p)]);
           kalan = cikar(kalan, p);
         }
       alt.push(["cim", kalan], ["yaya", kes(yaya, kare(0))], ["kaldirim", kes(cikar(K, tas), kare(0))]);
+
+      // Dukkanin onune bahce duvari gelmez
+      const vitrin = ote(birlestir(bb.filter((b) => b.s && yk(b.k)).map((b) => cev(b.p))), 9);
+      const w = yerCizgileri(
+        kare(0),
+        K,
+        bina,
+        alt.find(([m]) => m === "avlu")?.[1] ?? [],
+        tur("toprak"),
+        birlestir(delik, vitrin),
+        X,
+        Z,
+      );
 
       const kot = (x: number, z: number, asfalt: boolean) => {
         const [d, px, pz] = kenar.yakin(x, z);
@@ -438,7 +521,7 @@ export function zeminKur(
           a: Math.round(g.a * 1e4) / 1e4,
           g: Math.round(g.g * 100),
         }));
-      son.set(`${u}_${v}`, { z, k, c: cc });
+      son.set(`${u}_${v}`, { z, k, c: cc, w });
     }
   return son;
 }

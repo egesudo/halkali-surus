@@ -1,4 +1,4 @@
-import { kesisim, uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { kesisim, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
 import { sayi, type Duzeltmeler } from "./binalar";
 import type { Ham } from "./oku";
 
@@ -109,7 +109,7 @@ export function caprazlar(yollar: Yol[]): Capraz[] {
 }
 
 export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
-  const yakin = (p: Nokta[]) => p.some((q) => Math.abs(q[0]) <= YARIM_X && Math.abs(q[1]) <= YARIM_Z);
+  const yakin = (p: Nokta[]) => p.some((q) => sinirda(q));
   const yollar: Yol[] = h.yollar
     .filter((o) => o.etiket.highway in SINIF && !d.silYol.includes(o.kimlik) && o.etiket.area !== "yes" && yakin(o.p))
     .map((o) => {

@@ -61,12 +61,14 @@ export class ParcaKurucu {
   private anahtar = new Map<THREE.Material, string>();
   private varOlan: Set<string>;
   private otopark: Nokta[][];
+  private meydan: Nokta[][];
   constructor(
     private temel: Temel,
     private oku: (ad: string) => Promise<Parca>,
   ) {
     this.varOlan = new Set(temel.parcalar);
     this.otopark = temel.alanlar.filter((a) => a.t === "otopark").map((a) => noktalar(a.p));
+    this.meydan = temel.alanlar.filter((a) => a.t === "meydan").map((a) => noktalar(a.p));
     for (const [k, x] of Object.entries(this.m)) if (x instanceof THREE.Material) this.anahtar.set(x, k);
     this.m.levha = (tur, metin = "", renk = 0) => {
       const x = new THREE.MeshStandardMaterial();
@@ -137,6 +139,7 @@ export class ParcaKurucu {
       this.m,
     );
     esya.engeller.push(...simge.engeller);
+    esya.agac.push(...simge.agac);
     for (const o of simge.mesh) yol.gorsel.add(o);
     const X = u * PARCA,
       Z = v * PARCA,
@@ -149,6 +152,7 @@ export class ParcaKurucu {
       binalar: planlar,
       esya,
       otopark,
+      meydan: this.meydan,
       burada: ([x, z]) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA,
       asfaltta: yol.asfaltta,
       kot: yol.yukseklik,

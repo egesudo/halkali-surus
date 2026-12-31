@@ -1,7 +1,7 @@
 // Uzak gorunum: butun binalarin sade govdesi, harita disindaki uydurma mahalle ve kusbakisi zemin resmi.
 import sharp from "sharp";
 import { parcaAdi } from "../src/ortak/bicim";
-import { ortalama, sabitRastgele, uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { ortalama, sabitRastgele, uzaklik, SINIR, sinirda, type Nokta } from "../src/ortak/geo";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
 import type { Yuzey } from "./zemin";
@@ -19,10 +19,10 @@ const dm = (v: number) => Math.round(v * 10);
 export const DIS_PAY = 650;
 export function silusya(binalar: Bina[], yollar: Yol[]): Silusya {
   const s: Silusya = {
-    x0: -YARIM_X - DIS_PAY,
-    z0: -YARIM_Z - DIS_PAY,
-    x1: YARIM_X + DIS_PAY,
-    z1: YARIM_Z + DIS_PAY,
+    x0: SINIR.x0 - DIS_PAY,
+    z0: SINIR.z0 - DIS_PAY,
+    x1: SINIR.x1 + DIS_PAY,
+    z1: SINIR.z1 + DIS_PAY,
     ic: {},
     dis: {},
   };
@@ -45,7 +45,7 @@ export function silusya(binalar: Bina[], yollar: Yol[]): Silusya {
         for (let j = 0; j <= n; j++) {
           const x = a[0] + ((b[0] - a[0]) * j) / n,
             z = a[1] + ((b[1] - a[1]) * j) / n;
-          if (Math.abs(x) > YARIM_X - 60 || Math.abs(z) > YARIM_Z - 60)
+          if (!sinirda([x, z], -60))
             for (let u = -2; u <= 2; u++)
               for (let v = -2; v <= 2; v++) yol.set(`${Math.floor(x / 9) + u},${Math.floor(z / 9) + v}`, aci);
         }
@@ -53,7 +53,7 @@ export function silusya(binalar: Bina[], yollar: Yol[]): Silusya {
   const ADIM = 25;
   for (let x = s.x0; x < s.x1; x += ADIM)
     for (let z = s.z0; z < s.z1; z += ADIM) {
-      if (Math.abs(x) < YARIM_X + 22 && Math.abs(z) < YARIM_Z + 22) continue;
+      if (sinirda([x, z], 22)) continue;
       const no = Math.round(x * 31 + z * 7919),
         r = (t: number) => sabitRastgele(no, t),
         blok = sabitRastgele(Math.floor(x / 130) * 977 + Math.floor(z / 130), 3);
@@ -77,7 +77,15 @@ export function silusya(binalar: Bina[], yollar: Yol[]): Silusya {
     }
   return s;
 }
-const RENK = { su: "#4a5f63", yesil: "#6d7a4d", saha: "#5c7f57", otopark: "#6f6e6b", toprak: "#8d7f66", peron: "#a5a199" };
+const RENK = {
+  meydan: "#a39d90",
+  su: "#4a5f63",
+  yesil: "#6d7a4d",
+  saha: "#5c7f57",
+  otopark: "#6f6e6b",
+  toprak: "#8d7f66",
+  peron: "#a5a199",
+};
 export async function zeminResmi(yollar: Yol[], yuzey: Yuzey[], s: Silusya, en = 2048): Promise<Buffer> {
   const w = s.x1 - s.x0,
     h = s.z1 - s.z0,

@@ -32,7 +32,21 @@ export function sayi(v?: string): number | undefined {
   return Number.isFinite(s) && s > 0 ? s : undefined;
 }
 
-export function binaKur(h: Ham, d: Duzeltmeler): Bina[] {
+/** Bina ortasinin yol eksenine uzakligi `u`dan kisa mi. */
+const yolaYakin = (m: Nokta, l: Oge[], u: number) =>
+  l.some((y) =>
+    y.p.some((b, i) => {
+      if (!i) return false;
+      const a = y.p[i - 1],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        t = Math.max(0, Math.min(1, ((m[0] - a[0]) * dx + (m[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(m[0] - a[0] - dx * t, m[1] - a[1] - dz * t) < u;
+    }),
+  );
+
+/** odak: sokaga bakan binalarinin alti dukkan olan carsi bolgeleri. */
+export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] = []): Bina[] {
   const sil = new Set(d.silBina),
     ust = new Set(d.ustGecit);
   const yeralti = (b: Oge) => b.etiket.location === "underground" || parseInt(b.etiket.layer ?? "0", 10) < 0;
@@ -49,6 +63,11 @@ export function binaKur(h: Ham, d: Duzeltmeler): Bina[] {
   const bilinen = l.filter((q) => q.kat);
   const dukkan = h.noktalar.filter((n) => n.etiket.shop || DUKKAN.includes(n.etiket.amenity)).map((n) => n.p[0]);
   const cadde = h.yollar.filter((y) => ["secondary", "tertiary"].includes(y.etiket.highway)).flatMap((y) => y.p);
+  const carsi = h.yollar.filter(
+      (y) => ["primary", "secondary", "tertiary"].includes(y.etiket.highway) || y.etiket.name?.includes("Karadut"),
+    ),
+    carsida = (q: { m: Nokta; a: number }) =>
+      odak.some((o) => uzaklik(o.p, q.m) < o.r) && yolaYakin(q.m, carsi, 15 + Math.sqrt(q.a) / 2);
   const camiMi = (b: Oge) => b.etiket.building === "mosque" || b.etiket.amenity === "place_of_worship";
 
   const katTahmin = (q: (typeof l)[number]): number => {
@@ -93,7 +112,8 @@ export function binaKur(h: Ham, d: Duzeltmeler): Bina[] {
             ? taban + 0.8
             : Math.max(boy, taban + 3),
       gercek: !!(q.kat || q.y),
-      dukkan: dukkan.some((n) => icinde(n, q.b.p)) || (tur === "konut" && cadde.some((n) => uzaklik(n, q.m) < 24)),
+      dukkan:
+        dukkan.some((n) => icinde(n, q.b.p)) || (tur === "konut" && (cadde.some((n) => uzaklik(n, q.m) < 24) || carsida(q))),
     };
   });
 }

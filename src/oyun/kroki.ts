@@ -1,6 +1,6 @@
 // Harita cizimi: butun sehir bir kez cizilir, kucuk harita ondan kesilir.
 import { noktalar, type Kroki, type Temel } from "../ortak/bicim";
-import { YARIM_X, YARIM_Z } from "../ortak/geo";
+import { SINIR, sinirda } from "../ortak/geo";
 
 export const RENK = {
   zemin: "#e9e5da",
@@ -24,11 +24,11 @@ const EN = [15, 13, 11, 7, 7, 4.5];
 export function haritaCiz(k: Kroki, t: Temel, olcek = 0.75): HaritaResmi {
   const tuval = document.createElement("canvas"),
     c = tuval.getContext("2d")!;
-  tuval.width = Math.round(YARIM_X * 2 * olcek);
-  tuval.height = Math.round(YARIM_Z * 2 * olcek);
+  tuval.width = Math.round(SINIR.en * olcek);
+  tuval.height = Math.round(SINIR.boy * olcek);
   c.fillStyle = RENK.zemin;
   c.fillRect(0, 0, tuval.width, tuval.height);
-  c.setTransform(olcek, 0, 0, olcek, YARIM_X * olcek, YARIM_Z * olcek);
+  c.setTransform(olcek, 0, 0, olcek, -SINIR.x0 * olcek, -SINIR.z0 * olcek);
   const yol = (p: number[][], kapa = false) => {
     c.beginPath();
     p.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
@@ -73,7 +73,7 @@ export function haritaCiz(k: Kroki, t: Temel, olcek = 0.75): HaritaResmi {
       const u = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]),
         x = (p[i][0] + p[i - 1][0]) / 2,
         z = (p[i][1] + p[i - 1][1]) / 2;
-      if (Math.abs(x) > YARIM_X - 60 || Math.abs(z) > YARIM_Z - 40 || (en.get(ad)?.u ?? 0) >= u) continue;
+      if (!sinirda([x, z], -50) || (en.get(ad)?.u ?? 0) >= u) continue;
       let a = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]);
       if (Math.abs(a) > Math.PI / 2) a += a > 0 ? -Math.PI : Math.PI;
       en.set(ad, { u, x, z, aci: a, s });

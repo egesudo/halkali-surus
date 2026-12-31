@@ -53,7 +53,9 @@ export interface GecitKaydi {
   a: number;
   g: number;
 }
-/** z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
+/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi), sonra parcanin kosesinden cm olarak x, z. */
+export type CizgiKaydi = number[];
+/** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
 export interface Parca {
   b: BinaKaydi[];
   y: YolParcasi[];
@@ -62,8 +64,9 @@ export interface Parca {
   z?: ZeminKaydi[];
   k?: number[][];
   c?: GecitKaydi[];
+  w?: CizgiKaydi[];
 }
-export type AlanTuru = "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
+export type AlanTuru = "meydan" | "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
 export interface AlanKaydi {
   t: AlanTuru;
   p: number[];

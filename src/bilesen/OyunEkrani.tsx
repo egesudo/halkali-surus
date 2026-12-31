@@ -9,6 +9,7 @@ import s from "./OyunEkrani.module.css";
 
 const EMEK = [
   ["Harita", "© OpenStreetMap katkıcıları (ODbL)", "https://www.openstreetmap.org/copyright"],
+  ["Eksik binaların izleri", "Overture Maps Foundation, Microsoft (ODbL)", "https://docs.overturemaps.org/attribution/"],
   ["İnsanlar", "Microsoft Rocketbox (MIT)", "https://github.com/microsoft/Microsoft-Rocketbox"],
   ["Yüzeyler, gökyüzü, ağaç", "Poly Haven (CC0)", "https://polyhaven.com"],
 ];

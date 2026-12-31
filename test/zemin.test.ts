@@ -146,3 +146,44 @@ test("binaya yakin yol boydan boya daralir, en cok ucte bir", () => {
   expect(daralt([yollar[0]], [b(126)])[0].g).toBeCloseTo(4, 1);
   expect(daralt([yollar[0]], [b(140)])[0].g).toBe(6);
 });
+test("sik dokuda bina araligi avludur, kaldirim kenarina bahce duvari gelir; dukkan onu acik kalir", () => {
+  const b = (kimlik: number, x: number, dukkan = false): Bina =>
+      ({
+        kimlik,
+        tur: "konut",
+        p: [
+          [x, 136],
+          [x + 14, 136],
+          [x + 14, 150],
+          [x, 150],
+        ],
+        delik: [],
+        taban: 0,
+        h: 15,
+        gercek: false,
+        dukkan,
+      }) as Bina,
+    q = zeminKur(
+      [
+        yol(1, [
+          [-50, 125],
+          [300, 125],
+        ]),
+      ],
+      [b(1, 40), b(2, 70), b(3, 150, true)],
+      [],
+      [],
+    ).get("0_0")!;
+  expect(var_(q.z, "avlu", [62, 143])).toBe(true);
+  expect(var_(q.z, "cim", [110, 143])).toBe(true);
+  const duvar = q.w
+    .filter((c) => c[0] === 0)
+    .flatMap((c) =>
+      c
+        .slice(1)
+        .filter((_, i) => i % 2 === 0)
+        .map((x) => x / 100),
+    );
+  expect(duvar.length).toBeGreaterThan(0);
+  expect(duvar.every((x) => x < 125 || x > 180)).toBe(true);
+});

@@ -51,6 +51,7 @@ export interface YasamGirdisi {
   binalar: BinaPlani[];
   esya: EsyaPlani;
   otopark: Nokta[][];
+  /** Tas doseli meydanlar. */ meydan: Nokta[][];
   burada(q: Nokta): boolean;
   asfaltta(x: number, z: number): boolean;
   kot(x: number, z: number): number;
@@ -198,6 +199,18 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
       }
     }
 
+  for (const m of g.meydan) {
+    const o = ortalama(m);
+    if (!g.burada(o)) continue;
+    const k = [5, 6.5, 8]
+      .flatMap((u) => [0, 1, 2, 3, 4, 5].map((i): Nokta => [o[0] + u * Math.cos(i * 1.047), o[1] + u * Math.sin(i * 1.047)]))
+      .find((q) => icinde(q, m) && kaldirim(q, 1) && bos(q, 1.2));
+    if (k) {
+      koy("gonder", k, 0);
+      s.bayrak.push(+k[0].toFixed(2), +(kot(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5);
+      dik(k, 0.12, 7);
+    }
+  }
   // Okul, belediye gibi kamu yapilarinda gonder; bazi balkonlarda bayrak
   for (const b of g.binalar) {
     const r = (t: number) => sabitRastgele(b.i, 170 + t);

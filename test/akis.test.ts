@@ -141,7 +141,9 @@ test("her parca kurulur; tek is ana parcacigi uzun tutmaz", async () => {
   let bos = 0;
   for (const ad of ornek) {
     const v = await kurucu.kur(ad);
-    if (!v.kot.sira.length) bos++;
+    const ham = JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as { z?: { m: string }[] };
+    // Yalniz cimden olusan kenar parcasinda yukselen yuzey yoktur
+    if (!v.kot.sira.length && ham.z?.some((z) => z.m !== "cim" && z.m !== "su")) bos++;
     expect(v.kot.kose.every(Number.isFinite), ad).toBe(true);
   }
   expect(bos).toBe(0);

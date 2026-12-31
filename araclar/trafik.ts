@@ -12,7 +12,7 @@ import {
   type SeritKaydi,
   type TrafikAgi,
 } from "../src/oyun/trafik/serit";
-import { uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { sinirda, uzaklik, type Nokta } from "../src/ortak/geo";
 import { parkTarafi, SERIT_KAYMA, SERIT_YARI } from "../src/oyun/park";
 import type { Yol } from "./yollar";
 
@@ -41,13 +41,13 @@ export interface TrafikGirdisi {
 
 export function trafikKur(
   { yollar, isik, donel, gecitler, duraklar }: TrafikGirdisi,
-  kutu = { x: YARIM_X - 12, z: YARIM_Z - 12 },
+  kutu?: { x: number; z: number },
 ): TrafikAgi {
   // Iki aracin yan yana gecemedigi dar yollara yapay arac girmez
   const l = yollar.filter((y) => y.sinif <= 4 && y.p.length > 1 && (y.tekYon ? y.g >= 3 : y.g >= 3.95)),
     kol = new Map<number, Set<number>>(),
     yer = new Map<number, { p: Nokta; y: number }>(),
-    disari = (p: Nokta) => Math.abs(p[0]) > kutu.x || Math.abs(p[1]) > kutu.z;
+    disari = (p: Nokta) => (kutu ? Math.abs(p[0]) > kutu.x || Math.abs(p[1]) > kutu.z : !sinirda(p, -12));
   const bag = (a: number, b: number) => {
     let s = kol.get(a);
     if (!s) kol.set(a, (s = new Set()));

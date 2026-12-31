@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
+import { cizgiKur, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
 import type { Malzemeler } from "./malzeme";
 import { CAMI_RENGI, type BinaPlani } from "./plan";
@@ -303,6 +304,7 @@ const durakCam = () => [
 ];
 
 export interface SimgeSonucu {
+  /** Meydan kasalarindaki agaclar. */ agac: EsyaPlani["agac"];
   mesh: THREE.Mesh[];
   engeller: Engel[];
   duvar: { k: number[]; s: number[] };
@@ -412,6 +414,24 @@ export function simgeKur(
       }
     }
 
+  const [X, Z] = p.ad.split("_").map((v) => Number(v) * PARCA),
+    cz = cizgiKur(p.w ?? [], X, Z, yol.yukseklik),
+    agac: EsyaPlani["agac"] = [];
+  tas.push(...cz.tas);
+  D.k.push(...cz.duvar.k);
+  D.s.push(...cz.duvar.s);
+  for (const al of temel.alanlar)
+    if (al.t === "meydan") {
+      const q = noktalar(al.p);
+      if (!burada(ortalama(q))) continue;
+      const g = meydanKur(q, yol.yukseklik, bos);
+      tas.push(...g.tas);
+      celik.push(...g.celik);
+      parlak.push(...g.su.map((s) => boyali(s, 0x2f5560)));
+      engeller.push(...g.engeller);
+      agac.push(...g.agac);
+    }
+
   // Harita sinirinda beton bariyer ve levha
   for (const [bx, bz, a] of temel.bariyer) {
     const q: Nokta = [bx / 10, bz / 10],
@@ -472,7 +492,7 @@ export function simgeKur(
   birlestir(parlak, m.parca, "simge-parlak");
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
-  return { mesh, engeller, duvar: D };
+  return { mesh, engeller, duvar: D, agac };
 }
 
 /** Balast, travers, iki ray ve katener direkleri; asfaltta hat yola gomulur. */

@@ -46,8 +46,8 @@ test("gercek veri: bina sayisi korunur, sinirlar kapali", () => {
   const h = oku("veri/ham");
   const kutudaki = h.binalar.filter((b) => kutuda(ortalama(b.p))).length;
   const at = Object.values(h.atlanan).reduce((a, b) => a + b, 0);
-  expect(kutudaki).toBeLessThanOrEqual(5974);
-  expect(kutudaki).toBeGreaterThanOrEqual(5974 - at);
+  expect(kutudaki).toBeLessThanOrEqual(7257);
+  expect(kutudaki).toBeGreaterThanOrEqual(7257 - at);
   expect(at).toBeLessThan(60);
   expect(h.sinirlar).toHaveLength(4);
   for (const s of h.sinirlar) expect(s.dugum[0]).toBe(s.dugum.at(-1));

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { icinde, izdusur, kendiniKeser, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { icinde, izdusur, kendiniKeser, sinirda, type Nokta } from "../src/ortak/geo";
 
 export interface Oge {
   kimlik: number;
@@ -31,7 +31,7 @@ interface HamOge {
   tags?: Etiket;
 }
 
-export const kutuda = (p: Nokta) => Math.abs(p[0]) <= YARIM_X && Math.abs(p[1]) <= YARIM_Z;
+export const kutuda = (p: Nokta) => sinirda(p);
 
 const alanMi = (t: Etiket) => !!t.leisure || !!t.landuse || !!t.natural || t.amenity === "parking" || t.railway === "platform";
 

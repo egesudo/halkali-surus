@@ -1,6 +1,6 @@
 // Cizici, fizik dunyasi ve cevre: oyunun ilk karesinden once gereken her sey.
 import * as THREE from "three";
-import { YARIM_X, YARIM_Z } from "../../ortak/geo";
+import { SINIR } from "../../ortak/geo";
 import type { Ayar } from "../ayarlar";
 import { Cevre } from "../dunya/cevre";
 import { malzemeleriKur } from "../dunya/malzeme";
@@ -41,12 +41,9 @@ function ilkKimlik(devam?: Devam): Kimlik {
 
 /** Haritanin kenarina gorunmez dort duvar. */
 function sinirDuvarlari(f: FizikDunya) {
-  const gx = YARIM_X * 2,
-    gz = YARIM_Z * 2;
-  for (const y of [-1, 1]) {
-    f.kutu(y * YARIM_X, 10, 0, 2, 40, gz);
-    f.kutu(0, 10, y * YARIM_Z, gx, 40, 2);
-  }
+  const { x0, x1, z0, z1, en, boy } = SINIR;
+  for (const x of [x0, x1]) f.kutu(x, 10, (z0 + z1) / 2, 2, 40, boy);
+  for (const z of [z0, z1]) f.kutu((x0 + x1) / 2, 10, z, en, 40, 2);
 }
 
 function sesiKur(secim: Ayar, kapatilacak: (() => void)[]): Ses {

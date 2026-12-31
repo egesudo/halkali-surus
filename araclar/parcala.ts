@@ -8,7 +8,7 @@ import {
   type Temel,
   type YolParcasi,
 } from "../src/ortak/bicim";
-import { ortalama, uzaklik, YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { ortalama, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
 import type { Bina } from "./binalar";
 import { kutuda, type Ham } from "./oku";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -17,6 +17,7 @@ const dm = (v: number) => Math.round(v * 10);
 const dmN = (p: Nokta): [number, number] => [dm(p[0]), dm(p[1])];
 
 export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
+  if (t.place === "square") return "meydan";
   if (t.natural === "water" || t.leisure === "swimming_pool") return "su";
   if (["pitch", "track"].includes(t.leisure)) return "saha";
   if (
@@ -77,7 +78,7 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       while (j < y.p.length - 1 && parcaAdi(...orta(j)) === kenarParca) j++;
       const p = y.p.slice(i, j + 1),
         kot = y.y.slice(i, j + 1);
-      if (p.some((q) => Math.abs(q[0]) < YARIM_X + 50 && Math.abs(q[1]) < YARIM_Z + 50)) {
+      if (p.some((q) => sinirda(q, 50))) {
         const k: YolParcasi = {
           i: y.kimlik,
           s: y.sinif,

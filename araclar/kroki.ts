@@ -1,5 +1,5 @@
 // Oyun ici haritanin cizgileri: yollar (sinif, ad, noktalar dm), raylar temel dosyadan okunur.
-import { YARIM_X, YARIM_Z, type Nokta } from "../src/ortak/geo";
+import { sinirda, type Nokta } from "../src/ortak/geo";
 import type { Kroki } from "../src/ortak/bicim";
 import type { Yol } from "./yollar";
 
@@ -22,7 +22,7 @@ function sadelestir(p: Nokta[], e: number): Nokta[] {
   return en <= e ? [a, b] : [...sadelestir(p.slice(0, k + 1), e).slice(0, -1), ...sadelestir(p.slice(k), e)];
 }
 export function krokiKur(yollar: Yol[], adlar: string[], gar: { ad?: string; p: [number, number] }[]): Kroki {
-  const ic = (q: Nokta) => Math.abs(q[0]) < YARIM_X + 40 && Math.abs(q[1]) < YARIM_Z + 40,
+  const ic = (q: Nokta) => sinirda(q, 40),
     no = new Map(adlar.map((a, i) => [a, i]));
   return {
     y: yollar

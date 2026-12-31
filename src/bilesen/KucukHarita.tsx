@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { YARIM_X, YARIM_Z } from "@/ortak/geo";
+import { SINIR } from "@/ortak/geo";
 import { ok, RENK } from "@/oyun/kroki";
 import type { HaritaBilgisi } from "@/oyun/oyun";
 import s from "./KucukHarita.module.css";
@@ -41,14 +41,14 @@ export function KucukHarita({ harita, saat, ac }: { harita: HaritaBilgisi; saat?
       c.rotate(-k.yon);
       c.scale(b, b);
       const R = YARICAP * 1.75,
-        x0 = Math.max(-YARIM_X, k.x - R),
-        z0 = Math.max(-YARIM_Z, k.z - R),
-        x1 = Math.min(YARIM_X, k.x + R),
-        z1 = Math.min(YARIM_Z, k.z + R);
+        x0 = Math.max(SINIR.x0, k.x - R),
+        z0 = Math.max(SINIR.z0, k.z - R),
+        x1 = Math.min(SINIR.x1, k.x + R),
+        z1 = Math.min(SINIR.z1, k.z + R);
       c.drawImage(
         tuval,
-        (x0 + YARIM_X) * olcek,
-        (z0 + YARIM_Z) * olcek,
+        (x0 - SINIR.x0) * olcek,
+        (z0 - SINIR.z0) * olcek,
         (x1 - x0) * olcek,
         (z1 - z0) * olcek,
         x0 - k.x,
@@ -88,9 +88,9 @@ export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: num
       const [c, w, h, d] = boyutla(t.current),
         { tuval, adlar, garlar } = harita.resim,
         k = harita.konum(),
-        b = w / (YARIM_X * 2),
-        X = (x: number) => (x + YARIM_X) * b,
-        Z = (z: number) => (z + YARIM_Z) * b;
+        b = w / SINIR.en,
+        X = (x: number) => (x - SINIR.x0) * b,
+        Z = (z: number) => (z - SINIR.z0) * b;
       c.setTransform(d, 0, 0, d, 0, 0);
       c.imageSmoothingQuality = "high";
       c.drawImage(tuval, 0, 0, w, h);
@@ -142,14 +142,14 @@ export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: num
   }, [harita, yer]);
   const sec = (e: MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setYer([((e.clientX - r.left) / r.width - 0.5) * YARIM_X * 2, ((e.clientY - r.top) / r.height - 0.5) * YARIM_Z * 2]);
+    setYer([SINIR.x0 + ((e.clientX - r.left) / r.width) * SINIR.en, SINIR.z0 + ((e.clientY - r.top) / r.height) * SINIR.boy]);
   };
   return (
     <>
       <canvas
         ref={t}
         className={s.buyuk}
-        style={{ aspectRatio: `${YARIM_X} / ${YARIM_Z}` }}
+        style={{ aspectRatio: `${SINIR.en} / ${SINIR.boy}` }}
         onClick={sec}
         aria-label="Halkalı haritası"
       />
