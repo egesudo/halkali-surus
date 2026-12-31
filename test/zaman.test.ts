@@ -4,7 +4,7 @@ import { ayarCoz, ILK_AYAR } from "../src/oyun/ayarlar";
 import { binaKareleri, lambaDokusu } from "../src/oyun/gece";
 import { GUNES } from "../src/oyun/isik";
 import { Alisma } from "../src/oyun/pozlama";
-import { gunesYonu, ILK_SAAT, isikDurumu, saatYaz, Zaman } from "../src/oyun/zaman";
+import { trafikSaati, gunesYonu, ILK_SAAT, isikDurumu, saatYaz, Zaman } from "../src/oyun/zaman";
 
 test("gunes: sabah dogudan, ogle guneyden, ilk saatte gorseldeki yerinde", () => {
   const s = gunesYonu(7.5),
@@ -108,6 +108,15 @@ test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
     hava: "sisli",
     yardim: true,
     vites: "oto",
+    yogunluk: "normal",
   });
   expect(ayarCoz("null")).toEqual(expect.objectContaining({ kalite: "oto" }));
+});
+test("trafik sabah ve aksam dorukta, gece az; yogunluk secimi saklanir", () => {
+  expect(trafikSaati(18)).toBeGreaterThan(trafikSaati(13));
+  expect(trafikSaati(8)).toBeGreaterThan(trafikSaati(11));
+  expect(trafikSaati(3)).toBeLessThan(0.3);
+  expect(trafikSaati(24)).toBeCloseTo(trafikSaati(0), 2);
+  expect(ayarCoz('{"yogunluk":"yogun"}').yogunluk).toBe("yogun");
+  expect(ayarCoz('{"yogunluk":"toString"}').yogunluk).toBe("normal");
 });

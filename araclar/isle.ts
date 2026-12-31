@@ -1,12 +1,13 @@
 // Ham veriden oyunun harita dosyalarini uretir: npm run harita
 import { execFile } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { uzaklik } from "../src/ortak/geo";
 import { kabaArazi, parcaArazi } from "./arazi";
-import { zeminGirdisi } from "./girdi";
+import { zeminGirdisi, type ZeminIsi } from "./girdi";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
 import { krokiKur } from "./kroki";
@@ -17,18 +18,26 @@ import type { ZeminParcasi } from "./zemin";
 
 const kos = promisify(execFile),
   CIKTI = "public/harita";
-const { h, binalar: b, yollar: y, yuzey, arazi } = zeminGirdisi();
+const { h, geri, binalar: b, yollar: y, yuzey, gecit, arazi } = zeminGirdisi();
+console.log(
+  `asfalttan geri cekilen bina ${geri.bina}, toplam ${geri.alan.toFixed(0)} m2, en cok %${(geri.enCok * 100).toFixed(0)}`,
+);
 const { temel, parcalar } = parcala(b, y, h);
-const n = Math.min(8, availableParallelism());
+const n = Math.min(8, availableParallelism()),
+  // Yan surecler ayni hesabi yinelemesin: girdi bir kez kurulur, dosyadan okunur
+  gecici = mkdtempSync(join(tmpdir(), "harita-")),
+  girdi = join(gecici, "girdi.json");
+writeFileSync(girdi, JSON.stringify({ yollar: y, binalar: b, yuzey, gecit } satisfies ZeminIsi));
 const zemin = new Map(
   (
     await Promise.all(
       Array.from({ length: n }, (_, i) =>
-        kos(process.execPath, [...process.execArgv, "araclar/zemin-isci.ts", `${i}`, `${n}`], { maxBuffer: 2 ** 30 }),
+        kos(process.execPath, [...process.execArgv, "araclar/zemin-isci.ts", `${i}`, `${n}`, girdi], { maxBuffer: 2 ** 30 }),
       ),
     )
   ).flatMap((s) => JSON.parse(s.stdout) as [string, ZeminParcasi][]),
 );
+rmSync(gecici, { recursive: true });
 for (const [ad, z] of zemin) {
   const p = parcalar.get(ad) ?? { b: [], y: [], d: [], n: [] };
   parcalar.set(ad, { ...p, ...z });

@@ -9,3 +9,5 @@ export const GECIT_BOYU = 3.2;
 /** Asfalt disindaki bir noktanin kotu: u bordure uzaklik, ust o noktadaki bordur ustu. */
 export const kaldirimKotu = (u: number, ust: number) =>
   u <= BORDUR_TASI ? ust : u >= RAMPA ? BORDUR : ust + ((BORDUR - ust) * (u - BORDUR_TASI)) / (RAMPA - BORDUR_TASI);
+/** Yol sinifina gore kaldirim genisligi, m. */
+export const KALDIRIM = [3.5, 3, 2.5, 2, 1.8, 0];

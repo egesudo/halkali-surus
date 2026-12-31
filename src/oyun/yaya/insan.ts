@@ -190,6 +190,7 @@ export class Insan {
   private bos: number;
   private birikim = 0;
   private ozel: THREE.Material[] = [];
+  /** Elinde bir sey varsa kolun sabit durusu. */ tut?: Map<string, THREE.Quaternion>;
   constructor(
     readonly model: InsanModeli,
     faz: number,
@@ -270,6 +271,7 @@ export class Insan {
       a.time = ad === dur ? this.bos % b[dur].sure : ((this.faz + klip.ofset[ad]) % 1) * b[ad].sure;
     }
     this.m.update(0);
+    this.tut?.forEach((q, ad) => this.kemik(ad).quaternion.copy(q));
   }
   kapat() {
     this.m.stopAllAction();

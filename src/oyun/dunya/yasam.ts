@@ -340,6 +340,13 @@ export class Yasam {
     o.instanceMatrix.needsUpdate = true;
     if (o.instanceColor) o.instanceColor.needsUpdate = true;
   }
+  private yagis = false;
+  yagmur(m: number) {
+    const y = m > (this.yagis ? 0.1 : 0.25);
+    if (y === this.yagis) return;
+    this.yagis = y;
+    this.son.x = 1e9;
+  }
   /** Yakindakileri dagitir; 3 metrede bir ya da bakis donunce. Arkada kalan ve golgesi gorunmeyecek kadar uzak olan cizilmez. */
   dagit(k: THREE.Vector3, bx: number, bz: number, yakin: number) {
     if (k.distanceToSquared(this.son) < 9 && bx * this.bak.x + bz * this.bak.z > 0.985) return;
@@ -376,7 +383,8 @@ export class Yasam {
       }
     }
     for (const [ad, o] of this.pozlar) {
-      const l = topla((p) => p.k.get(ad), yakin * 1.1);
+      // Yagmurda disarida cay icilmez: tabureler bos kalir
+      const l = this.yagis && /^(otur|cay)/.test(ad) ? [] : topla((p) => p.k.get(ad), yakin * 1.1);
       for (const q of o) this.yaz(q, l);
     }
     this.yaz(

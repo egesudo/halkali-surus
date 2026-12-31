@@ -10,7 +10,7 @@ export interface BinaKaydi {
   d?: number[][];
   a?: number;
   h: number;
-  s?: 1;
+  /** Alti dukkan: 1 turu bilinmiyor, 2 + n: ortak/dukkan.ts'teki n. tur. */ s?: number;
 }
 /** once/sonra: komsu dugum (ek yerinde kose acisi ayni ciksin); m0: yolun basindan uzaklik, metre. */
 export interface YolParcasi {

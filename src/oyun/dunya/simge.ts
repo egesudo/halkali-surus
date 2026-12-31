@@ -6,6 +6,7 @@ import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
 import { cizgiKur, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
+import { santiyeKur } from "./santiye";
 import type { Malzemeler } from "./malzeme";
 import { CAMI_RENGI, type BinaPlani } from "./plan";
 import type { AdliParca, YolSonucu } from "./yol";
@@ -309,6 +310,7 @@ export interface SimgeSonucu {
   mesh: THREE.Mesh[];
   engeller: Engel[];
   duvar: { k: number[]; s: number[] };
+  /** Duraklar: yeri ve yola bakan yonu. */ durak: { x: number; z: number; aci: number }[];
 }
 export function simgeKur(
   p: AdliParca,
@@ -325,7 +327,8 @@ export function simgeKur(
     celik: G[] = [],
     saydam: G[] = [],
     mesh: THREE.Mesh[] = [],
-    D = { k: [] as number[], s: [] as number[] };
+    D = { k: [] as number[], s: [] as number[] },
+    durak: SimgeSonucu["durak"] = [];
   const bos = (q: Nokta, r: number) =>
       !arac(q[0], q[1], Math.min(r, 0.6)) &&
       [
@@ -394,7 +397,7 @@ export function simgeKur(
               const r: Nokta = [c[0] + u[0] * i - u[1] * j * -yn, c[1] + u[1] * i + u[0] * j * -yn];
               return yol.kot(r[0], r[1]) > 0.121 && yol.kot(r[0], r[1]) < 0.4 && !yol.asfaltta(r[0], r[1]) && !icerde(r);
             }) &&
-            !arac(c[0], c[1], 0.4) &&
+            [-1.75, 0, 1.75].every((i) => !arac(c[0] + u[0] * i + u[1] * -yn * 0.6, c[1] + u[1] * i - u[0] * -yn * 0.6, 0.35)) &&
             !yerler.some((r) => uzaklik(r, c) < 6)
           )
             k = c;
@@ -405,6 +408,7 @@ export function simgeKur(
         h = yol.yukseklik(k[0], k[1]),
         M = new THREE.Matrix4().makeRotationY(aci).setPosition(k[0], h, k[1]),
         yer = (x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(M);
+      durak.push({ x: k[0], z: k[1], aci });
       celik.push(...durakG().map((x) => x.applyMatrix4(M)));
       // Yokusta durak duz durur: altina beton taban gelir
       const alcak = Math.min(
@@ -437,6 +441,16 @@ export function simgeKur(
       parlak.push(...g.su.map((s) => boyali(s, 0x2f5560)));
       engeller.push(...g.engeller);
       agac.push(...g.agac);
+    } else if (al.t === "toprak") {
+      const q = noktalar(al.p);
+      if (!q.some(([x, z]) => Math.abs(x - X - PARCA / 2) < 1200 && Math.abs(z - Z - PARCA / 2) < 1200)) continue;
+      const g = santiyeKur({ p: q, burada, yukseklik: yol.yukseklik, bos: (k) => bos(k, 1.5) });
+      tas.push(...g.tas);
+      celik.push(...g.celik);
+      engeller.push(...g.engeller);
+      const e = D.k.length / 3;
+      D.k.push(...g.duvar.k);
+      D.s.push(...g.duvar.s.map((v) => v + e));
     }
 
   // Harita sinirinda beton bariyer ve levha
@@ -507,7 +521,7 @@ export function simgeKur(
   birlestir(parlak, m.parca, "simge-parlak");
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
-  return { mesh, engeller, duvar: D, agac };
+  return { mesh, engeller, duvar: D, agac, durak };
 }
 
 /** Balast, travers, iki ray ve katener direkleri; asfaltta hat yola gomulur. */

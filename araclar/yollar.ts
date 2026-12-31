@@ -158,19 +158,38 @@ export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
   const yay = (isaret: number, egim: number) => {
     const s = new Map<number, number>(),
       q = new Map([...binen, ...sabit].filter(([, k]) => k * isaret > 0).map(([i, k]) => [i, Math.abs(k)]));
-    while (q.size) {
-      let i = 0,
-        b = -1;
-      for (const [a, k] of q)
-        if (k > b) {
-          b = k;
-          i = a;
+    // En yuksek once: ikili yigin; eskiyen kayit cikinca atlanir
+    const y: [number, number][] = [],
+      it = (i: number, k: number) => {
+        let c = y.push([i, k]) - 1;
+        for (let a = (c - 1) >> 1; c > 0 && y[a][1] < y[c][1]; c = a, a = (c - 1) >> 1) [y[a], y[c]] = [y[c], y[a]];
+      },
+      cek = () => {
+        const en = y[0],
+          son = y.pop()!;
+        if (y.length) {
+          y[0] = son;
+          for (let c = 0; ;) {
+            const l = 2 * c + 1,
+              b = l + 1 < y.length && y[l + 1][1] > y[l][1] ? l + 1 : l;
+            if (l >= y.length || y[b][1] <= y[c][1]) break;
+            [y[b], y[c]] = [y[c], y[b]];
+            c = b;
+          }
         }
-      q.delete(i);
+        return en;
+      };
+    for (const [i, k] of q) it(i, k);
+    while (y.length) {
+      const [i, b] = cek();
+      if (s.has(i)) continue;
       s.set(i, b);
       for (const [j, u] of komsu.get(i) ?? []) {
         const k = b - u * egim;
-        if (k > 0 && !s.has(j) && k > (q.get(j) ?? 0)) q.set(j, k);
+        if (k > 0 && !s.has(j) && k > (q.get(j) ?? 0)) {
+          q.set(j, k);
+          it(j, k);
+        }
       }
     }
     return s;
@@ -309,24 +328,53 @@ const once = (a: Yol, b: Yol) => a.sinif - b.sinif || b.g - a.g || a.kimlik - b.
  * Bir ucuyla yuksek bir ana yola baglanan kolun, o yolun asfaltina bindigi surece dugumlerinin alacagi kotlar.
  * Anahtar: kimlik/yon; degerler baglanti ucundan uzaklasan sirada [dugum, kot].
  */
+const kutusu = (p: Nokta[]): [number, number, number, number] => {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of p) {
+    x0 = Math.min(x0, x);
+    z0 = Math.min(z0, z);
+    x1 = Math.max(x1, x);
+    z1 = Math.max(z1, z);
+  }
+  return [x0, z0, x1, z1];
+};
 export function binenKotlar(yollar: Yol[]): Map<string, [dugum: number, kot: number][]> {
   const r = new Map<string, [number, number][]>(),
     yuksek = yollar.filter((y) => y.sinif <= SURULEBILIR && y.kot >= 0 && y.y.some((h) => h > 0.3)),
-    dugumler = new Map(yuksek.map((y) => [y, new Set(y.dugum)]));
+    dugumde = new Map<number, Set<Yol>>(),
+    kutu = new Map(yuksek.map((y) => [y, kutusu(y.p)]));
+  for (const y of yuksek)
+    for (const d of y.dugum) {
+      const l = dugumde.get(d);
+      if (l) l.add(y);
+      else dugumde.set(d, new Set([y]));
+    }
   for (const y of yollar) {
     if (y.sinif > SURULEBILIR || y.kot) continue;
-    const ustun = yuksek.filter((o) => o !== y && once(o, y) < 0);
     for (const yon of [1, -1]) {
       const bas = yon > 0 ? 0 : y.p.length - 1;
-      const bagli = ustun.filter((o) => dugumler.get(o)!.has(y.dugum[bas]));
+      const bagli = [...(dugumde.get(y.dugum[bas]) ?? [])].filter((o) => o !== y && once(o, y) < 0);
       if (!bagli.length) continue;
+      const kendi = kutusu(y.p),
+        ustun = yuksek.filter((o) => {
+          const k = kutu.get(o)!,
+            pay = (o.g + y.g) / 2 + 0.1;
+          return (
+            kendi[0] < k[2] + pay &&
+            kendi[2] > k[0] - pay &&
+            kendi[1] < k[3] + pay &&
+            kendi[3] > k[1] - pay &&
+            o !== y &&
+            once(o, y) < 0
+          );
+        });
       const zincir: [number, number][] = [];
       for (let i = bas + yon; i > 0 && i < y.p.length - 1; i += yon) {
         const [qx, qz] = y.p[i],
           [ax, az] = [y.p[i][0] - y.p[i - yon][0], y.p[i][1] - y.p[i - yon][1]];
         let en = Infinity,
           kot = 0;
-        for (const o of ustun)
+        for (const o of ustun) {
           for (let j = 1; j < o.p.length; j++) {
             const [a, b] = [o.p[j - 1], o.p[j]],
               [dx, dz] = [b[0] - a[0], b[1] - a[1]],
@@ -346,6 +394,7 @@ export function binenKotlar(yollar: Yol[]): Map<string, [dugum: number, kot: num
             en = m;
             kot = o.y[j - 1] + (o.y[j] - o.y[j - 1]) * t;
           }
+        }
         if (en === Infinity) break;
         if (kot > 0.05) zincir.push([y.dugum[i], kot]);
       }

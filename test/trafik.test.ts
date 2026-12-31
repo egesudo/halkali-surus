@@ -6,7 +6,8 @@ import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
 import { TASITLAR } from "../src/oyun/tasitlar";
 import { TrafikAraclari } from "../src/oyun/trafik/gorsel";
 import { Trafik, type Engel } from "../src/oyun/trafik/trafik";
-import { seritHatti, type TrafikAgi } from "../src/oyun/trafik/serit";
+import { seritHatti, tur, type TrafikAgi } from "../src/oyun/trafik/serit";
+import { baglar, verim } from "../araclar/dalga";
 const ag = JSON.parse(readFileSync("public/harita/trafik.json", "utf8")) as TrafikAgi;
 test("serit agi: her seritten cikis var, donusler uclara oturur, sagdan akis", () => {
   expect(ag.s.length).toBeGreaterThan(600);
@@ -94,6 +95,7 @@ test.each([
   ["Merkez", 0, 0],
   ["kuzeybati", -700, -600],
   ["guneydogu", 500, 500],
+  ["Basin Ekspres", 2250, -250],
 ] as const)(
   "%s: 5 dakika carpisma yok, kirmizida gecen yok, trafik akar",
   (_, x, z) => {
@@ -161,6 +163,73 @@ test.each([
   },
   60_000,
 );
+test("cok seritli yolda yavasin yanindan serit degistirerek gecer; degmez, isaret verir, seridin ortasina oturur", () => {
+  // Bos cok seritli bir yol: yanyana iki serit
+  const t0 = new Trafik(ag, 0, 1),
+    i = t0.komsu.findIndex((k, i) => k.length === 1 && t0.serit[i].boy > 300);
+  expect(i).toBeGreaterThanOrEqual(0);
+  let gecen = 0;
+  for (const v of [2, 4]) {
+    const t = new Trafik(ag, 0, 3),
+      h = t.serit[i],
+      yavas = t.koy("kamyonet", i, 60, v)!,
+      a = t.koy("sedan", i, 18, 9)!;
+    yavas.istek = 0.18;
+    let isaret = 0,
+      ust = 0;
+    for (let k = 0; k < 30 * 30 && a.s < h.boy - 25; k++) {
+      t.adim(1 / 30, h.yer(a.s, { x: 0, y: 0, z: 0 }), [], []);
+      if (a.degis) isaret = Math.max(isaret, a.sinyal);
+      const [p, q] = kutu(t);
+      if (q && ustUste(p, q)) ust++;
+    }
+    expect(ust).toBe(0);
+    expect(isaret).toBeGreaterThan(0);
+    expect(a.hat).not.toBe(h);
+    expect(Math.abs(a.yana)).toBeLessThan(0.05);
+    if (a.s > yavas.s + 5) gecen++;
+  }
+  expect(gecen).toBe(2);
+});
+test("yandaki seritten hizla gelen varken serit degistirmez", () => {
+  const t0 = new Trafik(ag, 0, 1),
+    i = t0.komsu.findIndex((k, i) => k.length === 1 && t0.serit[i].boy > 300),
+    t = new Trafik(ag, 0, 3),
+    h = t.serit[i];
+  t.koy("kamyonet", i, 90, 2)!.istek = 0.15;
+  const a = t.koy("sedan", i, 45, 6)!,
+    p = { x: 0, y: 0, z: 0 };
+  // Oyuncu iki yandaki seritte de tam yaninda gider
+  for (let k = 0; k < 8 * 30; k++) {
+    h.yer(a.s - 3, p);
+    const f = h.yon(a.s),
+      e = [3.2, -3.2].map((o) => ({
+        x: p.x + Math.cos(f) * o,
+        z: p.z - Math.sin(f) * o,
+        y: p.y,
+        yon: f,
+        boy: 4.4,
+        en: 1.8,
+        vx: Math.sin(f) * a.v,
+        vz: Math.cos(f) * a.v,
+      }));
+    t.adim(1 / 30, p, e, []);
+    expect(a.hat).toBe(h);
+  }
+});
+test("yesil dalga: caddede isiktan kalkan grubun cogu sonraki isiga yesilde varir", () => {
+  const l = baglar(ag.s, ag.k);
+  expect(l.length).toBeGreaterThan(20);
+  const v = l.map((q) => verim(ag.k, q, tur(ag.k[q.a]) * 2));
+  console.log("dalga", l.length, (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2));
+  expect(v.reduce((a, b) => a + b, 0) / v.length).toBeGreaterThan(0.6);
+  for (const k of ag.k) if (k.f) for (const f of k.f) expect(f).toBeGreaterThanOrEqual(9);
+});
+test("ic sokaklarda ana caddeden az arac dolasir", () => {
+  const t = new Trafik(ag, 40, 5);
+  expect(t.yogunluk({ x: 2250, z: -250 })).toBeGreaterThan(0.6);
+  expect(t.yogunluk({ x: 1e5, z: 0 })).toBe(0.35);
+});
 test("oyuncu kavsagi kapatir: ic ice girmez, acilinca cozulur", () => {
   const t = new Trafik(ag, 40, 9),
     k = ag.k
@@ -213,7 +282,7 @@ test("carpma: trafik araci itilir, oyuncu icinden gecmez, sonra yoluna doner", a
     p = h.yer(60, { x: 0, y: 0, z: 0 }),
     yon = h.yon(60);
   f.yuzey(
-    new Float32Array([-2000, 0, -2000, 2000, 0, -2000, 2000, 0, 2000, -2000, 0, 2000]),
+    new Float32Array([-4000, 0, -4000, 4000, 0, -4000, 4000, 0, 4000, -4000, 0, 4000]),
     new Uint32Array([0, 2, 1, 0, 3, 2]),
     1,
   );
@@ -410,7 +479,9 @@ function solama({ karsi = 0, dar = false, sabit = true, sonra = 0, sure = 30 } =
     // Araliksiz karsi akis
     // Uzaklasan arac silinmesin ki akis kesilmesin
     t.sayi = i < karsi * 30 ? 30 : 0;
-    if (i < karsi * 30 && i % 45 === 0) t.koy("hatchback", ters, T.boy * 0.45 - 45 + 5, 8);
+    const giris = T.boy * 0.45 - 40;
+    if (i < karsi * 30 && i % 45 === 0 && !t.liste.some((o) => o.hat === T && Math.abs(o.s - giris) < 7))
+      t.koy("hatchback", ters, giris, 8);
     t.adim(1 / 30, m, [], []);
     e.sabit = sabit && i >= sonra * 30;
     t.ekEngel = [e];

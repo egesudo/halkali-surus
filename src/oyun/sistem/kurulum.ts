@@ -180,6 +180,7 @@ export async function kur(
   f.adim();
 
   const b: Baglam = {
+    yogunluk: secim.yogunluk,
     kok,
     r,
     s,

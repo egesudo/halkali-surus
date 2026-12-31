@@ -2,7 +2,7 @@
 import C from "clipper-lib";
 import { PARCA, type AlanTuru, type CizgiKaydi, type GecitKaydi, type ZeminKaydi, type ZeminTuru } from "../src/ortak/bicim";
 import { sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
-import { BOMBE, BORDUR, BORDUR_GECIT, BORDUR_TASI, HALKA, kaldirimKotu, RAMPA } from "../src/ortak/zemin";
+import { BOMBE, BORDUR, BORDUR_GECIT, BORDUR_TASI, HALKA, KALDIRIM, kaldirimKotu, RAMPA } from "../src/ortak/zemin";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
 
@@ -20,7 +20,6 @@ type Y = { X: number; Y: number }[];
 type Yollar = Y[];
 const O = 1000,
   PAY = 45;
-const KALDIRIM = [3.5, 3, 2.5, 2, 1.8, 0];
 const cev = (p: Nokta[]): Y => p.map((q) => ({ X: Math.round(q[0] * O), Y: Math.round(q[1] * O) }));
 const { ctUnion, ctDifference, ctIntersection } = C.ClipType,
   NZ = C.PolyFillType.pftNonZero;

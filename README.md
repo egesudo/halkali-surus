@@ -13,10 +13,12 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 
 ## Neler var
 
-- Harita: 3 km'lik gerçek Halkalı; Halkalı Meydan ve 1. Karadut Sokak giydirilmiş binalarla ayrıntılı
+- Harita: 4,1 × 3,55 km, Halkalı Merkez Mahallesi'nin tamamı ve çevresi; Halkalı Meydan ve 1. Karadut Sokak giydirilmiş binalarla ayrıntılı
 - Araç: 7 taşıt, lastik gerilmesi, zemine ve ıslaklığa göre tutuş, elle vites, ABS/çekiş/savrulma önleyici, oyun kolu
 - Çarpışma: ezilen ve çizilen kaporta, kıvılcım, lastik izi ve dumanı, savrulan konteyner ve kasalar
-- İnsan: kaçan, çarpılınca düşüp kalkan yayalar
+- Sokak: 24 tür dükkân, tabela ve apartman levhaları, hız ve park levhaları, ilan panoları, şantiyeler (adlar uydurma)
+- İnsan: ikili yürüyen, durakta bekleyen, dükkâna giren, yağmurda şemsiye açan; kaçan, çarpılınca düşüp kalkan yayalar
+- Trafik: şerit değiştirme, yeşil dalga, saate ve sokağa göre yoğunluk; ayarlarda Sakin, Normal, Yoğun
 - Işık: gerçek güneş ve ay yolu, hava durumu, ıslak yolda yansıma, iki katlı gölge, sokak lambaları
 
 ## Kod düzeni

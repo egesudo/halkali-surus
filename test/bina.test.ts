@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { Arazi } from "../src/ortak/arazi";
 import { noktalar, type BinaKaydi, type Parca, type Temel } from "../src/ortak/bicim";
 import { icinde, uzaklik } from "../src/ortak/geo";
-import { binaCarpisma } from "../src/oyun/dunya/bina";
+import { basamakKutulari, binaCarpisma } from "../src/oyun/dunya/bina";
 import { BinaKatmani, binaGorseli } from "../src/oyun/dunya/katman";
 import { binaPlani, bodrumSayisi } from "../src/oyun/dunya/plan";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
@@ -231,4 +231,18 @@ test("yamac: gomulme en cok 1,2 m, alt boslugu kapali, basamak sayisi dogru; duz
   console.log({ n, bodrum, basamak });
   expect(bodrum).toBeGreaterThan(100);
   expect(basamak).toBeGreaterThan(20);
+});
+test("giris sahanligi asfalta tasmaz: yer varsa genis, yoksa dar", () => {
+  const b = [kare(7, 0, 0, 13, 10)],
+    kot = () => 0.15,
+    arazi = (_: number, z: number) => (z > 5 ? -1 : 0),
+    genis = binaPlani(b, kot, b, arazi)[0],
+    c = genis.cepheler[genis.basamak!.cephe],
+    // Asfalt, kapinin onunde 0,9 m'de baslar
+    asfalt = (x: number, z: number) => (x - c.a[0]) * c.d[0] + (z - c.a[1]) * c.d[1] > 0.9,
+    dar = binaPlani(b, kot, b, arazi, asfalt)[0],
+    uc = (p: typeof dar) => Math.max(...basamakKutulari(p).map((k) => k[2] + k[5] / 2)) - c.iceri;
+  expect(genis.basamak!.sahan).toBeCloseTo(1.1);
+  expect(uc(dar)).toBeLessThan(0.9);
+  expect(uc(dar)).toBeGreaterThan(0);
 });

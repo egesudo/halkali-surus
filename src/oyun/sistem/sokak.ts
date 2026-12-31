@@ -1,17 +1,19 @@
 // Sokaktaki canlilar: trafik, yuruyenler, sokak hayati ve araçtan inen oyuncunun govdesi.
 import * as THREE from "three";
+import { YOGUNLUK } from "../ayarlar";
 import { AYARLAR } from "../kalite";
 import { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
 import type { TrafikAgi } from "../trafik/serit";
 import { Trafik, type Engel, type YolYayasi } from "../trafik/trafik";
 import { aracDurumu, type AracDurumu } from "../yaya/yuruyus";
 import { secenek } from "../yukle";
-import { kalabalik } from "../zaman";
+import { kalabalik, trafikSaati } from "../zaman";
 import type { Savrulan } from "../savrulan";
 import type { Baglam } from "./baglam";
 
 export class SokakSistemi {
   private hiz = new THREE.Vector3();
+  /** Cevredeki yollarin tasidigi arac payi. */ private yol = 0;
   /** Tasitin durdugu sure, sn. */ private duran = 0;
   constructor(
     private b: Baglam,
@@ -72,7 +74,9 @@ export class SokakSistemi {
     const engel: Engel[] = o
       ? [{ x: o.x, z: o.z, y: kot, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1], sabit: this.duran > 4 }]
       : [];
-    trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * (0.35 + 0.65 * kalabalik(zaman.saat)));
+    // Secilen yogunluk x saat x cevredeki yollarin sinifi
+    if (this.b.sayac % 30 === 0 || !this.yol) this.yol = trafik.t.yogunluk(K);
+    trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * YOGUNLUK[this.b.yogunluk].k * trafikSaati(zaman.saat) * this.yol);
     if (this.b.sayac % 15 === 0)
       trafik.t.ekEngel = [
         ...park.engeller(K.x, K.z).map((e) => ({ ...e, sabit: true })),
@@ -107,8 +111,10 @@ export class SokakSistemi {
         esya: true,
       })),
     ];
-    insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * kalabalik(b.zaman.saat)));
+    if (insanlar) insanlar.yagmur = b.hava.yagmur;
+    insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * YOGUNLUK[b.yogunluk].k * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);
+    yasam.yagmur(b.hava.yagmur);
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
     if (!kisi) return;
     const y = oy.yuruyen;

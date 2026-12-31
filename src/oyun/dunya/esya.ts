@@ -1,6 +1,7 @@
 // Sokak direkleri, agaclar, cop konteynerleri ve dukkan onu esyalari.
 import type { Koridor } from "./koridor";
 import * as THREE from "three";
+import { camKur, tacGeo, tacMalzemesi, tacSaati } from "./tac";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noktalar } from "../../ortak/bicim";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
@@ -18,7 +19,7 @@ export interface Engel {
 export interface EsyaPlani {
   direk: [x: number, z: number, aci: number][];
   /** Ayni sokagin ardisik direkleri. */ hat: number[][];
-  agac: [x: number, z: number, olcek: number, aci: number][];
+  /** cins: 0 genis yaprakli, 1 fistik cami. */ agac: [x: number, z: number, olcek: number, aci: number, cins?: number][];
   konteyner: [x: number, z: number, aci: number][];
   kasa: [x: number, z: number, aci: number][];
   masa: [x: number, z: number, aci: number][];
@@ -81,7 +82,7 @@ export function esyaPlani(
           // Dar sokakta ve kose basinda direk, araclarin gectigi yerden disariya kayar
           k = [0.45, 0.8, 1.15, 1.5]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.35));
+            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.35, 9));
         if (k && bos(k, 6)) {
           if (y.s === 4) {
             if (!sira) e.hat.push((sira = []));
@@ -99,7 +100,7 @@ export function esyaPlani(
           if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue;
           const k = [0.95, 1.3, 1.65]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.4));
+            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.4, 7));
           if (k && bos(k, 4.5)) {
             e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]);
             tut(k, 0.16, 5);
@@ -126,8 +127,8 @@ export function esyaPlani(
             r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
           if (r > 0.45) continue;
           const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
-          if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18)) {
-            e.agac.push([k[0], k[1], 1.05 + r, r * 20]);
+          if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18, 7)) {
+            e.agac.push([k[0], k[1], 1.05 + r, r * 20, sabitRastgele(Math.round(q[0] * 3 + q[1]), 8) < 0.3 ? 1 : 0]);
             tut(k, 0.18, 5);
           }
         }
@@ -184,11 +185,11 @@ export interface AgacModeli {
 }
 export class Esyalar {
   readonly grup = new THREE.Group();
-  private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; yerel: THREE.Matrix4 }[] = [];
+  private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; cins: 0 | 1; yerel: THREE.Matrix4; renkli: boolean }[] = [];
   private kucuk: { o: THREE.InstancedMesh; ad: Kucuk; kat: number }[] = [];
   private parcalar = new Map<
     string,
-    { m: Record<Kucuk, THREE.Matrix4[]>; agac: [x: number, z: number, olcek: number, aci: number, y: number][] }
+    { m: Record<Kucuk, THREE.Matrix4[]>; agac: [x: number, z: number, olcek: number, aci: number, y: number, cins: number][] }
   >();
   private son = new THREE.Vector3(1e9, 0, 0);
   private atik: { dispose(): void }[] = [];
@@ -290,7 +291,7 @@ export class Esyalar {
           ),
         ]),
       ) as Record<Kucuk, THREE.Matrix4[]>,
-      agac: p.agac.map(([x, z, o, a]) => [x, z, o, a, kot(x, z) - 0.03]),
+      agac: p.agac.map(([x, z, o, a, cins]) => [x, z, o, a, kot(x, z) - 0.03, cins ?? 0]),
     });
     this.son.x = 1e9;
   }
@@ -298,45 +299,84 @@ export class Esyalar {
     this.parcalar.delete(ad);
     this.son.x = 1e9;
   }
-  /** Agac modeli indikten sonra cagrilir; uzaktakiler icin tek kare resim cekilir. */
-  agacKur(yakin: THREE.Object3D, orta: THREE.Object3D, r: THREE.WebGLRenderer) {
-    const ekle = (o: THREE.Object3D, tur: 0 | 1) => {
+  /** Agac modeli ve yaprak dokusu indikten sonra cagrilir; uzaktakiler icin tek kare resim cekilir. */
+  agacKur(yakin: THREE.Object3D, orta: THREE.Object3D, yaprak: THREE.Texture, r: THREE.WebGLRenderer) {
+    const mt = tacMalzemesi(yaprak);
+    this.atik.push(mt, yaprak);
+    // Yapraksiz govde ve dallar modelden gelir; yaprak kumeleri modelin kendi yapraklarinin yerine oturur
+    const ayir = (o: THREE.Object3D) => {
+      const govde: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4][] = [],
+        nokta: THREE.Vector3[] = [];
       o.updateMatrixWorld(true);
       o.traverse((q) => {
         const n = q as THREE.Mesh;
         if (!n.isMesh) return;
-        const mt = n.material as THREE.MeshStandardMaterial;
-        if (mt.alphaTest || mt.transparent) {
-          mt.transparent = false;
-          mt.alphaTest = 0.45;
-          mt.side = THREE.DoubleSide;
+        if (!/lea/i.test((n.material as THREE.Material).name)) {
+          govde.push([n.geometry, n.material as THREE.Material, n.matrixWorld.clone()]);
+          return;
         }
-        const i = new THREE.InstancedMesh(n.geometry, mt, AGAC_EN_COK[tur]);
+        const k = n.geometry.attributes.position,
+          adim = Math.max(1, Math.floor(k.count / 1500));
+        for (let i = 0; i < k.count; i += adim)
+          nokta.push(new THREE.Vector3().fromBufferAttribute(k as THREE.BufferAttribute, i).applyMatrix4(n.matrixWorld));
+      });
+      return { govde, nokta };
+    };
+    const a = ayir(yakin),
+      b = ayir(orta),
+      kabuk = a.govde.find(([, m]) => /trunk/i.test(m.name))?.[1] ?? a.govde[0][1],
+      cam = camKur(),
+      birim = new THREE.Matrix4();
+    this.turKur(0, mt, r, [
+      { govde: a.govde, tac: tacGeo(a.nokta, { boy: 1.05, sayi: 300, goz: [0, 1, 2] }) },
+      { govde: b.govde, tac: tacGeo(b.nokta, { boy: 1.45, sayi: 120, goz: [0, 1, 2] }) },
+    ]);
+    this.turKur(1, mt, r, [
+      { govde: [[cam.govde, kabuk, birim]], tac: tacGeo(cam.nokta, { boy: 1.1, sayi: 230, goz: [3] }) },
+      { govde: [[cam.govde, kabuk, birim]], tac: tacGeo(cam.nokta, { boy: 1.6, sayi: 90, goz: [3] }) },
+    ]);
+    this.son.x = 1e9;
+  }
+  private turKur(
+    cins: 0 | 1,
+    mt: THREE.Material,
+    r: THREE.WebGLRenderer,
+    l: { govde: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4][]; tac: THREE.BufferGeometry }[],
+  ) {
+    l.forEach(({ govde, tac }, tur) => {
+      for (const [g, m, yerel] of [...govde, [tac, mt, new THREE.Matrix4()] as (typeof govde)[number]]) {
+        const i = new THREE.InstancedMesh(g, m, AGAC_EN_COK[tur]);
         i.castShadow = i.receiveShadow = true;
         i.frustumCulled = false;
-        this.agac.push({ ornek: i, tur, yerel: n.matrixWorld.clone() });
+        i.name = g === tac ? "yaprak" : "govde";
+        if (g === tac) i.onBeforeRender = tacSaati;
+        this.agac.push({ ornek: i, tur: tur as 0 | 1, cins, yerel, renkli: g === tac });
         this.grup.add(i);
-        this.atik.push(i);
-      });
-    };
-    const kutu3 = new THREE.Box3().setFromObject(orta),
+        this.atik.push(i, ...(g === tac ? [tac] : []));
+      }
+    });
+    const { govde, tac } = l[1],
+      s = new THREE.Scene();
+    for (const [g, m, yerel] of [...govde, [tac, mt, new THREE.Matrix4()] as (typeof govde)[number]]) {
+      const o = new THREE.Mesh(g, m);
+      o.applyMatrix4(yerel);
+      s.add(o);
+    }
+    const kutu3 = new THREE.Box3().setFromObject(s),
       b = kutu3.getSize(new THREE.Vector3()),
       en = Math.max(b.x, b.z),
       ort = kutu3.getCenter(new THREE.Vector3());
-    const s = new THREE.Scene(),
-      h = new THREE.WebGLRenderTarget(256, 512, {
+    const h = new THREE.WebGLRenderTarget(256, 512, {
         generateMipmaps: true,
         minFilter: THREE.LinearMipmapLinearFilter,
         colorSpace: THREE.SRGBColorSpace,
       }),
       k = new THREE.OrthographicCamera(-en / 2, en / 2, b.y / 2, -b.y / 2, 0.1, 50);
     k.position.set(ort.x, ort.y, ort.z + 20);
-    ekle(yakin, 0);
-    ekle(orta, 1);
-    s.add(orta, new THREE.HemisphereLight(0xffffff, 0x777766, 3.4));
+    s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a78, 3.1));
     const eski = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.autoUpdate] as const;
     r.setRenderTarget(h);
-    r.setClearColor(0x46542f, 0);
+    r.setClearColor(0x3f5230, 0);
     r.clear();
     r.render(s, k);
     r.setRenderTarget(eski[0]);
@@ -355,13 +395,13 @@ export class Esyalar {
       const n = g.attributes.normal;
       for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
     }
-    const mt = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, roughness: 1 }),
-      i = new THREE.InstancedMesh(g, mt, AGAC_EN_COK[2]);
+    const um = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, roughness: 1 }),
+      i = new THREE.InstancedMesh(g, um, AGAC_EN_COK[2]);
     i.frustumCulled = false;
-    this.agac.push({ ornek: i, tur: 2, yerel: new THREE.Matrix4() });
+    i.name = "agac-uzak";
+    this.agac.push({ ornek: i, tur: 2, cins, yerel: new THREE.Matrix4(), renkli: true });
     this.grup.add(i);
-    this.atik.push(i, g, mt, h);
-    this.son.x = 1e9;
+    this.atik.push(i, g, um, h);
   }
   /** Agaclari uzakliga gore uc ayrintidan birine dagitir. */
   guncelle(k: THREE.Vector3, yakin: number) {
@@ -375,25 +415,37 @@ export class Esyalar {
       o.count = n;
       o.instanceMatrix.needsUpdate = true;
     }
-    const l: THREE.Matrix4[][] = [[], [], []];
+    const l: THREE.Matrix4[][] = Array.from({ length: 6 }, () => []),
+      ton: number[][] = Array.from({ length: 6 }, () => []);
     for (const p of this.parcalar.values())
-      for (const [x, z, o, a, y] of p.agac) {
+      for (const [x, z, o, a, y, cins] of p.agac) {
         const u = Math.hypot(x - k.x, z - k.z);
         if (u > 420) continue;
-        const t = u < yakin * 0.32 ? 0 : u < yakin * 0.9 ? 1 : 2;
-        if (l[t].length < AGAC_EN_COK[t])
-          l[t].push(
+        const t = u < yakin * 0.42 ? 0 : u < yakin * 1.35 ? 1 : 2,
+          i = cins * 3 + t;
+        if (l[i].length < AGAC_EN_COK[t]) {
+          ton[i].push(sabitRastgele(Math.round(x * 7 + z * 3), 41));
+          l[i].push(
             new THREE.Matrix4()
               .makeRotationY(a)
               .scale(new THREE.Vector3(o, o, o))
               .setPosition(x, y, z),
           );
+        }
       }
-    const t = new THREE.Matrix4();
+    const t = new THREE.Matrix4(),
+      c = new THREE.Color();
     for (const a of this.agac) {
-      l[a.tur].forEach((q, i) => a.ornek.setMatrixAt(i, t.multiplyMatrices(q, a.yerel)));
-      a.ornek.count = l[a.tur].length;
+      const j = a.cins * 3 + a.tur;
+      l[j].forEach((q, i) => {
+        a.ornek.setMatrixAt(i, t.multiplyMatrices(q, a.yerel));
+        // Her agacin yesili biraz baska: sarimsi, koyu, soluk
+        const k = ton[j][i];
+        if (a.renkli) a.ornek.setColorAt(i, c.setRGB(0.82 + k * 0.42, 0.9 + ((k * 7) % 1) * 0.2, 0.72 + ((k * 13) % 1) * 0.3));
+      });
+      a.ornek.count = l[j].length;
       a.ornek.instanceMatrix.needsUpdate = true;
+      if (a.ornek.instanceColor) a.ornek.instanceColor.needsUpdate = true;
     }
   }
   kapat() {

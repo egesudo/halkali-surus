@@ -149,3 +149,25 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 ### Vercel yayını
 
 - Doku ve modeller (19 MB) depoya girdi; harita her yayında `veri/ham` içinden üretilir (`vercel.json`) - ikisi de git dışındaydı, Vercel oyunu haritasız kuruyordu - yayın süresi harita üretimi kadar uzar
+
+## Aşama 9 (Halkalı'nın tamamı ve dünya yenilemesi)
+
+- Oyun kutusu 4,1 × 3,55 km: Halkalı Merkez Mahallesi sınırının tamamı içeride - halk arasında Halkalı sayılan komşu mahallelerin (Atakent gibi) bir bölümü dışarıda kalabilir
+- OSM'de dükkân olarak işaretli 169 yer kendi türünü alır; kalan dükkânların türü ve bütün adlar uydurmadır - gerçek işletme adı ve marka kullanılmaz
+- 1. İkitelli Caddesi üst geçidinin altı yol parçası 7 m genişliktedir; 1534481455 kimlikli depo haritadan çıkarıldı (`veri/duzeltmeler.json`) - depo yolun üstüne biniyordu; iki değer de haritada yazmıyor, benim yorumum
+- Köprü altı açıklığına 25 cm pay eklendi
+- Hız levhası 190 m'de, park yasağı 120 m'de, ilan panosu ana caddede 230 m'de bir; hız sınırı yol sınıfından gelir - gerçek levha yerleri haritada yok
+- Şantiye alanlarındaki yarım bina, vinç ve malzeme yığını uydurmadır; alanın kendisi OSM'dendir
+- Yürüyenlerin bir bölümü ikilidir; yeniden doğan yayaların %40'ı kapıdan çıkar; şemsiye göz önünde açılıp kapanmaz - mevsimlik kıyafet yok: insan modelleri sabit giysili
+- Yağmurda dışarıda oturan kalmaz, tabureler boş durur
+- Şerit değiştirme yalnız aynı yönde yan yana giden şeritlerde (30 km); boşluk yoksa araç bekler
+- Aynı caddenin ışıkları yeşil dalgaya göre kaydırıldı: yeşilde varan pay %36'dan %82'ye çıktı - hesap boş yol içindir, sıkışıkta düşer
+- Yoğunluk = kalite × ayar (Sakin, Normal, Yoğun) × saat × yolun sınıfı
+- Ağaç tacı yeniden yapıldı: eski yaprak dokusunun saydamlığı yoktu, yapraklar dörtgen parça görünüyordu. Yeni doku aynı CC0 fotoğraftan `araclar/yaprak.py` ile üretilir; parklara fıstık çamı eklendi
+- Kaldırım artık yolun kotunda gider, yamaç arkasından başlar - önce yamaçtaki kaldırımlar yana yatıktı (%35'ten dik ölçüm noktası 881'den 340'a indi; kalanı çoğunlukla dar ara sokaklar)
+- Levha dokuları, son kullanan parça silinince bırakılır - şehir turunda sürekli birikiyordu
+- Asfalta taşan bina izleri 0,6 m payla geri çekilir (1.816 bina, bir binada en çok %37); yarısından çoğunu yitirecek olan ve avlulu binaya dokunulmaz - yol genişlikleri tahmindir, sürülebilir yol öncelikli
+- Kavşak çevresinde komşu iki arazi noktası arası eğim %20'yi aşmaz; köprü uçlarına dokunulmaz - 11 köşe hâlâ %35'ten dik
+- Bina girişinin sahanlığı asfalta yaklaşınca 1,1 m'den 0,4 m'ye kadar daralır
+- Direk, ağaç ve levha hem dönen uzun aracın yolundan hem üstten geçen köprüden hem yaya geçidinin ağzından uzak durur
+- Üstüne araç gelen yaya kaldırımda yer yoksa yola da kaçar

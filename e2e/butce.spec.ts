@@ -67,6 +67,17 @@ for (const yari of [0, 1])
       expect(ucgen, ad).toBeLessThan(SINIR.ucgen);
     }
   });
+test("en yogun ayar da butceye sigar", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "telefon");
+  await page.addInitScript(() => localStorage.setItem("halkali-ayar", JSON.stringify({ kalite: "yuksek", yogunluk: "yogun" })));
+  await ac(page, "&kalite=yuksek&saat=18&hava=acik");
+  for (const [ad, x, z] of YERLER.filter(([ad]) => ad === "bati" || ad === "Karadut orta")) {
+    const [cagri, ucgen] = (await page.evaluate(`(${git.toString()})(${x},${z})`)) as [number, number, number];
+    console.log("yogun", ad, cagri, ucgen);
+    expect(cagri, ad).toBeLessThan(SINIR.cagri);
+    expect(ucgen, ad).toBeLessThan(SINIR.ucgen);
+  }
+});
 test("dik sokakta surus: arac yola basar, birakilinca durur", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon");
   await ac(page, "&kalite=dusuk&saat=11&hava=acik");

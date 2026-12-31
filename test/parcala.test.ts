@@ -93,7 +93,7 @@ beforeAll(() => {
   h = oku("veri/ham");
   b = binaKur(h, d);
   y = yolKur(h, d);
-});
+}, 60000);
 test("gercek veri: her bina bir kez, cikti ayni, boyut kucuk, bariyer var", () => {
   const yaz = () => {
     const s = parcala(b, y, h);

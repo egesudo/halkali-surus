@@ -1,6 +1,7 @@
 // Yukseklik alani: uydu yukseltisini yol agina uydurur. Yol boyuna egim sinirinda, enine duz; kopruler araziden bagimsiz duz gecer.
 import { readFileSync } from "node:fs";
 import { ARALIK, araziYaz, KENAR } from "../src/ortak/arazi";
+import { KALDIRIM } from "../src/ortak/zemin";
 import { PARCA, type KabaArazi } from "../src/ortak/bicim";
 import { BOYLAM0, ENLEM0, icinde, KX, KZ, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "./yollar";
@@ -46,6 +47,8 @@ export function demOku(dosya = "veri/arazi.json"): Yukselti {
 
 const SIK = 6,
   OMUZ = 1.5,
+  /** Kaldirim da yolun kotunda gider; yamac kaldirimin arkasindan baslar. */
+  kenarPayi = (y: Yol) => Math.max(OMUZ, (KALDIRIM[y.sinif] ?? 0) + 0.4),
   GECIS = 12,
   /** Kiyisi bundan cok alcalan su gol degil deredir. */ DERE = 5;
 /** Yol kenarindaki topragin en dik hali (metre basina). */
@@ -273,7 +276,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
     },
     acikla = () => {
       for (const [[a, b, t], [c, e, s]] of bag) {
-        const f = ACIKLIK + 0.1 - (a.x + (b.x - a.x) * t - (c.x + (e.x - c.x) * s));
+        const f = ACIKLIK + 0.25 - (a.x + (b.x - a.x) * t - (c.x + (e.x - c.x) * s));
         if (f <= 0) continue;
         for (const q of [a, b]) q.x += f / 2;
         for (const q of [c, e]) q.x -= f / 2;
@@ -312,7 +315,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         b = y.p[i],
         A = d.get(y.dugum[i - 1])!,
         B = d.get(y.dugum[i])!,
-        g = y.g / 2 + OMUZ,
+        g = y.g / 2 + kenarPayi(y),
         s = { no: y.kimlik, a, b, ha: A.x - A.y, hb: B.x - B.y, g },
         r = g + GECIS;
       // Yerden kopmus tabliye araziyi cekmez
@@ -445,7 +448,8 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
   for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) h[j * en + i] = alan((x0 + i) * ARALIK, (z0 + j) * ARALIK);
   for (const y of yollar) {
     if (y.kot < 0) continue;
-    const r = y.g / 2 + ARALIK * 0.5;
+    // Rampanin kenari yarigin yamacina bitisik: bir sira genis tutulur ki asfaltin kiyisi yukari kivrilmasin
+    const r = y.g / 2 + ARALIK * (y.y.some((v) => Math.abs(v) > 0.05) ? 0.7 : 0.5);
     for (let i = 1; i < y.p.length; i++) {
       if (!yerde(y.dugum[i - 1]) && !yerde(y.dugum[i])) continue;
       const [a, b, c, e] = kutu([y.p[i - 1], y.p[i]]);
@@ -460,6 +464,7 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
       for (let u = Math.max(x0, Math.ceil(a)); u <= Math.min(x1, c); u++)
         if (icinde([u * ARALIK, v * ARALIK], p)) sabit[(v - z0) * en + u - x0] = 1;
   }
+  kavsakYumusat(h, sabit, en, x0, z0, yollar);
   // Yalniz oynayan bloklar ve komsulari yeniden gezilir
   const B = 16,
     bu = Math.ceil(en / B),
@@ -507,6 +512,53 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
       o = j * en + i;
     return (h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + en] * (1 - a) + h[o + en + 1] * a) * b;
   };
+}
+
+/**
+ * Genis cadde enine duzdur, ona inen yan sokak ise ortadan egimlidir: ikisinin birlestigi kosede dik basamak kalabiliyor.
+ * Kavsagin cevresindeki asfaltta komsu iki nokta arasi KOSE egimini asmayana kadar iki uc birbirine yaklasir.
+ */
+function kavsakYumusat(h: Float32Array, sabit: Uint8Array, en: number, x0: number, z0: number, yollar: Yol[]) {
+  const KOSE = 0.2 * ARALIK,
+    R = 16,
+    kol = new Map<number, { p: Nokta; k: Set<number> }>(),
+    bolge = new Set<number>();
+  // Kopru ucunun kotu tabliyeyle birlikte hesaplanir: oraya dokunulmaz
+  const kopru = new Set(yollar.filter((y) => y.kot !== 0 || y.y.some((v) => Math.abs(v) > 0.05)).flatMap((y) => y.dugum));
+  for (const y of yollar) {
+    if (y.kot !== 0 || y.sinif > SURULEBILIR) continue;
+    y.dugum.forEach((n, i) => {
+      if (n < 0 || kopru.has(n)) return;
+      const e = kol.get(n);
+      if (e) e.k.add(y.kimlik);
+      else kol.set(n, { p: y.p[i], k: new Set([y.kimlik]) });
+    });
+  }
+  for (const { p, k } of kol.values()) {
+    if (k.size < 2) continue;
+    for (let v = Math.ceil((p[1] - R) / ARALIK); v <= (p[1] + R) / ARALIK; v++)
+      for (let u = Math.ceil((p[0] - R) / ARALIK); u <= (p[0] + R) / ARALIK; u++) {
+        const i = u - x0,
+          o = (v - z0) * en + i;
+        if (i > 0 && i < en - 1 && o > en && o < h.length - en && sabit[o]) bolge.add(o);
+      }
+  }
+  let l = [...bolge];
+  for (let tur = 0; tur < 300 && l.length; tur++) {
+    const yeni = new Set<number>();
+    for (const o of l)
+      for (const d of [1, -1, en, -en]) {
+        const q = o + d,
+          f = h[q] - h[o],
+          t = Math.abs(f) - KOSE;
+        if (!sabit[q] || t <= 0.005) continue;
+        const ikisi = bolge.has(q);
+        h[o] += (Math.sign(f) * t) / (ikisi ? 2 : 1);
+        if (ikisi) h[q] -= (Math.sign(f) * t) / 2;
+        for (const k of [o, o + 1, o - 1, o + en, o - en, q, q + 1, q - 1, q + en, q - en]) if (bolge.has(k)) yeni.add(k);
+      }
+    l = [...yeni];
+  }
 }
 
 /** Oyunun gordugu arazi: alanin 2,5 metrelik izgarada dogrusal ara degeri. Dik yarikta alandan yarim metre ayrilabilir. */

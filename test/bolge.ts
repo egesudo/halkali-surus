@@ -4,6 +4,7 @@ import { noktalar, type Parca, type Temel } from "../src/ortak/bicim";
 import { icinde } from "../src/ortak/geo";
 import { binaCarpisma } from "../src/oyun/dunya/bina";
 import { esyaPlani } from "../src/oyun/dunya/esya";
+import { gecitBaslari } from "../src/oyun/dunya/koridor";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 import { binaPlani } from "../src/oyun/dunya/plan";
 import { yolKur, type AdliParca } from "../src/oyun/dunya/yol";
@@ -19,7 +20,7 @@ export function bolge() {
       undefined,
       yol.arazi.oku,
     ),
-    es = esyaPlani(ps, pl, yol.kot, (q) => pl.some((b) => icinde(q, b.ust))),
+    es = esyaPlani(ps, pl, yol.kot, (q) => pl.some((b) => icinde(q, b.ust)), gecitBaslari(ps)),
     sokaklar = ps.flatMap((p) => p.y.filter((y) => y.s <= 5 && y.ad !== undefined).map((y) => ({ p: noktalar(y.p) })));
   const fizik = () => {
     const f = new FizikDunya(),

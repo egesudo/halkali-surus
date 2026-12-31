@@ -1,4 +1,5 @@
 // Yol agindan serit agi: kavsaklar, donusler, carpisan donusler, isik evreleri, gecitler ve duraklar.
+import { yesilDalga } from "./dalga";
 import { boy } from "../src/oyun/dunya/serit";
 import {
   donusHatti,
@@ -439,6 +440,10 @@ export function trafikKur(
     }
     kavsak.push(kay);
   }
+  const dalga = yesilDalga(serit, kavsak);
+  console.log(
+    `yesil dalga: ${dalga.grup} cadde grubu, yesilde varan pay %${(dalga.once * 100).toFixed(0)} -> %${(dalga.sonra * 100).toFixed(0)}`,
+  );
   // Bekleyen aracin burnu, kavsaktan donen baska bir aracin yoluna girmez
   kavsak.forEach((k, no) => {
     const don = k.b.map((q, i) => donusHatti(hat[q[0]], hat[q[1]], i, no)),

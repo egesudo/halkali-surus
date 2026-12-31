@@ -1,11 +1,13 @@
 // Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
 import type { Cevre } from "../dunya/cevre";
 import * as THREE from "three";
+import { sabitRastgele } from "../../ortak/geo";
 import { json, model } from "../yukle";
 import type { Poz } from "../dunya/yasam-plani";
 import { pozKur, type PozAdi, type PozParcasi } from "./poz";
 import type { FizikDunya } from "../fizik/dunya";
 import { Dusus } from "./dusus";
+import { kolDurusu, semsiyeYap, type KolDurusu } from "./semsiye";
 import { Insan, InsanModeli, Klipler } from "./insan";
 import { Yayalar, type CanliAg, type AracDurumu, type YayaAgi, type YayaTuru } from "./yuruyus";
 
@@ -24,7 +26,21 @@ const KISILER: [ad: string, cins: "m" | "f", tur: YayaTuru][] = [
 ];
 /** Ayni model ikinci kez gelirse giysisi baska tonda olur. */
 const TON = [undefined, 0xb9c4d6, 0xe0cdb4, 0xa9b0a4],
-  EN_COK = 24,
+  EN_COK = 34,
+  /** Lider ve yaninda yuruyen: arkadas, cift, anne ile cocuk, iki emekli. */
+  ESLER: [number, number][] = [
+    [3, 4],
+    [7, 8],
+    [2, 6],
+    [0, 9],
+    [13, 14],
+    [17, 18],
+    [10, 15],
+    [23, 24],
+    [22, 26],
+    [27, 28],
+  ],
+  /** Bu yagmurdan sonra semsiyeler acilir. */ SEMSIYE = 0.25,
   /** Ayni anda dusen en cok yaya. */ DUSEN_EN_COK = 4;
 
 export class Insanlar {
@@ -33,6 +49,11 @@ export class Insanlar {
   private kare = 0;
   private surum = 0;
   private dusen = new Map<number, Dusus>();
+  private olcek: number[] = [];
+  private semsiye = new Map<number, THREE.Mesh>();
+  private kol = new Map<InsanModeli, KolDurusu>();
+  private canli = 1;
+  /** 0..1 */ yagmur = 0;
   private constructor(
     readonly yuruyus: Yayalar,
     private modeller: InsanModeli[],
@@ -41,6 +62,11 @@ export class Insanlar {
     yuruyus.liste.forEach((y, i) => {
       const p = new Insan(modeller[i % modeller.length], y.faz, undefined, TON[Math.floor(i / modeller.length) % TON.length]);
       this.kisi.push(p);
+      // Boy ve yapi kisiden kisiye degisir
+      const k = 0.955 + sabitRastgele(i, 21) * 0.09,
+        en = k * (0.96 + sabitRastgele(i, 22) * 0.1);
+      this.olcek.push(k);
+      p.grup.scale.set(en, k, en);
       this.grup.add(p.grup);
     });
   }
@@ -63,10 +89,11 @@ export class Insanlar {
     return new Insanlar(
       new Yayalar(
         ag,
-        d === "yuksek" ? EN_COK : 14,
+        d === "yuksek" ? EN_COK : 18,
         KISILER.map((q) => q[2]),
         merkez,
         11,
+        ESLER,
       ),
       m,
       yer,
@@ -100,9 +127,12 @@ export class Insanlar {
   /** Aracin degdigi yaya duser; yer yoksa false. */
   dusur(i: number, hiz: THREE.Vector3, f: FizikDunya): boolean {
     const y = this.yuruyus.liste[i];
-    if (this.dusen.size >= DUSEN_EN_COK || this.dusen.has(i) || y.uyku) return false;
+    if (this.dusen.size >= DUSEN_EN_COK || this.dusen.has(i) || y.uyku || y.iceride) return false;
+    this.semsiyeAc(i, false);
+    this.kisi[i].grup.scale.setScalar(1);
     const d = new Dusus(f, this.kisi[i], this.yer.yukseklik);
     y.hal = "dustu";
+    y.ugrak = y.asama = undefined;
     y.bekliyor = false;
     y.gercek = 0;
     d.baslat(hiz);
@@ -121,7 +151,26 @@ export class Insanlar {
     }
     if (!d.bitti) return;
     this.dusen.delete(i);
+    const k = this.olcek[i];
+    this.kisi[i].grup.scale.setScalar(k);
     this.yuruyus.kaldir(i, d.yon);
+  }
+  private semsiyeAc(i: number, ac: boolean) {
+    const p = this.kisi[i],
+      o = this.semsiye.get(i);
+    if (!!o === ac) return;
+    if (!ac) {
+      o!.removeFromParent();
+      this.semsiye.delete(i);
+      p.tut = undefined;
+      return;
+    }
+    let k = this.kol.get(p.model);
+    if (!k) this.kol.set(p.model, (k = kolDurusu(p.model)));
+    const y = semsiyeYap(i, k.el);
+    p.tut = k.q;
+    p.grup.add(y);
+    this.semsiye.set(i, y);
   }
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
     this.kare++;
@@ -131,6 +180,9 @@ export class Insanlar {
       this.surum = surum;
       this.yuruyus.yenile();
     }
+    // Carsida kalabalik, kapisiz yerde tenha
+    if (this.kare % 90 === 1) this.canli = 0.7 + 0.3 * this.yuruyus.canlilik(merkez);
+    sayi = Math.round(sayi * this.canli);
     if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez);
     const f = new THREE.Frustum().setFromProjectionMatrix(
         new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse),
@@ -146,7 +198,7 @@ export class Insanlar {
       p.grup.position.set(y.x, kot, y.z);
       p.grup.rotation.y = y.yon;
       b.center.set(y.x, p.grup.position.y + 0.9, y.z);
-      const gor = !y.uyku && u < 85,
+      const gor = !y.uyku && !y.iceride && u < 85,
         icinde = f.intersectsSphere(b);
       if (i < sayi) this.yuruyus.uyut(i, false);
       else if (!y.uyku && (this.kare === 1 || !gor || (!icinde && u > 12))) {
@@ -156,7 +208,9 @@ export class Insanlar {
       } // Goz onundeki yaya kaybolmaz: once uzaklasir
       // Arkada kalan yakindakinin yalniz golgesi gorunebilir
       p.grup.visible = gor && (icinde || u < 7);
-      if (p.grup.visible) p.guncelle(dt, y.gercek, u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i);
+      // Semsiye goz onunde acilip kapanmaz: yaya kapidan cikarken ya da uzaktayken
+      if (!p.grup.visible || u > 30) this.semsiyeAc(i, this.yagmur > SEMSIYE && y.tur !== "cocuk" && sabitRastgele(i, 23) < 0.62);
+      if (p.grup.visible) p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i);
     });
   }
   kapat() {

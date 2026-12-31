@@ -1,5 +1,5 @@
 // Tek harita parcasinin butun hesabi: iscide (Web Worker) ya da sinamada calisir. Sonuc duz veridir, kopyasiz aktarilir.
-import { koridorKur, type Koridor } from "./koridor";
+import { gecitBaslari, koridorKur, type Koridor } from "./koridor";
 import type { TrafikAgi } from "../trafik/serit";
 import * as THREE from "three";
 import { UZAK_KATMAN } from "../golge";
@@ -13,6 +13,8 @@ import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../park";
+import { duraklar, kapilar } from "../yaya/ugrak";
+import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
@@ -39,7 +41,7 @@ export interface ParcaVerisi {
   esya: EsyaPlani;
   yasam: YasamPlani;
   sokaklar: { ad: string; p: Nokta[] }[];
-  yaya: Pick<YayaAgi, "dugum" | "gecit">;
+  yaya: Pick<YayaAgi, "dugum" | "gecit" | "ugrak">;
 }
 
 const YAN = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b);
@@ -108,8 +110,10 @@ export class ParcaKurucu {
   async kur(ad: string): Promise<ParcaVerisi> {
     const [u, v] = ad.split("_").map(Number),
       yan = YAN.map(([a, b]) => `${u + a}_${v + b}`).filter((k) => this.varOlan.has(k)),
-      [arac, [p, ...komsu]] = await Promise.all([this.koridor(), Promise.all([ad, ...yan].map((k) => this.getir(k)))]);
+      [serit, [p, ...komsu]] = await Promise.all([this.koridor(), Promise.all([ad, ...yan].map((k) => this.getir(k)))]);
     for (const k of [p, ...komsu]) this.arazi.ekle(k.ad, k.e);
+    const gecitte = gecitBaslari([p, ...komsu]),
+      arac: Koridor = (x, z, r, h) => gecitte(x, z, r) || !!serit?.(x, z, r, h);
     const kotlar = komsu.map((k) => {
       let q = this.kotlar.get(k.ad);
       if (!q) {
@@ -125,6 +129,7 @@ export class ParcaKurucu {
         yol.kot,
         [p, ...komsu].flatMap((k) => k.b),
         this.arazi.oku,
+        yol.asfaltta,
       ),
       yanBina = komsu.flatMap((k) => k.b.filter((b) => !b.a).map((b) => ({ zemin: noktalar(b.p) })));
     // Ray, peron, rampa ve kopru altinda agac olmaz
@@ -180,7 +185,13 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
-    const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }),
+    const levhalar = levhaKur(p, yol, icerde, arac, this.m, esya.engeller);
+    for (const o of levhalar.mesh) yol.gorsel.add(o);
+    esya.engeller.push(...levhalar.engeller);
+    const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }, [
+        ...kapilar(planlar, yol.yukseklik),
+        ...duraklar(simge.durak),
+      ]),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
     const Y = yol.yuzey,
@@ -220,7 +231,7 @@ export class ParcaKurucu {
       esya,
       yasam,
       sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })),
-      yaya: { dugum: ag.dugum, gecit: ag.gecit },
+      yaya: { dugum: ag.dugum, gecit: ag.gecit, ugrak: ag.ugrak },
     };
   }
   private duzle(o: THREE.Mesh): MeshVerisi {

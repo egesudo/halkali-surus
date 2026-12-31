@@ -1,5 +1,5 @@
 "use client";
-import type { Ayar } from "@/oyun/ayarlar";
+import { YOGUNLUK, type Ayar, type Yogunluk } from "@/oyun/ayarlar";
 import { HAVA_ADLARI, type HavaSecimi } from "@/oyun/hava";
 import { saatYaz } from "@/oyun/zaman";
 import s from "./Ayarlar.module.css";
@@ -54,6 +54,18 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
             </label>
           ))}
         </div>
+      </fieldset>
+      <fieldset className={s.goruntu}>
+        <legend>Trafik ve kalabalık</legend>
+        <div className={s.sec}>
+          {(Object.entries(YOGUNLUK) as [Yogunluk, { ad: string }][]).map(([v, { ad }]) => (
+            <label key={v}>
+              <input type="radio" name="yogunluk" checked={a.yogunluk === v} onChange={() => degis({ yogunluk: v })} />
+              <span>{ad}</span>
+            </label>
+          ))}
+        </div>
+        <p>Saate ve sokağa göre de değişir: caddeler iş çıkışında dolar, ara sokaklar gece boşalır.</p>
       </fieldset>
       <div className={s.satir}>
         <label htmlFor="ayar-ses">Ses düzeyi</label>

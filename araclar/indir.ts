@@ -1,17 +1,26 @@
 // Ham OSM verisini veri/ham altina indirir: npx tsx araclar/indir.ts
 import { mkdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-const [B, G, D, K] = [28.755, 41.011, 28.812, 41.047],
+/** Indirilen alanlar: [ad, bati, guney, dogu, kuzey, sutun, satir]. Ilki eski alan, digerleri Halkali Merkez sinirinin tamami icin. */
+const ALANLAR: [string, number, number, number, number, number, number][] = [
+    ["t", 28.755, 41.011, 28.812, 41.047, 4, 3],
+    ["k", 28.755, 41.047, 28.812, 41.055, 4, 1],
+    ["d", 28.812, 41.011, 28.823, 41.055, 1, 4],
+  ],
   API = "https://api.openstreetmap.org/api/0.6";
-const isler: [string, string][] = [7786492, 7786493, 7786494, 7786495].map((r) => [
+/** Yalniz adi verilenler indirilir: npx tsx araclar/indir.ts k d */
+const secim = process.argv.slice(2);
+const isler: [string, string][] = (secim.length ? [] : [7786492, 7786493, 7786494, 7786495]).map((r) => [
   `sinir-${r}`,
   `${API}/relation/${r}/full.json`,
 ]);
-for (let i = 0; i < 4; i++)
-  for (let j = 0; j < 3; j++) {
-    const k = [B + ((D - B) * i) / 4, G + ((K - G) * j) / 3, B + ((D - B) * (i + 1)) / 4, G + ((K - G) * (j + 1)) / 3];
-    isler.push([`parca-t${i}${j}`, `${API}/map.json?bbox=${k.map((v) => v.toFixed(4)).join(",")}`]);
-  }
+for (const [ad, B, G, D, K, en, boy] of ALANLAR)
+  for (let i = 0; i < en; i++)
+    for (let j = 0; j < boy; j++) {
+      if (secim.length && !secim.includes(ad)) continue;
+      const k = [B + ((D - B) * i) / en, G + ((K - G) * j) / boy, B + ((D - B) * (i + 1)) / en, G + ((K - G) * (j + 1)) / boy];
+      isler.push([`parca-${ad}${i}${j}`, `${API}/map.json?bbox=${k.map((v) => v.toFixed(4)).join(",")}`]);
+    }
 /** Haritacilarin adi ve hesabi saklanmaz; oyuna gerekmez. */
 const adsiz = (s: string) => s.replace(/,"(?:user|uid|changeset)":(?:"(?:[^"\\]|\\.)*"|\d+)/g, "");
 async function isci() {

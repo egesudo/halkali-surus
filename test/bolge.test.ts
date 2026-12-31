@@ -34,7 +34,14 @@ test("ornek bolgedeki her sokakta arac yere oturur, bir seyin ustunde veya icind
           f.adim();
         }
         n++;
-        if (Math.abs(a.konum.y - k.y) > 0.12 || Math.hypot(a.konum.x - k.x, a.konum.z - k.z) > 0.3 || a.yukari.y < 0.99)
+        // Aracin yatmasi yalniz yolun kendi egiminden olmali
+        const h = yol.yukseklik,
+          egim = new THREE.Vector3(
+            (h(k.x - 1.5, k.z) - h(k.x + 1.5, k.z)) / 3,
+            1,
+            (h(k.x, k.z - 1.5) - h(k.x, k.z + 1.5)) / 3,
+          ).normalize();
+        if (Math.abs(a.konum.y - k.y) > 0.12 || Math.hypot(a.konum.x - k.x, a.konum.z - k.z) > 0.3 || a.yukari.dot(egim) < 0.995)
           kotu.push(
             `${temel.adlar[y.ad!] ?? "-"} ${k.toArray().map((v) => v.toFixed(2))} -> ${a.konum.toArray().map((v) => v.toFixed(2))} teker ${a.tekerler.map((t) => Math.round(t.yuk))}`,
           );
