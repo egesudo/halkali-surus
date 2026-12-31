@@ -60,7 +60,8 @@ export async function oyunBaslat(
   const gosterge = new Gosterge(b, hata);
   const kare = (t: number) => {
     const ms = t - once,
-      dt = Math.min(0.1, ms / 1000);
+      // Ilk karenin damgasi kurulumun bitisinden eski olabilir
+      dt = Math.max(0, Math.min(0.1, ms / 1000));
     once = t;
     const yeni = secici.kare(ms);
     if (yeni) uygula(yeni);
@@ -128,7 +129,7 @@ export async function oyunBaslat(
     get harita() {
       return b.harita;
     },
-    yer: () => ({ x: oy.konum.x, z: oy.konum.z, yon: oy.yon, kimlik: { ...oy.kimlik }, gun: zaman.gun, hava: b.hava.tur }),
+    yer: () => ({ x: oy.konum.x, z: oy.konum.z, yon: oy.yon, kimlik: { ...oy.kimlik }, gun: zaman.gun, hava: b.hava.hal() }),
     ayarla: (a) => {
       if (a.ses !== undefined) ses.ayarla(a.ses);
       if (a.saat !== undefined) {

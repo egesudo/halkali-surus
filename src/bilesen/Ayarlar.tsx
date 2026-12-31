@@ -94,7 +94,10 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
             </label>
           ))}
         </div>
-        <p>Kalite değişince sokaklar yeniden kurulur.</p>
+        <p>
+          Otomatik, oyun takılınca görüntüyü sadeleştirir; öbürleri seçtiğin gibi kalır. Kalite değişince sokaklar yeniden
+          kurulur.
+        </p>
       </fieldset>
     </div>
   );

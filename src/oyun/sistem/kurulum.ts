@@ -7,7 +7,7 @@ import { malzemeleriKur } from "../dunya/malzeme";
 import { Yasam } from "../dunya/yasam";
 import { FizikDunya, SabitAdim, sinirDuvarlari } from "../fizik/dunya";
 import { GeceIsiklari } from "../gece";
-import { Hava, HAVA_ADLARI, havaUygula, type HavaSecimi } from "../hava";
+import { havaBaslat, HAVA_ADLARI, havaUygula, type HavaSecimi } from "../hava";
 import { zeminTutusu } from "../fizik/zemin";
 import { GirdiOkuyucu } from "../girdi";
 import { OyunKolu } from "../oyun-kolu";
@@ -67,7 +67,7 @@ export async function kur(
   devam?: Devam,
 ): Promise<Kurulum> {
   const kok = new URL("./", document.baseURI).href,
-    [ilk, tavan] = ilkBasamak(secim.kalite),
+    [ilk, tavan, sabit] = ilkBasamak(secim.kalite),
     ayar = AYARLAR[ilk],
     bas = devam ?? BASLANGIC;
   const r = new THREE.WebGLRenderer({ canvas: tuval, antialias: false, powerPreference: "high-performance", stencil: false }),
@@ -104,6 +104,8 @@ export async function kur(
   let f: FizikDunya, cevre: Cevre;
   try {
     await FizikDunya.hazirla();
+    // Beklerken vazgecildiyse kapat() coktan calisti: yeni acilan hicbir sey kapanmaz
+    sinyal.throwIfAborted();
     f = new FizikDunya();
     kapatilacak.push(() => f.kapat());
     cevre = await Cevre.kur(kok, m, sinyal, (o) => bildir({ yukleme: o * 0.7 }), f, ayar.yaricap, bas);
@@ -166,10 +168,8 @@ export async function kur(
     zaman.akis = false;
   }
   zaman.gun = devam?.gun ?? 0;
-  const hava = new Hava(),
-    istenenHava = adresSecimi("hava") ?? devam?.hava ?? secim.hava;
-  if (istenenHava in HAVA_ADLARI) hava.sec(istenenHava as HavaSecimi, true);
-  if (devam && secim.hava === "oto") hava.sec("oto");
+  const istenenHava = adresSecimi("hava") ?? "",
+    hava = havaBaslat(istenenHava in HAVA_ADLARI ? (istenenHava as HavaSecimi) : secim.hava, devam?.hava);
   oy.surusSec({
     yardim: secim.yardim,
     elle: secim.vites === "elle",
@@ -200,7 +200,7 @@ export async function kur(
     gun,
     ses: sesiKur(secim, kapatilacak),
     takip: new TakipKamera(k, (a, y, u) => f.isin(a, y, u)?.u ?? null, TASITLAR[kimlik.ad].kamera),
-    secici: new KaliteSecici(ilk, tavan),
+    secici: new KaliteSecici(ilk, tavan, sabit),
     saat: new SabitAdim(),
     doku: ayar.doku,
     kapaliMi: () => kapali,

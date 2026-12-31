@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { KaliteSecici } from "../src/oyun/kalite";
+import { expect, test, vi } from "vitest";
+import { ilkBasamak, KaliteSecici } from "../src/oyun/kalite";
 const kos = (k: KaliteSecici, ms: number, sn: number) => {
   for (let t = 0; t < sn * 1000; t += ms) k.kare(ms);
   return k.basamak;
@@ -51,4 +51,17 @@ test("60 Hz ekranda da cozunurluk geri cikar; geri cikis tutmazsa bekleme uzar",
   expect(hal(k)).toBe("orta 1");
   kos(k, 16.7, 60);
   expect(hal(k)).toBe("orta 1");
+});
+
+test("elle secilen kalite yavas karede de degismez; otomatik iner", () => {
+  vi.stubGlobal("location", { search: "", hash: "" });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("screen", { width: 1920, height: 1080 });
+  const elle = new KaliteSecici(...ilkBasamak("yuksek")),
+    oto = new KaliteSecici(...ilkBasamak("oto"));
+  vi.unstubAllGlobals();
+  kos(elle, 60, 60);
+  kos(oto, 60, 60);
+  expect(hal(elle)).toBe("yuksek 1");
+  expect(hal(oto)).toBe("dusuk 0.7");
 });

@@ -426,7 +426,8 @@ export class Trafik {
       const p = this.gor;
       for (let s = 0; s <= d.boy; s += 1.2) {
         d.yer(s, p);
-        if (engeller.some((e) => Math.hypot(e.vx, e.vz) < 2 && icte(e, p.x, p.z, a.en / 2 + 0.35))) return false;
+        if (engeller.some((e) => Math.abs(e.y - p.y) < KAT && Math.hypot(e.vx, e.vz) < 2 && icte(e, p.x, p.z, a.en / 2 + 0.35)))
+          return false;
       }
     }
     // Ayni cikisi cok daha uzun bekleyen once girer
@@ -508,7 +509,12 @@ export class Trafik {
           const h = this.serit[c.l[0][0]],
             f = h.yon(c.l[0][1] / 10),
             b = Math.abs(x * Math.sin(f) + z * Math.cos(f));
-          if (b < 2.4 && (y.yolda || (y.bekliyor && this.yayaIsigi(i) !== false))) this.mesgul.add(i);
+          if (
+            b < 2.4 &&
+            Math.abs(h.yer(c.l[0][1] / 10, this.gor).y - (y.y ?? 0)) < KAT &&
+            (y.yolda || (y.bekliyor && this.yayaIsigi(i) !== false))
+          )
+            this.mesgul.add(i);
         }
       });
     // Asfalttaki yaya ve yoldan itilmis arac da engeldir
@@ -643,7 +649,7 @@ export class Trafik {
       const p = this.gor;
       for (const e of engeller) {
         this.iz(a, a.s, p);
-        if (Math.hypot(e.x - p.x, e.z - p.z) > menzil + 12 || Math.abs(e.y - p.y) > 2.5) continue;
+        if (Math.hypot(e.x - p.x, e.z - p.z) > menzil + 12 || Math.abs(e.y - p.y) > KAT) continue;
         let i = 0,
           h = a.hat,
           s = a.s;
@@ -775,6 +781,8 @@ export interface Kutu {
   boy: number;
   en: number;
 }
+/** Bundan cok yukseklik farki baska kattir: kopru ustu ile alti birbirini bekletmez. */
+const KAT = 2.5;
 /** Yonlu iki dikdortgen, aralarinda `pay` metreden az kaldiysa carpar. */
 export function carpar(a: Kutu, b: Kutu, pay = 0): boolean {
   const dx = b.x - a.x,

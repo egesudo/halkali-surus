@@ -5,7 +5,7 @@ import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { FizikDunya } from "../fizik/dunya";
 import { dene, ikili, json } from "../yukle";
-import { CanliAg, doluluk } from "../yaya/yuruyus";
+import { CanliAg, doluluk, type Doluluk } from "../yaya/yuruyus";
 import type { HafifEsya } from "../savrulan";
 import { Esyalar } from "./esya";
 import type { GeceIsiklari } from "../gece";
@@ -114,7 +114,7 @@ type Carpisma = ReturnType<FizikDunya["yuzey"]>;
 interface Yuklu {
   v: ParcaVerisi;
   grup: THREE.Group;
-  dolu: (x: number, z: number, r: number) => boolean;
+  dolu: Doluluk;
   carpisma: Carpisma[] | null;
   /** Carpisma kurulurken: yapilanlar ve kalan isler. */ kurulan?: { l: Carpisma[]; is: (() => void)[] };
   /** Esya engellerinin carpisma dizisindeki yeri. */ bas: number;
@@ -207,41 +207,44 @@ export class Cevre {
     const temel = await json<Temel>(`${kok}harita/temel.json`, s),
       c = new Cevre(temel, m, isciUretici(kok, temel, s), fizik, yaricap),
       ilk = temel.parcalar.filter((ad) => uzak(ad, yer.x, yer.z) < 130);
-    ilerle(0.1);
-    let hata = 0;
-    while (ilk.some((ad) => !c.parcalar.has(ad))) {
-      s.throwIfAborted();
-      c.akit(yer.x, yer.z, 30);
-      hata = ilk.some((ad) => (c.yolda.get(ad) ?? 0) < 0) ? hata + 1 : 0;
-      if (hata > 3) {
-        c.kapat();
-        throw new Error("harita parcasi inmedi");
-      }
-      ilerle(0.1 + (0.9 * ilk.filter((ad) => c.parcalar.has(ad)).length) / ilk.length);
-      await new Promise((r) => setTimeout(r, 8));
-    }
-    c.fizikAyarla(yer.x, yer.z);
-    // Uzak sehir: inmezse oyun yine acilir
     try {
-      const [v, r] = await Promise.all([
-        dene(() => json<SilusyaVerisi>(`${kok}harita/silusya.json`, s), s, 3),
-        dene(() => ikili(`${kok}harita/zemin.webp`, (a) => new THREE.TextureLoader().loadAsync(a)), s, 3),
-      ]);
-      r.colorSpace = THREE.SRGBColorSpace;
-      r.anisotropy = 4;
-      c.silusya = new Silusya(v, m.uzakCephe, r, yaricap + 650, temel.kaba);
-      c.grup.add(c.silusya.grup);
-      c.silusya.guncelle(
-        yer.x,
-        yer.z,
-        (ad) => c.parcalar.has(ad),
-        (ad) => c.ag.var(ad),
-      );
-    } catch (e) {
+      ilerle(0.1);
+      let hata = 0;
+      while (ilk.some((ad) => !c.parcalar.has(ad))) {
+        s.throwIfAborted();
+        c.akit(yer.x, yer.z, 30);
+        hata = ilk.some((ad) => (c.yolda.get(ad) ?? 0) < 0) ? hata + 1 : 0;
+        if (hata > 3) throw new Error("harita parcasi inmedi");
+        ilerle(0.1 + (0.9 * ilk.filter((ad) => c.parcalar.has(ad)).length) / ilk.length);
+        await new Promise((r) => setTimeout(r, 8));
+      }
+      c.fizikAyarla(yer.x, yer.z);
+      // Uzak sehir: inmezse oyun yine acilir
+      try {
+        const [v, r] = await Promise.all([
+          dene(() => json<SilusyaVerisi>(`${kok}harita/silusya.json`, s), s, 3),
+          dene(() => ikili(`${kok}harita/zemin.webp`, (a) => new THREE.TextureLoader().loadAsync(a)), s, 3),
+        ]);
+        r.colorSpace = THREE.SRGBColorSpace;
+        r.anisotropy = 4;
+        c.silusya = new Silusya(v, m.uzakCephe, r, yaricap + 650, temel.kaba);
+        c.grup.add(c.silusya.grup);
+        c.silusya.guncelle(
+          yer.x,
+          yer.z,
+          (ad) => c.parcalar.has(ad),
+          (ad) => c.ag.var(ad),
+        );
+      } catch (e) {
+        s.throwIfAborted();
+        console.warn("uzak görünüm inmedi", e);
+      }
       s.throwIfAborted();
-      console.warn("uzak görünüm inmedi", e);
+      return c;
+    } catch (e) {
+      c.kapat();
+      throw e;
     }
-    return c;
   }
   /** Her karede cagrilir: eksik parcayi ister, gelenin islerini sureye bolerek yapar. */
   akit(x: number, z: number, sure = 5) {
@@ -389,9 +392,11 @@ export class Cevre {
       const E = y.v.esya.engeller;
       for (let j = E.length - 1; j >= 0; j--)
         if (Math.hypot(E[j].x - e.x, E[j].z - e.z) < 0.7 && E[j].h < 1.6) {
+          y.dolu.sil(E[j]);
           E.splice(j, 1);
           if (y.carpisma) this.fizik!.sil(y.carpisma.splice(y.bas + j, 1)[0]);
         }
+      this.ag.duzelt(e.x, e.z);
     }
     return this.yukseklik(e.x, e.z);
   }

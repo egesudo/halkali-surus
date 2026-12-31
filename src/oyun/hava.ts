@@ -42,6 +42,9 @@ const SURE: Record<HavaTuru, [number, number]> = {
 };
 const git = (a: number, b: number, adim: number) => (a < b ? Math.min(b, a + adim) : Math.max(b, a - adim));
 
+/** Yeniden kurulunca tasinan durum. */
+export type HavaHali = Pick<Hava, "tur" | "kapali" | "yagmur" | "sis" | "islak">;
+
 export class Hava {
   tur: HavaTuru = "acik";
   kapali = 0;
@@ -66,6 +69,10 @@ export class Hava {
       this.islak = this.yagmur;
     }
   }
+  hal(): HavaHali {
+    const { tur, kapali, yagmur, sis, islak } = this;
+    return { tur, kapali, yagmur, sis, islak };
+  }
   /** degissin: otomatikte sira ilerlesin mi; saat durdurulunca durur. */
   ilerle(dt: number, degissin = true) {
     if (this.oto && degissin && (this.kalan -= dt) <= 0) {
@@ -81,6 +88,14 @@ export class Hava {
     if (this.yagmur > 0) this.islak = Math.min(1, this.islak + (1.15 - this.islak) * (dt / 20) * this.yagmur);
     else this.islak = Math.max(0, this.islak - dt / 330);
   }
+}
+
+/** Acilista hava hemen oturur; yeniden kurulumda kaldigi yerden surer. */
+export function havaBaslat(secim: HavaSecimi, hal?: HavaHali): Hava {
+  const h = new Hava();
+  if (hal) Object.assign(h, hal);
+  h.sec(secim, !hal);
+  return h;
 }
 
 const GRI = new THREE.Color(),

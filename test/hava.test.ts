@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Hava, havaUygula } from "../src/oyun/hava";
+import { Hava, havaBaslat, havaUygula } from "../src/oyun/hava";
 import { ayDurumu, isikDurumu } from "../src/oyun/zaman";
 
 const kos = (h: Hava, sn: number, bak?: () => void) => {
@@ -50,4 +50,21 @@ test("ay 29,5 gunde bir evre doner; dolunay gece yarisi tepededir, yeni ay gorun
   expect(ayDurumu(dolu + 29.53).evre).toBeCloseTo(ayDurumu(dolu).evre, 3);
   expect(isikDurumu(1, Math.floor(dolu)).ay.y).toBeGreaterThan(0.4);
   expect(isikDurumu(1, Math.floor(dolu)).guc).toBeGreaterThan(isikDurumu(1, Math.floor(dolu) + 14).guc);
+});
+
+test("oyun yeniden kurulunca hava ve islaklik kaldigi yerden surer", () => {
+  const h = new Hava(() => 0.5);
+  h.sec("yagmurlu", true);
+  h.sec("acik");
+  kos(h, 90);
+  expect(h.yagmur).toBe(0);
+  expect(h.islak).toBeGreaterThan(0.6);
+  const y = havaBaslat("acik", h.hal());
+  expect(y.hal()).toEqual(h.hal());
+  // Yeni baslayan yagmurda yer hemen sirilsiklam olmaz
+  const b = new Hava(() => 0.5);
+  b.sec("yagmurlu");
+  while (b.yagmur < 0.05) b.ilerle(0.1);
+  expect(havaBaslat("oto", b.hal()).islak).toBeCloseTo(b.islak, 6);
+  expect(havaBaslat("yagmurlu").islak).toBe(1);
 });
