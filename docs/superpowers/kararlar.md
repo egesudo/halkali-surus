@@ -120,3 +120,5 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Son inceleme: ertelenen küçük eksik: en dik sokakta (%17 üstü, yolların 0,85 km'si) otobüsten inilemeyebilir
 - Son inceleme: ertelenen küçük eksik: motosiklet %10, otobüs %20 yokuşta geri geri çıkamaz
 - Son inceleme: ertelenen küçük eksik: İkitelli tarafında (998,-352) yan yana iki sokak arasında dik toprak kenar var
+- Ertelenen küçük eksik: (818,-312) köprüsünün altında 2 m kot farkıyla yan yana giden iki yolun arası dar; asfalt kenarı kıvrılmış görünüyor (yol genişliği içindeki yan eğim haritanın hiçbir yerinde %25'i aşmıyor)
+- Ertelenen küçük eksik: (-1113,250) noktasında çimde 20 cm basamak var
