@@ -10,7 +10,7 @@ export interface AracDurumu { x: number; z: number; yon: number; hiz: [number, n
 interface Dugum { x: number; z: number; k: number[] }
 interface Gecit { p: Nokta; a: number; g: number; uc: [number, number] }
 export interface YayaAgi { dugum: Dugum[]; gecit: Gecit[]; asfaltta(x: number, z: number): boolean; dolu(x: number, z: number, r: number): boolean }
-export interface Yaya { x: number; z: number; yon: number; hiz: number; dogal: number; tur: YayaTuru; hal: "yuru" | "bekle" | "dur" | "kac"; /** 0..1; herkes yuruyusun baska aninda baslar */ faz: number; /** olculen hiz, m/s */ gercek: number; son: number; hedef: number; yan: number; sure: number; takili: number }
+export interface Yaya { x: number; z: number; yon: number; hiz: number; dogal: number; tur: YayaTuru; hal: "yuru" | "bekle" | "dur" | "kac"; /** 0..1; herkes yuruyusun baska aninda baslar */ faz: number; /** olculen hiz, m/s */ gercek: number; son: number; hedef: number; yan: number; sure: number; takili: number; /** Gecit basinda karsiya gecmek istiyor. */ bekliyor?: boolean }
 
 /** Cizgi uzerinde esit aralikli noktalar; uclar korunur. */
 function arala(p: Nokta[], m: number): Nokta[] {
@@ -75,6 +75,7 @@ export class CanliAg implements YayaAgi {
 
 export class Yayalar {
   readonly liste: Yaya[] = []; private tohum: number; private gecitUcu = new Map<number, Gecit>(); private dolu: number[] = [];
+  isikli = false; /** Gecidin yaya isigi; isiksizsa undefined. */ isik: (g: Gecit) => boolean | undefined = () => undefined;
   constructor(readonly ag: YayaAgi, sayi: number, turler: YayaTuru[], merkez: { x: number; z: number }, tohum = 1) {
     this.tohum = tohum; this.yenile();
     for (let i = 0; i < sayi; i++) { const tur = turler[i % turler.length], r = this.r(), y: Yaya = { x: 0, z: 0, yon: 0, hiz: 0, dogal: tur === "yasli" ? 0.83 + r * 0.14 : tur === "cocuk" ? 1.12 + r * 0.16 : 1.13 + r * 0.27, tur, hal: "yuru", faz: (i * 0.618 + this.r() * 0.01) % 1, gercek: 0, son: -1, hedef: 0, yan: 0, sure: 0, takili: 0 }; this.liste.push(y); this.yerlestir(y, merkez, 8, 62); }
@@ -104,7 +105,7 @@ export class Yayalar {
       if (Math.hypot(hx - y.x, hz - y.z) < 0.55 && y.hal === "yuru") { this.sonraki(y); const q = ag.dugum[y.hedef]; hx = q.x; hz = q.z; }
       if (y.hal === "dur") { y.sure -= dt; hedefHiz = 0; if (y.sure <= 0) y.hal = "yuru"; }
       // Gecide inmeden gelen araca bakar
-      const g = this.gecitte(y); if (y.hal !== "kac") { if (g && !yolda) { const gelen = araclar.some((a) => { const v = Math.hypot(...a.hiz); if (v < 0.8) return Math.hypot(a.x - g.p[0], a.z - g.p[1]) < 3.4; const u = ((g.p[0] - a.x) * a.hiz[0] + (g.p[1] - a.z) * a.hiz[1]) / v; return u > -2 && u < v * 5.5 + 3 && Math.abs((g.p[0] - a.x) * a.hiz[1] - (g.p[1] - a.z) * a.hiz[0]) / v < g.g / 2 + 2; }); if (gelen) { y.hal = "bekle"; hedefHiz = 0; } else if (y.hal === "bekle") y.hal = "yuru"; } else if (y.hal === "bekle") y.hal = "yuru"; }
+      const g = this.gecitte(y); y.bekliyor = !!g && !yolda; if (y.hal !== "kac") { if (g && !yolda) { const gelen = this.isik(g) === false || araclar.some((a) => { const v = Math.hypot(...a.hiz); if (v < 0.8) return Math.hypot(a.x - g.p[0], a.z - g.p[1]) < 3.4; const u = ((g.p[0] - a.x) * a.hiz[0] + (g.p[1] - a.z) * a.hiz[1]) / v; return u > -2 && u < v * 5.5 + 3 && Math.abs((g.p[0] - a.x) * a.hiz[1] - (g.p[1] - a.z) * a.hiz[0]) / v < g.g / 2 + 2; }); if (gelen) { y.hal = "bekle"; hedefHiz = 0; } else if (y.hal === "bekle") y.hal = "yuru"; } else if (y.hal === "bekle") y.hal = "yuru"; }
       // Uzerine gelen arac
       let tehlike = false; for (const a of araclar) { const v = Math.hypot(...a.hiz); if (v < 1.5) continue; const c = a.hiz[0] / v, n = a.hiz[1] / v, dx = y.x - a.x, dz = y.z - a.z, u = dx * c + dz * n, w = dx * n - dz * c; if (u < -a.boy / 2 || u > v * 2.05 + a.boy / 2 + 0.6 || Math.abs(w) > a.en / 2 + 0.65) continue; tehlike = true; const t = Math.sign(w) || 1, yol = [t, -t].flatMap((q) => [0, 0.7, -0.7].map((b) => Math.atan2(n * q, -c * q) + b)); const e = yol.find((q) => [0.6, 1.2, 1.8].every((m) => { const x = y.x + Math.sin(q) * m, z = y.z + Math.cos(q) * m; return !ag.dolu(x, z, 0.3) && (yolda || !ag.asfaltta(x, z)); })) ?? yol[0]; hx = y.x + Math.sin(e) * 3; hz = y.z + Math.cos(e) * 3; break; }
       if (tehlike) { y.hal = "kac"; y.sure = 0.7; hedefHiz = KACIS; } else if (y.hal === "kac") { y.sure -= dt; if (y.sure <= 0) { y.hal = "yuru"; this.don(y); } hx = y.x + Math.sin(y.yon) * 3; hz = y.z + Math.cos(y.yon) * 3; hedefHiz = yolda ? KACIS : y.dogal; if (yolda) y.sure = 0.3; if (ag.dolu(y.x + Math.sin(y.yon) * 0.7, y.z + Math.cos(y.yon) * 0.7, 0.3) || (!yolda && ag.asfaltta(y.x + Math.sin(y.yon) * 0.7, y.z + Math.cos(y.yon) * 0.7))) { y.hal = "yuru"; this.don(y); } }

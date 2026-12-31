@@ -9,6 +9,7 @@ import { zeminGirdisi } from "./girdi";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
 import { silusya, zeminResmi } from "./silusya";
+import { trafikKur } from "./trafik";
 import { SURULEBILIR } from "./yollar";
 import type { ZeminParcasi } from "./zemin";
 
@@ -25,6 +26,8 @@ let boyut = 0;
 const yaz = (ad: string, v: unknown) => { const s = JSON.stringify(v); boyut += gzipSync(s).length; writeFileSync(`${CIKTI}/${ad}.json`, s); };
 yaz("temel", temel);
 for (const [ad, p] of parcalar) yaz(ad, p);
+const trafik = trafikKur({ yollar: y, isik: new Set(h.noktalar.filter((q) => q.etiket.highway === "traffic_signals").map((q) => q.kimlik)), donel: new Set(h.yollar.filter((q) => /roundabout|circular/.test(q.etiket.junction ?? "")).map((q) => q.kimlik)), gecitler: [...zemin.values()].flatMap((z) => z.c), duraklar: [...parcalar.values()].flatMap((p) => p.n.filter((q) => q.t === "durak").map((q): [number, number] => [q.p[0] / 10, q.p[1] / 10])) });
+yaz("trafik", trafik); console.log(`trafik: ${trafik.s.length} serit, ${trafik.k.length} kavsak, ${trafik.k.filter((k) => k.e).length} isikli, ${trafik.k.reduce((t, k) => t + k.b.length, 0)} donus, durakli serit ${trafik.s.filter((q) => q.d).length}, gecit ${trafik.c.filter((q) => q.l.length).length}/${trafik.c.length} (isikli ${trafik.c.filter((q) => q.k !== undefined).length}), ${(gzipSync(JSON.stringify(trafik)).length / 1e3).toFixed(0)} KB`);
 const sil = silusya(b, y); yaz("silusya", sil); const resim = await zeminResmi(y, yuzey, sil); writeFileSync(`${CIKTI}/zemin.webp`, resim); console.log(`siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`);
 
 let km = 0, dik = 0;

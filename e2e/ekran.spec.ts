@@ -13,7 +13,7 @@ test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ pag
   if (bilgi.project.name === "telefon") { expect(cagri).toBeLessThan(330); expect(ucgen).toBeLessThan(900_000); }
   expect(boyut).toBeLessThan(bilgi.project.name === "telefon" ? 15e6 : 30e6); expect(boyut).toBeGreaterThan(1e6);
   await expect(page.getByRole("link", { name: "© OpenStreetMap katkıcıları" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
-  await page.getByRole("button", { name: "Emeği geçenler" }).click(); await expect(page.getByText("CC BY 4.0")).toBeVisible();
+  await page.getByRole("button", { name: "Emeği geçenler" }).click(); await expect(page.getByText("Microsoft Rocketbox (MIT)")).toBeVisible();
 });
 test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "masaustu");
@@ -28,7 +28,7 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
 type Deney = { arac: { konum: { x: number; y: number; z: number }; hizKmh: number }; ilerlet(sn: number): void };
 const olc = (p: Page) => p.evaluate(() => { const a = (window as unknown as { __oyun: Deney }).__oyun.arac; return { x: a.konum.x, y: a.konum.y, z: a.konum.z, hiz: a.hizKmh }; });
 test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, bilgi) => {
-  await ac(page); await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(1)); const a = await olc(page); expect(Math.abs(a.y)).toBeLessThan(0.25);
+  await ac(page, "?debug&trafiksiz&kalite=dusuk"); await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(1)); const a = await olc(page); expect(Math.abs(a.y)).toBeLessThan(0.25);
   if (bilgi.project.name === "telefon") await page.getByRole("button", { name: "Gaz" }).dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0 }).catch(() => {}); else await page.keyboard.down("KeyW");
   await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(4)); const b = await olc(page); expect(b.hiz).toBeGreaterThan(25); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(12); expect(Math.abs(b.y)).toBeLessThan(0.3);
 });
@@ -44,4 +44,10 @@ test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }
     for (const [x, z] of [[-300, -430], [-60, -420], [200, -380], [420, -330], [640, -300]]) { for (let i = 0; i < 1500 && !o.cevre.hazir(x, z); i++) { o.cevre.akit(x, z); await new Promise((r) => setTimeout(r, 5)); } const y = o.cevre.seritYeri(x, z, 1.57); o.arac.yerlestir({ x: y.x, y: 0.1, z: y.z }, y.yon); o.ilerlet(0.7); enAlt = Math.min(enAlt, o.arac.konum.y); enCok = Math.max(enCok, o.cevre.parcalar.size); }
     return { enAlt, enCok, kalan: ilk.filter((k) => o.cevre.parcalar.has(k)).length, ilk: ilk.length }; });
   console.log(JSON.stringify(son)); expect(son.enAlt).toBeGreaterThan(-0.3); expect(son.enCok).toBeLessThan(26); expect(son.kalan).toBeLessThan(son.ilk);
+});
+test("trafik akar, kare butcesi trafikle de tutar", async ({ page }, bilgi) => {
+  await ac(page, bilgi.project.name === "telefon" ? "?debug" : "?debug&kalite=yuksek"); type O = { trafik(): { t: { liste: { v: number }[] } } | undefined; cizer(): { cizilen: number } | undefined; ilerlet(sn: number): void; kare(): void; r: { info: { render: { calls: number; triangles: number } } } };
+  await page.waitForFunction(() => { const o = (window as unknown as { __oyun: O }).__oyun; return !!o.trafik() && !!o.cizer(); }, null, { timeout: 60_000 });
+  const [n, giden, cizilen, cagri, ucgen] = await page.evaluate(() => { const o = (window as unknown as { __oyun: O }).__oyun; o.ilerlet(6); o.kare(); const l = o.trafik()!.t.liste, i = o.r.info.render; return [l.length, l.filter((a) => a.v > 2).length, o.cizer()!.cizilen, i.calls, i.triangles]; });
+  console.log(bilgi.project.name, { n, giden, cizilen, cagri, ucgen }); expect(n).toBeGreaterThan(15); expect(giden).toBeGreaterThan(n / 3); expect(cizilen).toBeGreaterThan(2); if (bilgi.project.name === "telefon") { expect(cagri).toBeLessThan(330); expect(ucgen).toBeLessThan(900_000); }
 });
