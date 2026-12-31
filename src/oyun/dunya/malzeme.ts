@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SayacliDepo } from "./depo";
 import { REKLAMLAR } from "../../ortak/dukkan";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
@@ -34,6 +35,7 @@ export interface Malzemeler {
   uzakCephe: THREE.Material;
   saydam: THREE.Material;
   levha(tur: LevhaTuru, metin?: string, renk?: number): THREE.Material;
+  /** Levhayi kullanan ag silinince cagrilir. */ levhaBirak(l: THREE.Material): void;
 }
 
 /** Dokusuz, duz renkli malzemeler: testte ve doku inene kadar kullanilir. */
@@ -69,6 +71,7 @@ export function bosMalzemeler(): Malzemeler {
     uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
     saydam: d(0xa9c4c9, 0.08, { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
     levha: () => levha,
+    levhaBirak() {},
   };
 }
 
@@ -436,11 +439,13 @@ diffuseColor.rgb=r;}`;
         );
     };
   };
-  const levhalar = new Map<string, THREE.Material>();
-  m.levha = (tur, metin = "", renk = 0) => {
-    const k = `${tur}|${metin}|${renk}`;
-    let l = levhalar.get(k);
-    if (l) return l;
+  const levhalar = new SayacliDepo<THREE.Material>((l) => {
+    (l as THREE.MeshStandardMaterial).map?.dispose();
+    l.dispose();
+  });
+  m.levhaBirak = (l) => levhalar.birak(l);
+  m.levha = (tur, metin = "", renk = 0) => levhalar.al(`${tur}|${metin}|${renk}`, () => levhaCiz(tur, metin));
+  const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
     const yazi = (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => {
       let p = b;
       do c.font = `700 ${p}px "Arial Narrow", Arial, sans-serif`;
@@ -592,15 +597,13 @@ diffuseColor.rgb=r;}`;
                           yazi(c, alt, w / 2, h - 46, w - 70, 56, zemin);
                         })
                       : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
-    l = new THREE.MeshStandardMaterial({
+    const l = new THREE.MeshStandardMaterial({
       map: d,
       roughness: tur === "dukkan" ? 0.5 : 0.35,
       metalness: 0.05,
       side: THREE.FrontSide,
     });
     if (tur === "dukkan" || tur === "yan" || tur === "apartman") tabelaSec(l, metin.split("\n").length, tur);
-    dokular.push(d);
-    levhalar.set(k, l);
     return l;
   };
   return {
@@ -609,7 +612,8 @@ diffuseColor.rgb=r;}`;
     kapat() {
       kapali = true;
       dokular.forEach((d) => d.dispose());
-      for (const x of [...Object.values(m), ...levhalar.values()]) if (x instanceof THREE.Material) x.dispose();
+      for (const x of Object.values(m)) if (x instanceof THREE.Material) x.dispose();
+      levhalar.kapat();
     },
   };
 }

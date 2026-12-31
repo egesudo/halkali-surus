@@ -333,7 +333,9 @@ export class Cevre {
     y.grup.traverse((o) => {
       const n = o as THREE.InstancedMesh;
       if (n.isInstancedMesh) n.dispose();
-      if ((n as THREE.Mesh).isMesh) n.geometry.dispose();
+      if (!(n as THREE.Mesh).isMesh) return;
+      n.geometry.dispose();
+      this.m.levhaBirak(n.material as THREE.Material);
     });
     y.grup.removeFromParent();
   }
