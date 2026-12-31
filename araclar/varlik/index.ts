@@ -1,6 +1,7 @@
 // Doku ve modelleri hazirlar: npm run varlik
 import { rmSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
+import { tasitlar } from "./tasit";
 import { insanlar } from "./insan";
 import { denetle, DOKULAR, GOK, type Varlik } from "./liste";
 import { modeller } from "./model";
@@ -27,7 +28,7 @@ async function gok(): Promise<Varlik> {
 }
 
 rmSync(CIKTI, { recursive: true, force: true });
-const [a, b, c, d] = await Promise.all([sirala(DOKULAR, 4, doku), gok(), insanlar(), modeller()]), l = [...a, b, ...c, ...d], hata = denetle(l);
+const [a, b, c, d] = await Promise.all([sirala(DOKULAR, 4, doku), gok(), insanlar(), modeller()]), l = [...a, b, ...c, ...d], hata = denetle(l); await tasitlar();
 if (hata.length) throw new Error(hata.join("\n"));
 writeFileSync("varliklar.json", JSON.stringify(l, null, 1) + "\n");
 console.log(`${l.length} varlik`);

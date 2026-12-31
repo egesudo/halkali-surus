@@ -383,23 +383,6 @@
   }
  },
  {
-  "ad": "otomobil",
-  "tur": "arac",
-  "kaynak": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept",
-  "lisans": "CC-BY",
-  "yazar": "Unity Fan, Eric Chadwick, Darmstadt Graphics Group",
-  "not": "CC BY 4.0; logolar cikarildi, sadelestirildi",
-  "dosyalar": {
-   "yuksek": [
-    "model/otomobil-yuksek.glb"
-   ],
-   "dusuk": [
-    "model/otomobil-dusuk.glb"
-   ]
-  },
-  "ucgen": 82989
- },
- {
   "ad": "agac",
   "tur": "agac",
   "kaynak": "https://polyhaven.com/a/tree_small_02",

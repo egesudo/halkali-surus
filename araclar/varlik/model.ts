@@ -9,26 +9,7 @@ import { io } from "./insan";
 import { ESYALAR, type Varlik } from "./liste";
 import { indir, phDosya, yaz } from "./ortak";
 
-const KH = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/";
 const say = (d: Document) => d.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((t, p) => t + p.getIndices()!.getCount() / 3, 0);
-
-async function otomobil(): Promise<Varlik> {
-  let ucgen = 0;
-  const uret = async (k: "yuksek" | "dusuk") => {
-    const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(await indir(`${KH}glTF-Binary/CarConcept.glb`)));
-    const r = d.getRoot();
-    for (const e of r.listExtensionsUsed()) if (["KHR_materials_variants", "KHR_materials_iridescence"].includes(e.extensionName)) e.dispose();
-    // Lisans logolari kapsamaz; gorunmeyen agir parcalar da cikar.
-    for (const n of r.listNodes()) if (/Emblem|License Plate|BrakePad|SeatsFrame|Pedal|SteeringDash|WipersBase|HoodInterior|Mirror(Color1)?$/.test(n.getName()) && !/BodyDoor.Mirror/.test(n.getName())) n.setMesh(null);
-    for (const m of r.listMaterials()) if (/License/.test(m.getName())) m.setBaseColorTexture(null).setEmissiveTexture(null);
-    // Bes dugum kalir: govde ve dort teker; her biri malzemeye gore birlesir.
-    await MeshoptSimplifier.ready;
-    await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: k === "yuksek" ? 0.35 : 0.1, error: k === "yuksek" ? 0.0012 : 0.006 }), dedup(), join({ keepNamed: false, filter: () => true }), prune({ keepLeaves: true }), textureCompress({ encoder: sharp, targetFormat: "webp", resize: k === "yuksek" ? [512, 512] : [256, 256] }), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
-    if (k === "yuksek") ucgen = say(d);
-    return yaz(`model/otomobil-${k}.glb`, await (await io()).writeBinary(d));
-  };
-  return { ad: "otomobil", tur: "arac", kaynak: "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept", lisans: "CC-BY", yazar: "Unity Fan, Eric Chadwick, Darmstadt Graphics Group", not: "CC BY 4.0; logolar cikarildi, sadelestirildi", dosyalar: { yuksek: [await uret("yuksek")], dusuk: [await uret("dusuk")] }, ucgen };
-}
 
 async function phModel(id: string): Promise<Document> {
   const g = (await phDosya(id)).gltf["1k"].gltf, json = JSON.parse((await indir(g.url)).toString()), resources: Record<string, Uint8Array<ArrayBuffer>> = {};
@@ -97,4 +78,4 @@ async function esya(e: (typeof ESYALAR)[number]): Promise<Varlik> {
   return { ad: e.ad, tur: "esya", kaynak: `https://polyhaven.com/a/${e.id}`, lisans: "CC0", yazar: "Poly Haven", dosyalar: { yuksek: [await uret("yuksek")], dusuk: [await uret("dusuk")] } };
 }
 
-export const modeller = async (): Promise<Varlik[]> => { const [a, b, ...c] = await Promise.all([otomobil(), agac(), ...ESYALAR.map(esya)]); return [a, b, ...c]; };
+export const modeller = async (): Promise<Varlik[]> => { return Promise.all([agac(), ...ESYALAR.map(esya)]); };

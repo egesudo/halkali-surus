@@ -6,7 +6,6 @@ import s from "./OyunEkrani.module.css";
 
 const EMEK = [
   ["Harita", "© OpenStreetMap katkıcıları (ODbL)", "https://www.openstreetmap.org/copyright"],
-  ["Otomobil", "CarConcept — Unity Fan, Eric Chadwick, Darmstadt Graphics Group (CC BY 4.0; logolar çıkarıldı, sadeleştirildi)", "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"],
   ["İnsanlar", "Microsoft Rocketbox (MIT)", "https://github.com/microsoft/Microsoft-Rocketbox"],
   ["Yüzeyler, gökyüzü, ağaç", "Poly Haven (CC0)", "https://polyhaven.com"],
 ];
