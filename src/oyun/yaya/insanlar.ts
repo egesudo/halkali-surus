@@ -1,6 +1,8 @@
 // Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
 import * as THREE from "three";
 import { json, model } from "../yukle";
+import type { Poz } from "../dunya/yasam-plani";
+import { pozKur, type PozAdi, type PozParcasi } from "./poz";
 import { Insan, InsanModeli, Klipler } from "./insan";
 import { Yayalar, type CanliAg, type AracDurumu, type YayaAgi, type YayaTuru } from "./yuruyus";
 
@@ -20,6 +22,8 @@ export class Insanlar {
     const y = `${kok}varlik/model/`, [h, b, ...g] = await Promise.all([model(`${y}hareket.glb`, s), json<Record<string, { hiz: number; sure: number }>>(`${y}hareket.json`, s), ...KISILER.map(([ad]) => model(`${y}${ad}-${d}.glb`, s))]);
     const k = new Klipler(h, b), m = KISILER.map(([ad, cins, tur], i) => new InsanModeli(g[i], k, cins, tur, ad === "yelekli", d === "dusuk")); return new Insanlar(new Yayalar(ag, d === "yuksek" ? EN_COK : 14, KISILER.map((q) => q[2]), merkez, 11), m, kot);
   }
+  /** Oturan, satan ve bakan insanlarin pisirilmis halleri. */
+  pozlar(): Partial<Record<Poz, PozParcasi[]>> { const k = (ad: string, z: PozAdi, an: number) => pozKur(this.modeller[KISILER.findIndex(([q]) => q === ad)], z, an); return { otur1: k("yelekli", "otur", 1), otur2: k("montlu", "otur", 3), cay: k("takim_elbiseli", "cay", 2), satici1: k("montlu", "satici", 1), satici2: k("hirkali", "satici", 2), bakan1: k("esarpli", "bakan", 1), bakan2: k("ceketli", "bakan", 4) }; }
   /** Oyuncunun kisisi: ayni modelden ayri bir ornek. */
   kisiYap(ad: string): Insan { return new Insan(this.modeller[Math.max(0, KISILER.findIndex(([k]) => k === ad))], 0); }
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {

@@ -9,11 +9,12 @@ import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../park";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
+import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
 
 type LevhaTuru = Parameters<Malzemeler["levha"]>[0];
 export interface MeshVerisi { malzeme: string; ad: string; ek: Record<string, unknown>; sira: number; golge: boolean; nitelik: Record<string, { d: Float32Array; b: number }>; indeks?: Uint32Array; ornek?: Float32Array }
-export interface ParcaVerisi { ad: string; mesh: MeshVerisi[]; kot: KotVerisi; planlar: BinaPlani[]; park: ParkPlani; duvar: { kose: Float32Array; sira: Uint32Array }; esya: EsyaPlani; sokaklar: { ad: string; p: Nokta[] }[]; yaya: Pick<YayaAgi, "dugum" | "gecit"> }
+export interface ParcaVerisi { ad: string; mesh: MeshVerisi[]; kot: KotVerisi; planlar: BinaPlani[]; park: ParkPlani; duvar: { kose: Float32Array; sira: Uint32Array }; esya: EsyaPlani; yasam: YasamPlani; sokaklar: { ad: string; p: Nokta[] }[]; yaya: Pick<YayaAgi, "dugum" | "gecit"> }
 
 const YAN = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b);
 /** Bina tabanlarinin 20 metrelik izgarasi. */
@@ -40,11 +41,13 @@ export class ParcaKurucu {
     const esya = esyaPlani([p], planlar, yol.yukseklik, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]));
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z])); esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
     const simge = simgeKur(p, this.temel, planlar, yol, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), this.m); esya.engeller.push(...simge.engeller); for (const o of simge.mesh) yol.gorsel.add(o);
+    const X = u * PARCA, Z = v * PARCA, otopark = this.otopark.filter((q) => q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200)), icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]);
+    const yasam = yasamPlani({ parca: p, binalar: planlar, esya, otopark, burada: ([x, z]) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA, asfaltta: yol.asfaltta, kot: yol.yukseklik, icerde }); esya.engeller.push(...yasam.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }), mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
     const kot = { ...yol.kot, kose: yol.kot.kose.slice(), sira: yol.kot.sira.slice(), asfalt: yol.kot.asfalt.slice(), bas: yol.kot.bas.slice(), oge: yol.kot.oge.slice() }; this.kotlar.set(ad, yol.kot); this.buda(this.kotlar);
-    const X = u * PARCA, Z = v * PARCA, tum = [p, ...komsu], park = parkPlani({ yollar: p.y, hepsi: tum.flatMap((k) => k.y), kavsak: tum.flatMap((k) => k.d), gecit: tum.flatMap((k) => k.c ?? []), nokta: tum.flatMap((k) => k.n), otopark: this.otopark.filter((q) => q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200)), kutu: [X, Z, X + PARCA, Z + PARCA], asfaltta: yol.asfaltta, kot: yol.yukseklik, icerde: icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), engeller: esya.engeller });
-    return { ad, mesh, kot, planlar, park, duvar: duvarEkle(binaCarpisma(planlar), simge.duvar), esya, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
+    const tum = [p, ...komsu], park = parkPlani({ yollar: p.y, hepsi: tum.flatMap((k) => k.y), kavsak: tum.flatMap((k) => k.d), gecit: tum.flatMap((k) => k.c ?? []), nokta: tum.flatMap((k) => k.n), otopark: otopark.filter((q) => !pazarMi(q)), kutu: [X, Z, X + PARCA, Z + PARCA], asfaltta: yol.asfaltta, kot: yol.yukseklik, icerde, engeller: esya.engeller });
+    return { ad, mesh, kot, planlar, park, duvar: duvarEkle(binaCarpisma(planlar), simge.duvar), esya, yasam, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
   }
   private duzle(o: THREE.Mesh): MeshVerisi {
     const g = o.geometry, i = o as THREE.InstancedMesh, nitelik: MeshVerisi["nitelik"] = {}; for (const [k, a] of Object.entries(g.attributes)) nitelik[k] = { d: a.array instanceof Float32Array ? a.array : Float32Array.from(a.array), b: a.itemSize };

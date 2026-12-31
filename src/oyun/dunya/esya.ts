@@ -9,17 +9,17 @@ import { boy, ornekle } from "./serit";
 import type { AdliParca } from "./yol";
 
 export interface Engel { x: number; z: number; r: number; h: number }
-export interface EsyaPlani { direk: [x: number, z: number, aci: number][]; agac: [x: number, z: number, olcek: number, aci: number][]; konteyner: [x: number, z: number, aci: number][]; kasa: [x: number, z: number, aci: number][]; masa: [x: number, z: number, aci: number][]; engeller: Engel[] }
+export interface EsyaPlani { direk: [x: number, z: number, aci: number][]; /** Ayni sokagin ardisik direkleri. */ hat: number[][]; agac: [x: number, z: number, olcek: number, aci: number][]; konteyner: [x: number, z: number, aci: number][]; kasa: [x: number, z: number, aci: number][]; masa: [x: number, z: number, aci: number][]; engeller: Engel[] }
 
 /** Esyalarin yeri: kaldirimda, yoldan ve binadan uzakta. */
 export function esyaPlani(parcalar: AdliParca[], binalar: BinaPlani[], kot: (x: number, z: number) => number, icerde: (q: Nokta) => boolean): EsyaPlani {
-  const e: EsyaPlani = { direk: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] }, dolu = new Map<string, Nokta[]>();
+  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] }, dolu = new Map<string, Nokta[]>();
   const bos = (q: Nokta, u: number) => { const a = Math.floor(q[0] / 8), b = Math.floor(q[1] / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) if ((dolu.get(`${i},${j}`) ?? []).some((p) => uzaklik(p, q) < u)) return false; return true; };
   const tut = (q: Nokta, r: number, h: number) => { const k = `${Math.floor(q[0] / 8)},${Math.floor(q[1] / 8)}`; dolu.set(k, [...(dolu.get(k) ?? []), q]); if (r) e.engeller.push({ x: q[0], z: q[1], r, h }); };
   const kaldirim = (q: Nokta, u: number) => kot(q[0], q[1]) > 0.145 && !icerde(q) && [0, 1.57, 3.14, 4.71].every((a) => !icerde([q[0] + u * Math.cos(a), q[1] + u * Math.sin(a)]));
   for (const p of parcalar) for (const y of p.y) {
-    if (y.s > 4 || y.y) continue; const l = noktalar(y.p), L = boy(l), g = y.g / 20, ara = y.s <= 2 ? 27 : 32;
-    for (let a = ara / 2 - (y.m0 % ara) + (y.m0 % ara > ara / 2 ? ara : 0); a < L; a += ara) { const q = ornekle(l, a, a, 1)[0]; if (!q) continue; const yn = y.s <= 2 ? 1 : Math.floor((y.m0 + a) / ara) % 2 ? 1 : -1, o = (g + 0.45) * yn, k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o]; if (kot(k[0], k[1]) > 0.121 && !icerde(k) && bos(k, 6)) { e.direk.push([k[0], k[1], Math.atan2(q.y[1] * yn, -q.y[0] * yn)]); tut(k, 0.1, 8); } }
+    if (y.s > 4 || y.y) continue; let sira: number[] | undefined; const l = noktalar(y.p), L = boy(l), g = y.g / 20, ara = y.s <= 2 ? 27 : 32;
+    for (let a = ara / 2 - (y.m0 % ara) + (y.m0 % ara > ara / 2 ? ara : 0); a < L; a += ara) { const q = ornekle(l, a, a, 1)[0]; if (!q) continue; const yn = y.s <= 2 ? 1 : y.s === 4 ? (sabitRastgele(y.i, 12) < 0.5 ? 1 : -1) : Math.floor((y.m0 + a) / ara) % 2 ? 1 : -1, o = (g + 0.45) * yn, k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o]; if (kot(k[0], k[1]) > 0.121 && !icerde(k) && bos(k, 6)) { if (y.s === 4) { if (!sira) e.hat.push((sira = [])); sira.push(e.direk.length); } e.direk.push([k[0], k[1], Math.atan2(q.y[1] * yn, -q.y[0] * yn)]); tut(k, 0.1, 8); } }
     const at = y.s <= 2 ? 11 : 19;
     for (let a = 5; a < L; a += at) for (const yn of [-1, 1]) { const r = (t: number) => sabitRastgele(y.i * 7 + Math.round((y.m0 + a) * 10) + yn, t), q = ornekle(l, a, a, 1)[0]; if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue; const o = (g + 0.95) * yn, k: Nokta = [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o]; if (kaldirim(k, 1.9) && bos(k, 4.5)) { e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]); tut(k, 0.16, 5); } }
     if (y.s === 4 && L > 25 && sabitRastgele(y.i, 9) < 0.6) { const q = ornekle(l, L * 0.45, L * 0.45, 1)[0], k: Nokta = [q.p[0] + q.y[1] * (g + 1.1), q.p[1] - q.y[0] * (g + 1.1)]; if (kaldirim(k, 0.9) && bos(k, 2.5)) { e.konteyner.push([k[0], k[1], Math.atan2(-q.y[1], q.y[0])]); tut(k, 0.75, 1.3); } }

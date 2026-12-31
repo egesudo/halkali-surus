@@ -14,6 +14,7 @@ export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "u
 
 const PAY = 8;
 interface Yakin { duvar: THREE.Mesh; T: Map<string, { m: Float32Array; c: Float32Array }>; son: number }
+const INCE = new Set(["demir", "klima", "camasir", "baca", "gunes"]);
 interface Tur { o: THREE.InstancedMesh; golge: boolean }
 
 interface Kayit { p: BinaPlani; kure: THREE.Sphere; cephe: THREE.BatchedMesh; no: number }
@@ -21,6 +22,7 @@ interface Parca { kayitlar: number[]; cephe: THREE.BatchedMesh; kiremit: THREE.B
 /** Butun binalar: uzak gorunum parca basina iki toplu cizim, yakin gorunum bina basina duvar ve ortak parca kumeleri. */
 export class BinaKatmani {
   readonly grup = new THREE.Group(); private b = new Map<number, Kayit>(); private parcalar = new Map<string, Parca>(); private yakin = new Map<number, Yakin>(); private acik = new Set<number>(); private tur = new Map<string, Tur>(); private imza = ""; private sayac = 0; private no = 0;
+  /** Telefonda ince parcalar golge dusurmez: secilmez, ama iki kat cizim yuku olur. */ sade = false;
   constructor(private m: Malzemeler) {}
   ekle(ad: string, p: BinaPlani[]) {
     if (!p.length || this.parcalar.has(ad)) return;
@@ -57,7 +59,7 @@ export class BinaKatmani {
     if (this.yakin.size > 160) for (const [i, y] of this.yakin) if (this.sayac - y.son > 200) { this.sil(y.duvar); y.duvar.geometry.dispose(); this.yakin.delete(i); }
   }
   private goster(i: number, uzak: boolean) { const k = this.b.get(i)!; k.cephe.setVisibleAt(k.no, uzak); }
-  private turKur(ad: string, n: number): Tur { const t = parcaTuru(ad, this.m), o = new THREE.InstancedMesh(t.geo, t.mt, n); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); o.castShadow = t.golge; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.name = ad; this.grup.add(o); const s = { o, golge: t.golge }; this.tur.set(ad, s); return s; }
+  private turKur(ad: string, n: number): Tur { const t = parcaTuru(ad, this.m), golge = t.golge && !(this.sade && INCE.has(ad)), o = new THREE.InstancedMesh(t.geo, t.mt, n); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); o.castShadow = golge; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.name = ad; this.grup.add(o); const s = { o, golge }; this.tur.set(ad, s); return s; }
   private sil(o: THREE.Mesh) { o.removeFromParent(); if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); }
   /** Ortak parca geometrileri paylasildigindan burada silinmez. */
   kapat() { this.tur.forEach((t) => this.sil(t.o)); this.yakin.forEach((y) => y.duvar.geometry.dispose()); for (const ad of [...this.parcalar.keys()]) this.cikar(ad); }

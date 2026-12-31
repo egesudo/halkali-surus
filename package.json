@@ -11,6 +11,7 @@
     "harita": "tsx araclar/isle.ts",
     "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts",
     "tasit": "tsx araclar/varlik/tasit-cevir.ts",
+    "yasam": "tsx araclar/varlik/yasam-cevir.ts",
     "e2e": "playwright test --trace off",
     "yayin": "NEXT_PUBLIC_PAKET=1 tsx araclar/isci.ts && NEXT_PUBLIC_PAKET=1 next build && tsx araclar/yayin.ts",
     "isci": "tsx araclar/isci.ts"
