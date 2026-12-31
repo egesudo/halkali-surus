@@ -262,10 +262,14 @@ export function yakinParcala(planlar: BinaPlani[]) {
   const ekle = (ad: string, x: THREE.Matrix4, c: THREE.Color = beyaz) => {
     let l = T.get(ad);
     if (!l) T.set(ad, (l = { m: [], c: [] }));
+    x.elements[13] += kot0;
     l.m.push(x);
     l.c.push(c);
   };
+  let kot0 = 0;
   for (const p of planlar) {
+    kot0 = p.kot0;
+    const bas = [siva.k.length, kiremit.k.length];
     const r = (t: number) => sabitRastgele(p.i, t),
       renk = new THREE.Color(p.renk),
       vurgu = new THREE.Color(p.vurgu),
@@ -428,14 +432,20 @@ export function yakinParcala(planlar: BinaPlani[]) {
         if (r(41 + j) < 0.5 && p.kat > 1)
           ekle("canak", dur(ox + (r(44 + j) - 0.5) * 5, p.h + 0.7, oz + (r(47 + j) - 0.5) * 4, 0.4 + r(50 + j) * 0.3));
     }
+    kaldir(siva, bas[0], kot0);
+    kaldir(kiremit, bas[1], kot0);
   }
   return { siva, kiremit, T };
 }
+const kaldir = (y: Yuzey, bas: number, h: number) => {
+  if (h) for (let i = bas + 1; i < y.k.length; i += 3) y.k[i] += h;
+};
 export function uzakParcala(planlar: BinaPlani[]) {
   const cephe = new Yuzey(),
     kiremit = new Yuzey();
   for (const p of planlar) {
-    const r = new THREE.Color(p.renk);
+    const r = new THREE.Color(p.renk),
+      bas = [cephe.k.length, kiremit.k.length];
     for (const c of p.cepheler) {
       const uv = c.tur === "bitisik" || !c.n ? 0 : 1,
         y0 = p.taban,
@@ -457,6 +467,8 @@ export function uzakParcala(planlar: BinaPlani[]) {
     }
     if (p.cati === "kiremit") kiremitCati(p, kiremit, cephe);
     else terasCati(p, cephe, r, false);
+    kaldir(cephe, bas[0], p.kot0);
+    kaldir(kiremit, bas[1], p.kot0);
   }
   return { cephe, kiremit };
 }
@@ -492,8 +504,9 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
       s.push(o, o + 1, o + 2, o, o + 2, o + 3);
     });
   for (const p of planlar) {
-    if (!p.taban) halka(p.zemin, -0.5, p.zeminH);
-    if (p.kat > 1 || p.taban) halka(p.ust, p.taban || p.zeminH, p.h);
+    const y = p.kot0;
+    if (!p.taban) halka(p.zemin, y - 0.5, y + p.zeminH);
+    if (p.kat > 1 || p.taban) halka(p.ust, y + (p.taban || p.zeminH), y + p.h);
   }
   return { kose: Float32Array.from(k), sira: Uint32Array.from(s) };
 }

@@ -46,7 +46,12 @@ export class FizikSistemi {
     arac!.adim(g, ADIM);
     const { insanlar } = this.b;
     if (insanlar)
-      for (const { i, hiz } of yayaCarp(arac!, insanlar.yuruyus.liste, ADIM)) {
+      for (const { i, hiz } of yayaCarp(
+        arac!,
+        insanlar.yuruyus.liste,
+        ADIM,
+        arac!.konum.y - cevre.arazi.oku(arac!.konum.x, arac!.konum.z),
+      )) {
         if (!insanlar.dusur(i, hiz, f)) continue;
         this.b.carpma = Math.max(this.b.carpma, 1.4);
         this.denetim.uyar("Yayaya çarptın! Yavaşla, kalkıyor");

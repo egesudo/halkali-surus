@@ -1,4 +1,5 @@
 // Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
+import type { Cevre } from "../dunya/cevre";
 import * as THREE from "three";
 import { json, model } from "../yukle";
 import type { Poz } from "../dunya/yasam-plani";
@@ -35,7 +36,7 @@ export class Insanlar {
   private constructor(
     readonly yuruyus: Yayalar,
     private modeller: InsanModeli[],
-    private kot: (x: number, z: number) => number,
+    private yer: Pick<Cevre, "yukseklik" | "arazi">,
   ) {
     yuruyus.liste.forEach((y, i) => {
       const p = new Insan(modeller[i % modeller.length], y.faz, undefined, TON[Math.floor(i / modeller.length) % TON.length]);
@@ -48,7 +49,7 @@ export class Insanlar {
     d: "yuksek" | "dusuk",
     s: AbortSignal,
     ag: YayaAgi,
-    kot: (x: number, z: number) => number,
+    yer: Pick<Cevre, "yukseklik" | "arazi">,
     merkez: { x: number; z: number },
   ): Promise<Insanlar> {
     const y = `${kok}varlik/model/`,
@@ -68,7 +69,7 @@ export class Insanlar {
         11,
       ),
       m,
-      kot,
+      yer,
     );
   }
   /** Oturan, satan ve bakan insanlarin pisirilmis halleri. */
@@ -100,7 +101,7 @@ export class Insanlar {
   dusur(i: number, hiz: THREE.Vector3, f: FizikDunya): boolean {
     const y = this.yuruyus.liste[i];
     if (this.dusen.size >= DUSEN_EN_COK || this.dusen.has(i) || y.uyku) return false;
-    const d = new Dusus(f, this.kisi[i], this.kot);
+    const d = new Dusus(f, this.kisi[i], this.yer.yukseklik);
     y.hal = "dustu";
     y.bekliyor = false;
     y.gercek = 0;
@@ -140,8 +141,8 @@ export class Insanlar {
       if (dusen) return this.duseniGuncelle(i, dusen, dt, merkez);
       const p = this.kisi[i],
         u = Math.hypot(y.x - k.position.x, y.z - k.position.z);
-      const kot = this.kot(y.x, y.z);
-      y.y = kot;
+      const kot = this.yer.yukseklik(y.x, y.z);
+      y.y = kot - this.yer.arazi.oku(y.x, y.z);
       p.grup.position.set(y.x, kot, y.z);
       p.grup.rotation.y = y.yon;
       b.center.set(y.x, p.grup.position.y + 0.9, y.z);

@@ -677,6 +677,7 @@ export function yayaCarp(
   a: Arac,
   yayalar: { x: number; z: number; y?: number; hal?: Yaya["hal"]; uyku?: boolean }[],
   dt: number,
+  /** Aracin araziye goreli kotu; yayanin y'si de goreli. */ kot = a.konum.y,
 ): { i: number; hiz: THREE.Vector3 }[] {
   const h = a.govde.linvel(),
     w = a.govde.angvel(),
@@ -687,7 +688,7 @@ export function yayaCarp(
   yayalar.forEach((y, i) => {
     const dx = y.x - a.konum.x,
       dz = y.z - a.konum.z;
-    if (y.uyku || y.hal === "dustu" || dx * dx + dz * dz > 100 || (y.y !== undefined && !ayniKat(y.y, a.konum.y))) return;
+    if (y.uyku || y.hal === "dustu" || dx * dx + dz * dz > 100 || (y.y !== undefined && !ayniKat(y.y, kot))) return;
     // Yayaya en yakin govde noktasi ve onun hizi
     const u = dx * s + dz * c,
       q = dx * c - dz * s,

@@ -45,6 +45,7 @@ export interface BinaPlani {
   orta: Nokta;
   renk: number;
   vurgu: number;
+  /** Giris kotu, mutlak; asagidaki butun olculer buradan. */ kot0: number;
   taban: number;
   h: number;
   kat: number;
@@ -67,7 +68,12 @@ const CIKMA = 1,
   BALKON = 1.15,
   H = 24;
 
-export function binaPlani(b: BinaKaydi[], kot: (x: number, z: number) => number, komsular: BinaKaydi[] = b): BinaPlani[] {
+export function binaPlani(
+  b: BinaKaydi[],
+  kot: (x: number, z: number) => number,
+  komsular: BinaKaydi[] = b,
+  arazi: (x: number, z: number) => number = () => 0,
+): BinaPlani[] {
   const iz = new Map<string, { i: number; p: Nokta[] }[]>();
   for (const k of komsular) {
     if (k.a) continue;
@@ -215,6 +221,7 @@ export function binaPlani(b: BinaKaydi[], kot: (x: number, z: number) => number,
       orta: ortalama(ust),
       renk: k.t === "cami" ? CAMI_RENGI : binaRengi(k.i),
       vurgu: VURGU[Math.floor(r(6) * VURGU.length)],
+      kot0: girisKotu(zemin, cepheler, arazi),
       taban,
       h,
       kat,
@@ -227,6 +234,20 @@ export function binaPlani(b: BinaKaydi[], kot: (x: number, z: number) => number,
       cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras",
     } satisfies BinaPlani;
   });
+}
+/** Yamacta en cok gomulme, metre. */
+export const GOMME = 1.2;
+/** Sokaga bakan cephelerin onundeki en yuksek zemin; hicbir kose GOMME'den cok gomulmez. */
+function girisKotu(zemin: Nokta[], cepheler: Cephe[], arazi: (x: number, z: number) => number): number {
+  const cevre = zemin.flatMap((a, i) => {
+      const b = zemin[(i + 1) % zemin.length];
+      return [0, 0.25, 0.5, 0.75].map((t) => arazi(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t));
+    }),
+    en = Math.max(...cevre),
+    sokak = cepheler
+      .filter((c) => c.tur === "sokak")
+      .flatMap((c) => [0.1, 0.5, 0.9].map((t) => arazi(c.a[0] + c.u[0] * c.L * t + c.d[0], c.a[1] + c.u[1] * c.L * t + c.d[1])));
+  return Math.max(en - GOMME, sokak.length ? Math.max(...sokak) : en - 0.3);
 }
 const puan = (c: Cephe) => (c.tur === "sokak" ? 100 : 0) + c.L;
 /** Iki komsu cephenin iceri alinmis dogrularinin kesistigi kose. */

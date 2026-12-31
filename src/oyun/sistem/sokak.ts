@@ -24,7 +24,7 @@ export class SokakSistemi {
     t.gizli = (x, z, u) => {
       if (u > 260) return true;
       kesit.setFromProjectionMatrix(mt.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse));
-      kure.center.set(x, 1, z);
+      kure.center.set(x, b.cevre.arazi.oku(x, z) + 1, z);
       return !kesit.intersectsSphere(kure);
     };
     b.trafik = new TrafikAraclari(t, b.f, b.cevre);
@@ -55,15 +55,18 @@ export class SokakSistemi {
     if (!trafik) return;
     const { ag } = cevre,
       K = oy.konum,
+      // Trafik goreli kotla calisir: egimde uzaktaki arac da ayni katta sayilir
+      kot = K.y - cevre.arazi.oku(K.x, K.z),
       o = oyuncu;
-    const engel: Engel[] = o ? [{ x: o.x, z: o.z, y: K.y, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1] }] : [];
+    const engel: Engel[] = o ? [{ x: o.x, z: o.z, y: kot, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1] }] : [];
     trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * (0.35 + 0.65 * kalabalik(zaman.saat)));
-    if (this.b.sayac % 15 === 0) trafik.t.ekEngel = park.engeller(K.x, K.z);
+    if (this.b.sayac % 15 === 0)
+      trafik.t.ekEngel = park.engeller(K.x, K.z).map((e) => ({ ...e, y: e.y - cevre.arazi.oku(e.x, e.z) }));
     this.isikBagla();
     const yayalar: YolYayasi[] = [];
     for (const y of insanlar?.yuruyus.liste ?? [])
       if (!y.uyku) yayalar.push({ x: y.x, z: y.z, y: y.y, yolda: ag.asfaltta(y.x, y.z), bekliyor: y.bekliyor });
-    if (!o) yayalar.push({ x: K.x, z: K.z, y: K.y, yolda: ag.asfaltta(K.x, K.z) });
+    if (!o) yayalar.push({ x: K.x, z: K.z, y: kot, yolda: ag.asfaltta(K.x, K.z) });
     trafik.adim(dt, K, engel, yayalar);
   };
 
@@ -78,7 +81,10 @@ export class SokakSistemi {
       o = this.oyuncuDurumu();
     this.trafikAdimi(dt, o);
     b.direkler?.guncelle(k.position);
-    const araclar = [...(o ? [o] : []), ...(trafik?.durumlar(oy.konum) ?? [])];
+    const araclar = [
+      ...(o ? [{ ...o, y: oy.konum.y - b.cevre.arazi.oku(oy.konum.x, oy.konum.z) }] : []),
+      ...(trafik?.durumlar(oy.konum) ?? []),
+    ];
     insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);

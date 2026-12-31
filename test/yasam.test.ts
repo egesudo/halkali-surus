@@ -28,7 +28,7 @@ test("sokak yasami yolda ya da bina icinde degil", () => {
           `${ad} ${x},${z} binada`,
         ).toBe(false);
         if (!ad.startsWith("tezgah") && !/bakan|satici/.test(ad))
-          expect(v.kot.asfalt[kotOku(v.kot, x, z)[1]] === 1, `${ad} ${x},${z} yolda`).toBe(false);
+          expect(v.yuzey.asfalt[kotOku(v.yuzey, x, z)[1]] === 1, `${ad} ${x},${z} yolda`).toBe(false);
       }
   expect(n).toBeGreaterThan(200);
 });

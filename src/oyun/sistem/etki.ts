@@ -30,7 +30,7 @@ export class EtkiSistemi {
   constructor(private b: Baglam) {
     this.oran = Math.min(1, AYARLAR[b.secici.basamak].damla / 3600);
     this.parcacik = new Parcacik(Math.round(160 + 540 * this.oran));
-    this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad));
+    this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad), b.cevre.arazi.oku);
     b.s.add(this.parcacik.mesh, this.iz.mesh, this.savrulan.grup);
     b.kapatilacak.push(() => {
       this.parcacik.kapat();

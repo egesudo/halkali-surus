@@ -15,9 +15,11 @@ export function bolge() {
   const yol = yolKur(ps, bosMalzemeler(), temel.adlar),
     pl = binaPlani(
       ps.flatMap((p) => p.b),
-      yol.yukseklik,
+      yol.kot,
+      undefined,
+      yol.arazi.oku,
     ),
-    es = esyaPlani(ps, pl, yol.yukseklik, (q) => pl.some((b) => icinde(q, b.ust))),
+    es = esyaPlani(ps, pl, yol.kot, (q) => pl.some((b) => icinde(q, b.ust))),
     sokaklar = ps.flatMap((p) => p.y.filter((y) => y.s <= 5 && y.ad !== undefined).map((y) => ({ p: noktalar(y.p) })));
   const fizik = () => {
     const f = new FizikDunya(),

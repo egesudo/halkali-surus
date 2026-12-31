@@ -315,6 +315,8 @@ export class Trafik {
       ax: p.x - ((p.x - q.x) / u) * a.dingil,
       az: p.z - ((p.z - q.z) / u) * a.dingil,
       ay: q.y,
+      ox: p.x,
+      oz: p.z,
       oy: p.y,
       yon,
       x: p.x - ((p.x - q.x) / u) * (a.dingil - a.arka),

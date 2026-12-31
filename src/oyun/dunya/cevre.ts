@@ -14,6 +14,7 @@ import { BinaKatmani } from "./katman";
 import type { Malzemeler } from "./malzeme";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
 import { Silusya, type SilusyaVerisi } from "./silusya";
+import { Arazi } from "../../ortak/arazi";
 import { kotOku } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
@@ -132,6 +133,7 @@ export class Cevre {
   readonly binalar: BinaKatmani;
   readonly esya: Esyalar;
   readonly ag: CanliAg;
+  readonly arazi: Arazi;
   readonly parcalar = new Map<string, Yuklu>();
   private yolda = new Map<string, number>();
   private isler: { ad: string; f: () => void }[] = [];
@@ -146,6 +148,7 @@ export class Cevre {
     public yaricap: number,
     private saat = () => performance.now(),
   ) {
+    this.arazi = new Arazi(temel.kaba);
     this.binalar = new BinaKatmani(m);
     this.esya = new Esyalar(m);
     this.grup.add(this.binalar.grup, this.esya.grup);
@@ -257,6 +260,7 @@ export class Cevre {
       y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null },
       is = (f: () => void) => this.isler.push({ ad, f });
     is(() => {
+      this.arazi.ekle(ad, v.arazi);
       this.parcalar.set(ad, y);
       this.grup.add(grup);
     });
@@ -279,6 +283,7 @@ export class Cevre {
     if (this.yolda.has(ad)) return;
     const y = this.parcalar.get(ad)!;
     this.parcalar.delete(ad);
+    this.arazi.cikar(ad);
     this.fizikSil(y);
     this.binalar.cikar(ad);
     this.esya.cikar(ad);
@@ -307,7 +312,7 @@ export class Cevre {
       }
       if (u > FIZIK || (hak-- <= 0 && u > 25)) continue;
       const f = this.fizik!,
-        l: Carpisma[] = (y.carpisma = [f.yuzey(y.v.kot.kose, y.v.kot.sira)]);
+        l: Carpisma[] = (y.carpisma = [f.yuzey(y.v.yuzey.kose, y.v.yuzey.sira)]);
       if (y.v.duvar.sira.length) l.push(f.yuzey(y.v.duvar.kose, y.v.duvar.sira));
       for (const e of y.v.esya.engeller) l.push(f.silindir(e.x, this.yukseklik(e.x, e.z) - 0.2, e.z, e.r, e.h));
     }
@@ -335,7 +340,7 @@ export class Cevre {
           if (y.carpisma) this.fizik!.sil(y.carpisma.splice(bas + j, 1)[0]);
         }
     }
-    return this.yukseklik(e.x, e.z, 3);
+    return this.yukseklik(e.x, e.z);
   }
   /** Noktanin altinda carpisma yuzeyi kurulu mu. Harita disi hazir sayilir: orada sinir duvari var. */
   hazir(x: number, z: number) {
@@ -355,23 +360,49 @@ export class Cevre {
       }
     return r;
   }
+  /** Mutlak yukseklik. ust: bunun ustundeki yuzeyler (kopru) sayilmaz; verilmezse yerden 3 m. */
   yukseklik = (x: number, z: number, ust?: number): number => {
+    const yer = this.arazi.oku(x, z);
     let e = -Infinity;
     for (const y of this.yanlar(x, z, 0.5)) {
-      const [h, i] = kotOku(y.v.kot, x, z, ust);
+      const [h, i] = kotOku(y.v.yuzey, x, z, ust ?? yer + 3);
       if (i >= 0 && h > e) e = h;
     }
-    return e === -Infinity ? 0 : e;
+    return e === -Infinity ? yer : e;
+  };
+  /** Goreli kotu bilinen yerin (serit, tabliye, alt gecit) mutlak yuksekligi: kendi katinin yuzeyi. */
+  katta = (x: number, z: number, kot: number): number => {
+    const yer = this.arazi.oku(x, z) + kot;
+    for (const y of this.yanlar(x, z, 0.5)) {
+      const [h, i] = kotOku(y.v.yuzey, x, z, yer + 1);
+      if (i >= 0 && Math.abs(h - yer) < 1.5) return h;
+    }
+    return yer;
+  };
+  /** Araziye goreli kot: asfalt 0-0,1, kaldirim 0,15, kopru 6. */
+  kot = (x: number, z: number): number => {
+    const yer = this.arazi.oku(x, z);
+    let e = -Infinity,
+      g = 0;
+    for (const y of this.yanlar(x, z, 0.5)) {
+      const [h, i, k] = kotOku(y.v.yuzey, x, z, yer + 3);
+      if (i >= 0 && h > e) {
+        e = h;
+        g = k;
+      }
+    }
+    return g;
   };
   asfaltta = (x: number, z: number): boolean => this.zeminSinifi(x, z) === 1;
   zeminSinifi = (x: number, z: number, ust?: number): ZeminSinifi => {
+    const sinir = ust ?? this.arazi.oku(x, z) + 3;
     let e = -Infinity,
       a = 0;
     for (const y of this.yanlar(x, z, 0.5)) {
-      const [h, i] = kotOku(y.v.kot, x, z, ust);
+      const [h, i] = kotOku(y.v.yuzey, x, z, sinir);
       if (i >= 0 && h > e) {
         e = h;
-        a = y.v.kot.asfalt[i / 3];
+        a = y.v.yuzey.asfalt[i / 3];
       }
     }
     return a as ZeminSinifi;
@@ -420,7 +451,7 @@ export class Cevre {
   }
   /** En yakin sokakta sag serit: yer ve yon (yone en yakin gidis). */
   seritYeri(x: number, z: number, yon: number) {
-    return seritYeri(this.sokaklar(x, z, 120), this.yukseklik, x, z, yon);
+    return seritYeri(this.sokaklar(x, z, 120), this.kot, x, z, yon);
   }
   kapat() {
     if (this.kapali) return;

@@ -142,6 +142,7 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       .map((r) => duz(r.p)),
     bariyer,
     sinirlar: h.sinirlar.map((s) => ({ ad: s.etiket.name, p: duz(s.p) })),
+    kaba: { x0: 0, z0: 0, adim: 1, en: 2, h: [0, 0, 0, 0] },
   };
   return { temel, parcalar };
 }

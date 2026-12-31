@@ -25,3 +25,5 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - `src/isci/` parça işçisi; `araclar/` haritayı ve varlıkları üreten araçlar; `src/bilesen/` arayüz
 
 Harita verisi © OpenStreetMap katkıcıları (ODbL). OSM'de eksik olan 2.262 bina izi: Overture Maps Foundation, Microsoft (ODbL), `veri/ek-binalar.json` (`araclar/ek-bina.py` ile yenilenir).
+
+Arazi yüksekliği: Copernicus DEM GLO-30, `veri/arazi.json` (`araclar/dem.py` ile yenilenir). © DLR e.V. 2010–2014 ve © Airbus Defence and Space GmbH 2014–2018, Avrupa Birliği ve ESA'nın COPERNICUS programı kapsamında sağlanmıştır; bütün hakları saklıdır.

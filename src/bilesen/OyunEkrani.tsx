@@ -10,6 +10,11 @@ import s from "./OyunEkrani.module.css";
 const EMEK = [
   ["Harita", "© OpenStreetMap katkıcıları (ODbL)", "https://www.openstreetmap.org/copyright"],
   ["Eksik binaların izleri", "Overture Maps Foundation, Microsoft (ODbL)", "https://docs.overturemaps.org/attribution/"],
+  [
+    "Arazi yüksekliği",
+    "Copernicus DEM: © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018; AB ve ESA, COPERNICUS programı",
+    "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  ],
   ["İnsanlar", "Microsoft Rocketbox (MIT)", "https://github.com/microsoft/Microsoft-Rocketbox"],
   ["Yüzeyler, gökyüzü, ağaç", "Poly Haven (CC0)", "https://polyhaven.com"],
 ];

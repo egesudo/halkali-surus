@@ -33,6 +33,7 @@ export class Savrulan {
     private f: FizikDunya,
     private kaynak: EsyaKaynagi,
     gorsel?: (ad: HafifAd) => [THREE.BufferGeometry, THREE.Material],
+    private arazi: (x: number, z: number) => number = () => 0,
   ) {
     if (gorsel)
       for (const ad of ["konteyner", "kasa"] as const) {
@@ -89,7 +90,7 @@ export class Savrulan {
   ciz(m: { x: number; z: number }) {
     for (let i = this.liste.length - 1; i >= 0; i--) {
       const t = this.liste[i].b.translation();
-      if (t.y < -10 || Math.hypot(t.x - m.x, t.z - m.z) > UZAK) this.sil(i);
+      if (t.y < this.arazi(t.x, t.z) - 15 || Math.hypot(t.x - m.x, t.z - m.z) > UZAK) this.sil(i);
     }
     const M = new THREE.Matrix4(),
       B = new THREE.Vector3(1, 1, 1);

@@ -52,15 +52,34 @@ export interface CizgiSonucu {
   /** Carpisma: dikey yuzler, ucgen. */ duvar: { k: number[]; s: number[] };
 }
 /** w: haritanin yer cizgileri; X, Z parcanin kosesi. */
-export function cizgiKur(w: number[][], X: number, Z: number, kot: (x: number, z: number) => number): CizgiSonucu {
+export function cizgiKur(
+  w: number[][],
+  X: number,
+  Z: number,
+  kot: (x: number, z: number) => number,
+  arazi: (x: number, z: number) => number = () => 0,
+): CizgiSonucu {
   const s: CizgiSonucu = { tas: [], duvar: { k: [], s: [] } },
     y = (q: Nokta) => {
       const h = kot(q[0], q[1]);
-      return Number.isFinite(h) && h > -0.3 && h < 1 ? h : 0.12;
+      return arazi(q[0], q[1]) + (Number.isFinite(h) && h > -0.3 && h < 1 ? h : 0.12);
     };
   for (const c of w) {
     const l: Nokta[] = [];
-    for (let i = 1; i < c.length; i += 2) l.push([X + c[i] / 100, Z + c[i + 1] / 100]);
+    for (let i = 1; i < c.length; i += 2) {
+      const q: Nokta = [X + c[i] / 100, Z + c[i + 1] / 100],
+        o = l.at(-1);
+      // Egri arazide uzun duvar zeminden kopmasin
+      if (
+        o &&
+        uzaklik(o, q) > 5 &&
+        Math.abs(arazi((o[0] + q[0]) / 2, (o[1] + q[1]) / 2) * 2 - arazi(...o) - arazi(...q)) > 0.06
+      ) {
+        const n = Math.ceil(uzaklik(o, q) / 4);
+        for (let j = 1; j < n; j++) l.push([o[0] + ((q[0] - o[0]) * j) / n, o[1] + ((q[1] - o[1]) * j) / n]);
+      }
+      l.push(q);
+    }
     if (l.length < 2) continue;
     const r = (t: number) => sabitRastgele(Math.round(l[0][0] * 7 + l[0][1] * 131), 900 + t);
     let H: number;

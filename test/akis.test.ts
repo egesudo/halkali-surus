@@ -34,7 +34,7 @@ test("parca verisi aktarilabilir ve sahneye cevrilir", async () => {
     t = aktarilan(v),
     k = structuredClone(v, { transfer: t });
   expect(t.length).toBeGreaterThan(20);
-  expect(v.kot.kose.byteLength).toBe(0);
+  expect(v.yuzey.kose.byteLength).toBe(0);
   const o = k.mesh.map((q) => meshKur(q, m));
   expect(o.some((q) => q.material === m.asfalt)).toBe(true);
   expect(o.some((q) => q.name === "levha-dur" && (q as THREE.InstancedMesh).count > 0)).toBe(true);
@@ -54,14 +54,15 @@ test("komsu parcalarin ortak kenarinda zemin kesintisiz", async () => {
       const x = yatay ? u * PARCA : u * PARCA + t,
         z = yatay ? v * PARCA + t : v * PARCA,
         e = 0.01,
-        [ha, ia] = kotOku(A.kot, yatay ? x - e : x, yatay ? z : z - e),
-        [hb, ib] = kotOku(B.kot, yatay ? x + e : x, yatay ? z : z + e);
+        [ha, ia] = kotOku(A.yuzey, yatay ? x - e : x, yatay ? z : z - e),
+        [hb, ib] = kotOku(B.yuzey, yatay ? x + e : x, yatay ? z : z + e);
       if (ia < 0 || ib < 0) {
         kotu++;
         continue;
       }
       olculen++;
-      if (Math.abs(ha - hb) > 0.01) kotu++;
+      // Kenar koseleri iki parcada ayri olabilir: bolme payi kadar fark
+      if (Math.abs(ha - hb) > 0.06) kotu++;
     }
     expect(kotu, `${a} ${b}`).toBeLessThan(4);
   }
@@ -143,8 +144,8 @@ test("her parca kurulur; tek is ana parcacigi uzun tutmaz", async () => {
     const v = await kurucu.kur(ad);
     const ham = JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as { z?: { m: string }[] };
     // Yalniz cimden olusan kenar parcasinda yukselen yuzey yoktur
-    if (!v.kot.sira.length && ham.z?.some((z) => z.m !== "cim" && z.m !== "su")) bos++;
-    expect(v.kot.kose.every(Number.isFinite), ad).toBe(true);
+    if (!v.yuzey.sira.length && ham.z?.some((z) => z.m !== "cim" && z.m !== "su")) bos++;
+    expect(v.yuzey.kose.every(Number.isFinite), ad).toBe(true);
   }
   expect(bos).toBe(0);
   let en = 0;

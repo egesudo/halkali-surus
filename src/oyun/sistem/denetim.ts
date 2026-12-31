@@ -60,9 +60,9 @@ export class Denetim {
   /** Seride, seridin kendi katinda oturtur; yaya yanindaki bos yere iner. */
   private seride(q: SeritNoktasi) {
     const { oy, cevre, takip } = this.b;
-    if (oy.arac) oy.arac.yerlestir(new THREE.Vector3(q.x, cevre.yukseklik(q.x, q.z, q.y + 1), q.z), q.yon);
+    if (oy.arac) oy.arac.yerlestir(new THREE.Vector3(q.x, cevre.katta(q.x, q.z, q.y), q.z), q.yon);
     else {
-      const y = yanYer(q, cevre.yukseklik, (x, z, kot) => oy.bosMu(x, z, kot));
+      const y = yanYer({ ...q, y: cevre.katta(q.x, q.z, q.y) }, cevre.yukseklik, (x, z, kot) => oy.bosMu(x, z, kot));
       oy.yuruyen!.yerlestir(new THREE.Vector3(y.x, y.y + 0.05, y.z));
     }
     takip.sifirla(this.hedef());
@@ -70,10 +70,11 @@ export class Denetim {
   yolaDon() {
     if (this.b.oy.arac) this.b.oy.kimlik.hasar?.onar();
     const { oy, cevre, serit, takip } = this.b,
-      { x, y, z } = oy.konum;
+      { x, z } = oy.konum,
+      y = oy.konum.y - cevre.arazi.oku(x, z);
     // Koprude ya da kopru altindayken kendi katindaki seride doner
-    if (y > 1.2 || cevre.yukseklik(x, z, 99) - y > 3) {
-      const q = seritBul(serit, x, z, { y: Math.max(0, y), yon: oy.yon });
+    if (y > 1.2 || cevre.yukseklik(x, z, Infinity) - oy.konum.y > 3) {
+      const q = seritBul(serit, x, z, { y: Math.abs(y) < 1.2 ? 0 : y, yon: oy.yon });
       if (q && Math.hypot(q.x - x, q.z - z) < 60) return this.seride(q);
     }
     const q = cevre.seritYeri(x, z, oy.yon),
@@ -93,7 +94,7 @@ export class Denetim {
   }
   /** Haritada secilen yer: once seride konur, parca gelince yola oturtulur. */
   git(x: number, z: number) {
-    const { oy, serit, takip, trafik } = this.b,
+    const { oy, cevre, serit, takip, trafik } = this.b,
       T = trafik?.t;
     const bos = (X: number, Z: number) =>
       !T?.liste.some((a) => {
@@ -102,7 +103,7 @@ export class Denetim {
       });
     const q = seritBul(serit, x, z, { bos });
     if (!q) return;
-    const p = new THREE.Vector3(q.x, q.y + 0.05, q.z);
+    const p = new THREE.Vector3(q.x, cevre.katta(q.x, q.z, q.y) + 0.05, q.z);
     if (oy.arac) oy.arac.yerlestir(p, q.yon);
     else oy.yuruyen!.yerlestir(p);
     this.inis = q;

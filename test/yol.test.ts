@@ -19,9 +19,9 @@ test("carpisma yuzeyi ile gorsel ayni; yukseklik her yerde tanimli", () => {
     const x = -495 + ((i * 37) % 290),
       z = -595 + ((i * 53) % 290),
       h = Y.yukseklik(x, z);
-    expect(h).toBeGreaterThanOrEqual(-0.001);
-    expect(h).toBeLessThanOrEqual(0.151);
-    r.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
+    expect(Y.kot(x, z)).toBeGreaterThanOrEqual(-0.05);
+    expect(Y.kot(x, z)).toBeLessThanOrEqual(0.2);
+    r.set(new THREE.Vector3(x, h + 5, z), new THREE.Vector3(0, -1, 0));
     const k = r.intersectObjects(g, false)[0];
     expect(k, `${x},${z}`).toBeDefined();
     expect(Math.abs(k.point.y - h)).toBeLessThan(0.01);

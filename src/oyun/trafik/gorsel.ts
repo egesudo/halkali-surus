@@ -472,9 +472,8 @@ export class TrafikAraclari {
     const d = this.t.durus(a),
       e = g?.hal === "don" ? Math.max(0, 1 - g.t / 2.5) : 0,
       k = e * e * (3 - 2 * e),
-      kot = Math.abs(d.ay) < 0.06 && Math.abs(d.oy) < 0.06 ? 0 : 1,
-      y0 = kot ? d.ay : this.cevre.yukseklik(d.ax, d.az, 1.5),
-      y1 = kot ? d.oy : y0,
+      y0 = this.cevre.katta(d.ax, d.az, d.ay),
+      y1 = this.cevre.katta(d.ox, d.oz, d.oy),
       egim = Math.atan2(y1 - y0, a.dingil),
       dalma = a.ad === "motosiklet" ? 0 : Math.max(-0.02, Math.min(0.014, a.a * 0.0055));
     p.set(d.x + (g?.ox ?? 0) * k, y0 + ((y1 - y0) * a.arka) / a.dingil, d.z + (g?.oz ?? 0) * k);
@@ -566,11 +565,11 @@ export class TrafikAraclari {
           w = g.b.linvel(),
           q = new THREE.Quaternion(r.x, r.y, r.z, r.w),
           i = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-        a.itik = { x: v.x, y: v.y - g.y, z: v.z, yon: Math.atan2(i.x, i.z) };
+        a.itik = { x: v.x, y: v.y - g.y - this.cevre.arazi.oku(v.x, v.z), z: v.z, yon: Math.atan2(i.x, i.z) };
         a.v = 0;
         a.kaza = 3;
         g.t = Math.hypot(w.x, w.y, w.z) < 0.15 ? g.t + dt : 0;
-        if (v.y < -8) {
+        if (v.y < this.cevre.arazi.oku(v.x, v.z) - 16) {
           this.t.sil(this.t.liste.indexOf(a));
           this.birak(a.id);
           return;
@@ -591,7 +590,7 @@ export class TrafikAraclari {
             a.kaza = 1;
             g.b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
           } else {
-            a.itik = { x: v.x, y: v.y - g.y, z: v.z, yon: Math.atan2(i.x, i.z) };
+            a.itik = { x: v.x, y: v.y - g.y - this.cevre.arazi.oku(v.x, v.z), z: v.z, yon: Math.atan2(i.x, i.z) };
             if (u > 70 || (g.t > 25 && this.t.gizli(v.x, v.z, u))) {
               this.t.sil(this.t.liste.indexOf(a));
               this.birak(a.id);
@@ -614,7 +613,7 @@ export class TrafikAraclari {
           g.t = 0;
           a.kaza = 3;
           const v = g.b.translation();
-          a.itik = { x: v.x, y: v.y - g.y, z: v.z, yon: y };
+          a.itik = { x: v.x, y: v.y - g.y - this.cevre.arazi.oku(v.x, v.z), z: v.z, yon: y };
           g.b.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
           g.b.setLinvel({ x: vx, y: 0, z: vz }, true);
           continue;
@@ -723,7 +722,7 @@ export class TrafikAraclari {
       const k = this.t.kutu(a);
       if (Math.hypot(k.x - m.x, k.z - m.z) < 130)
         l.push({
-          y: this.simdi.get(a.id)?.p.y ?? 0,
+          y: k.y ?? 0,
           x: k.x,
           z: k.z,
           yon: k.yon,

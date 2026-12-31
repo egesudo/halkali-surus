@@ -217,7 +217,12 @@ test("carpma: trafik araci itilir, oyuncu icinden gecmez, sonra yoluna doner", a
     new Uint32Array([0, 2, 1, 0, 3, 2]),
     1,
   );
-  const cevre = { hazir: () => true, yukseklik: () => 0 } as never,
+  const cevre = {
+      hazir: () => true,
+      yukseklik: () => 0,
+      katta: (_x: number, _z: number, kot: number) => kot,
+      arazi: { oku: () => 0 },
+    } as never,
     g = new TrafikAraclari(t, f, cevre),
     a = t.koy("sedan", i, 80, 0)!;
   a.kaza = 1e3;
@@ -249,7 +254,12 @@ test("yaya duran trafik aracina degince kaza olmaz, icinden de gecmez", async ()
   const f = new FizikDunya(),
     t = new Trafik(ag, 0, 3),
     i = ag.s.findIndex((s, n) => s.s <= 1 && t.serit[n].boy > 150 && !s.y),
-    g = new TrafikAraclari(t, f, { hazir: () => true, yukseklik: () => 0 } as never),
+    g = new TrafikAraclari(t, f, {
+      hazir: () => true,
+      yukseklik: () => 0,
+      katta: (_x: number, _z: number, kot: number) => kot,
+      arazi: { oku: () => 0 },
+    } as never),
     a = t.koy("sedan", i, 80, 0)!;
   a.kaza = 1e3;
   const k = t.kutu(a),
