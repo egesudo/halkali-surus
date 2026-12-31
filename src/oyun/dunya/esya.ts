@@ -50,8 +50,9 @@ export class Esyalar {
     const kutu3 = new THREE.Box3().setFromObject(orta), b = kutu3.getSize(new THREE.Vector3()), en = Math.max(b.x, b.z), ort = kutu3.getCenter(new THREE.Vector3());
     const s = new THREE.Scene(), h = new THREE.WebGLRenderTarget(256, 512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace }), k = new THREE.OrthographicCamera(-en / 2, en / 2, b.y / 2, -b.y / 2, 0.1, 50); k.position.set(ort.x, ort.y, ort.z + 20);
     ekle(yakin, 0); ekle(orta, 1); s.add(orta, new THREE.HemisphereLight(0xffffff, 0x777766, 3.4)); const eski = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.autoUpdate] as const; r.setRenderTarget(h); r.setClearColor(0x46542f, 0); r.clear(); r.render(s, k); r.setRenderTarget(eski[0]); r.setClearAlpha(eski[1]);
-    const levha = new THREE.PlaneGeometry(en, b.y).translate(0, ort.y, 0), g = mergeGeometries([levha.clone().translate(ort.x, 0, 0), levha.clone().rotateY(Math.PI / 2).translate(0, 0, ort.z)])!; { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
-    const mt = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 1 }), i = new THREE.InstancedMesh(g, mt, this.p.agac.length); i.frustumCulled = false; this.agac.push({ ornek: i, tur: 2, yerel: new THREE.Matrix4() }); this.grup.add(i); this.atik.push(i, g, mt, h); this.son.x = 1e9;
+    // Arka yuz ayri levhadir: cift yuzlu malzeme normali ters cevirip agaci karartir
+    const levha = new THREE.PlaneGeometry(en, b.y).translate(0, ort.y, 0), g = mergeGeometries([0, 1, 2, 3].map((i) => levha.clone().rotateY((i * Math.PI) / 2).translate(i % 2 ? 0 : ort.x, 0, i % 2 ? ort.z : 0)))!; { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+    const mt = new THREE.MeshStandardMaterial({ map: h.texture, alphaTest: 0.35, roughness: 1 }), i = new THREE.InstancedMesh(g, mt, this.p.agac.length); i.frustumCulled = false; this.agac.push({ ornek: i, tur: 2, yerel: new THREE.Matrix4() }); this.grup.add(i); this.atik.push(i, g, mt, h); this.son.x = 1e9;
   }
   /** Agaclari uzakliga gore uc ayrintidan birine dagitir. */
   guncelle(k: THREE.Vector3, yakin: number) {

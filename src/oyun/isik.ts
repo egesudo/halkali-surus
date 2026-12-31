@@ -1,8 +1,9 @@
 import { N8AOPostPass } from "n8ao";
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
+import { BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, HueSaturationEffect, RenderPass, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
 import * as THREE from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import type { KaliteAyari } from "./kalite";
+import { ikili } from "./yukle";
 
 // Camdaki gunes parlamasi yarim duyarlikli tamponu tasirir; tasan tek piksel isimayla butun ekrani karartir.
 if (!THREE.ShaderChunk.opaque_fragment.includes("vec3( 40.0 )")) THREE.ShaderChunk.opaque_fragment += "\ngl_FragColor.rgb = clamp( gl_FragColor.rgb, vec3( 0.0 ), vec3( 40.0 ) );";
@@ -11,7 +12,7 @@ if (!THREE.ShaderChunk.opaque_fragment.includes("vec3( 40.0 )")) THREE.ShaderChu
 export const GUNES = new THREE.Vector3(0.553, 0.743, 0.377).normalize();
 
 export class Isik {
-  readonly gunes = new THREE.DirectionalLight(0xfff0d6, 3.7);
+  readonly gunes = new THREE.DirectionalLight(0xffe9c4, 4.1);
   private birlesim?: EffectComposer; private alan = 100; private boyut = 2048; private atik: { dispose(): void }[] = [];
   constructor(private r: THREE.WebGLRenderer, private s: THREE.Scene, private k: THREE.PerspectiveCamera) {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping;
@@ -20,7 +21,7 @@ export class Isik {
   }
   /** Gokyuzu ve cevre isigi; inmezse duz gokyuzu kalir. */
   async yukle(kok: string, doku: "yuksek" | "dusuk") {
-    const [h, g] = await Promise.all([new HDRLoader().loadAsync(kok + "gok/isik.hdr"), new THREE.TextureLoader().loadAsync(`${kok}gok/gorunum-${doku}.webp`)]);
+    const [h, g] = await Promise.all([ikili(kok + "gok/isik.hdr", (a) => new HDRLoader().loadAsync(a)), new THREE.TextureLoader().loadAsync(`${kok}gok/gorunum-${doku}.webp`)]);
     h.mapping = g.mapping = THREE.EquirectangularReflectionMapping; g.colorSpace = THREE.SRGBColorSpace; const p = new THREE.PMREMGenerator(this.r), c = p.fromEquirectangular(h); h.dispose(); p.dispose();
     this.s.environment = c.texture; this.s.environmentIntensity = 0.85; this.s.background = g; this.s.backgroundIntensity = 1.25; this.atik.push(c, g);
   }
@@ -30,8 +31,8 @@ export class Isik {
     const w = this.r.domElement.clientWidth || 1, h = this.r.domElement.clientHeight || 1;
     b.addPass(new RenderPass(this.s, this.k));
     if (a.ao) { const n = new N8AOPostPass(this.s, this.k, w, h); Object.assign(n.configuration, { aoRadius: 1.6, distanceFalloff: 0.8, intensity: 2.6, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false }); n.setQualityMode("Medium"); b.addPass(n); }
-    b.addPass(new EffectPass(this.k, ...(a.isima ? [new BloomEffect({ luminanceThreshold: 1.1, luminanceSmoothing: 0.3, intensity: 0.35, mipmapBlur: true })] : []), new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new SMAAEffect({ preset: a.ao ? SMAAPreset.HIGH : SMAAPreset.MEDIUM }), new VignetteEffect({ darkness: 0.32, offset: 0.35 })));
-    this.r.toneMappingExposure = 1.15; b.setSize(w, h, false);
+    b.addPass(new EffectPass(this.k, ...(a.isima ? [new BloomEffect({ luminanceThreshold: 1.1, luminanceSmoothing: 0.3, intensity: 0.35, mipmapBlur: true })] : []), new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new BrightnessContrastEffect({ brightness: 0.035, contrast: 0.17 }), new HueSaturationEffect({ saturation: 0.24 }), new SMAAEffect({ preset: a.ao ? SMAAPreset.HIGH : SMAAPreset.MEDIUM }), new VignetteEffect({ darkness: 0.32, offset: 0.35 })));
+    this.r.toneMappingExposure = 1.42; b.setSize(w, h, false);
   }
   boyutla(w: number, h: number) { this.birlesim?.setSize(w, h, false); }
   /** Golge kutusunu bakilan yone kaydirir; doku karesine oturtulur ki golge kenari titremesin. */

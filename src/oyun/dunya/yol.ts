@@ -124,7 +124,7 @@ function ustuneCiz(parcalar: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, ad
   for (const pr of parcalar) for (const y of pr.y) if (y.s <= 5 && !y.y) { const p = noktalar(y.p); for (let j = 1; j < p.length; j++) for (const [x, z] of ornekle([p[j - 1], p[j]], 0, uzaklik(p[j - 1], p[j]), 8).map((q) => q.p)) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${Math.floor(x / 10) + a},${Math.floor(z / 10) + b}`, l = yi.get(k); if (!l) yi.set(k, [{ y, p, j }]); else if (l.at(-1)!.p !== p || l.at(-1)!.j !== j) l.push({ y, p, j }); } }
   const baskaYolda = (q: Nokta, y: YolParcasi) => (yi.get(`${Math.floor(q[0] / 10)},${Math.floor(q[1] / 10)}`) ?? []).some((o) => {
     if (o.y.i === y.i) return false; const a = o.p[o.j - 1], b = o.p[o.j], dx = b[0] - a[0], dz = b[1] - a[1], t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1);
-    return t > 0 && t < 1 && Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]) < o.y.g / 20 - 0.3;
+    return t > 0 && t < 1 && Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]) < o.y.g / 20 + (o.y.i < y.i ? 0.5 : -0.31); // yan yana iki yolun kenar cizgileri ust uste binmez: biri kalir
   });
   /** Cizgi boyunca, yandan `yan` kadar kaymis, `en` genislikte, yuzeye yapisan serit. */
   const serit = (y: Yigin, l: ReturnType<typeof ornekle>, yan: number, en: number, bol = 1, vOlcu = 4) => {

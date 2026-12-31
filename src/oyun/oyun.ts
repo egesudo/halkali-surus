@@ -11,7 +11,7 @@ import { TasitGorseli } from "./tasit";
 import { AYARLAR, ilkBasamak, KaliteSecici, type Basamak } from "./kalite";
 import { Insanlar } from "./yaya/insanlar";
 import { aracDurumu, yayaKoru } from "./yaya/yuruyus";
-import { dene, model } from "./yukle";
+import { dene, model, secenek } from "./yukle";
 
 export interface Durum { yukleme: number; hiz: number; sokak: string; vites?: string; hata?: string; bilgi?: string }
 /** Baslangic: Yunus Emre Caddesi, kuzeye bakar. */
@@ -20,7 +20,7 @@ export interface Oyun { kapat(): void; girdi: GirdiOkuyucu }
 let acikDongu = 0;
 
 export async function oyunBaslat(tuval: HTMLCanvasElement, bildir: (d: Partial<Durum>) => void, sinyal: AbortSignal): Promise<Oyun> {
-  const kok = new URL("./", document.baseURI).href, [ilk, tavan] = ilkBasamak(), secici = new KaliteSecici(ilk, tavan), hata = new URLSearchParams(location.search).has("debug");
+  const kok = new URL("./", document.baseURI).href, [ilk, tavan] = ilkBasamak(), secici = new KaliteSecici(ilk, tavan), hata = secenek("debug");
   const r = new THREE.WebGLRenderer({ canvas: tuval, antialias: false, powerPreference: "high-performance", stencil: false }), s = new THREE.Scene(), k = new THREE.PerspectiveCamera(58, 1, 0.12, 1600);
   r.setPixelRatio(Math.min(devicePixelRatio, AYARLAR[ilk].oran)); r.info.autoReset = false;
   const isik = new Isik(r, s, k), m = malzemeleriKur({ kalite: AYARLAR[ilk].doku, kok: `${kok}varlik/`, keskinlik: Math.min(AYARLAR[ilk].keskinlik, r.capabilities.getMaxAnisotropy()) }), kapatilacak: (() => void)[] = [() => m.kapat(), () => isik.kapat(), () => r.dispose()];

@@ -1,3 +1,4 @@
+import { secenek } from "./yukle";
 export type Basamak = "yuksek" | "orta" | "dusuk";
 const SIRA: Basamak[] = ["dusuk", "orta", "yuksek"];
 export interface KaliteAyari { doku: "yuksek" | "dusuk"; golge: number; golgeAlani: number; ao: boolean; isima: boolean; oran: number; yakin: number; yaya: number; keskinlik: number }
@@ -21,6 +22,6 @@ export class KaliteSecici {
   }
 }
 export const ilkBasamak = (): [Basamak, Basamak] => {
-  const istek = new URLSearchParams(location.search).get("kalite"); if (istek === "yuksek" || istek === "orta" || istek === "dusuk") return [istek, istek];
+  const istek = SIRA.find(secenek); if (istek) return [istek, istek];
   const telefon = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600; return telefon ? ["orta", "orta"] : ["yuksek", "yuksek"];
 };
