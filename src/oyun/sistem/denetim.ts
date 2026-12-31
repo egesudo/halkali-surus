@@ -88,7 +88,8 @@ export class Denetim {
       uyari = oy.degis();
     if (uyari) return this.uyar(uyari);
     ses.kapi();
-    takip.ayarla(oy.arac ? TASITLAR[oy.kimlik.ad].kamera : YAYA_KAMERA);
+    const T = oy.arac && TASITLAR[oy.kimlik.ad];
+    takip.ayarla(T ? T.kamera : YAYA_KAMERA, T?.olcu);
     if (oy.arac) takip.sifirla(this.hedef());
     bildir({ mod: oy.arac ? "arac" : "yaya", uyari: undefined, oneri: oy.oneri() });
   }

@@ -12,6 +12,8 @@ export interface KameraAyari {
   yuk: number;
   goz: [y: number, z: number];
 }
+/** Tasitin dis olculeri: kamera icine girmez. */
+type Olcu = { en: number; boy: number; yuk: number };
 const PAY = 0.3,
   UST = new THREE.Vector3(0, 1, 0),
   ASAGI = new THREE.Vector3(0, -1, 0);
@@ -19,6 +21,7 @@ const PAY = 0.3,
 /** Aracin arkasindan yumusak takip; duvar araya girerse yaklasir. */
 export class TakipKamera {
   gorunum = 0;
+  private olcu?: Olcu;
   private g: [number, number, number][] = [];
   private yon = 0;
   private uzak = 5.7;
@@ -32,11 +35,13 @@ export class TakipKamera {
     private k: THREE.PerspectiveCamera,
     private isin: Isin,
     a: KameraAyari,
+    olcu?: Olcu,
   ) {
-    this.ayarla(a);
+    this.ayarla(a, olcu);
   }
   /** Uzak, yakin ve kaput gorunumleri: uzaklik, yukseklik, bakis yuksekligi. */
-  ayarla(a: KameraAyari) {
+  ayarla(a: KameraAyari, olcu?: Olcu) {
+    this.olcu = olcu;
     this.g = [
       [a.uzak - 0.5, a.yuk * 1.3, a.yuk * 0.7],
       [a.uzak * 1.4, a.yuk * 2.05, a.yuk * 0.67],
@@ -131,8 +136,23 @@ export class TakipKamera {
     // Yerden en az 0,6 m
     const alt = this.isin(this.k.position.clone().setY(this.k.position.y + 1), ASAGI, 1.6);
     if (alt !== null) this.k.position.y += 1.6 - alt;
-    const o = h.yaya ? 0.4 : 2.5 * Math.max(0, 1 - Math.abs(this.sapma)),
+    // Arkasi kapaliyken kamera tasitin icine girecek kadar yaklasir: tavanin ustune cikar, daha ileriye bakar
+    const ust = this.ustuneCik(h),
+      o = h.yaya ? 0.4 : (2.5 + ust * (2.5 + (this.olcu?.boy ?? 0) / 2)) * Math.max(0, 1 - Math.abs(this.sapma)),
       yy = h.yaya ? Y : hy;
     this.k.lookAt(h.konum.x + Math.sin(yy) * o, this.y + bak + yar * o, h.konum.z + Math.cos(yy) * o);
+  }
+  /** Govdeye yaklastikca kamerayi tavanin ustune kaldirir; 0 uzakta, 1 govdenin uzerinde. */
+  private ustuneCik(h: Hedef): number {
+    if (h.yaya || !this.olcu) return 0;
+    const { en, boy, yuk } = this.olcu,
+      p = this.k.position.clone().sub(h.konum).applyQuaternion(h.donus.clone().invert()),
+      pay = Math.max(Math.abs(p.x) - en / 2, Math.abs(p.z) - boy / 2),
+      oran = Math.max(0, Math.min(1, 1.25 - pay)),
+      kalk = (yuk + 0.7 - p.y) * oran;
+    if (kalk <= 0) return 0;
+    const tavan = this.isin(this.k.position, UST, kalk + PAY);
+    this.k.position.y += tavan === null ? kalk : Math.max(0, tavan - PAY);
+    return oran;
   }
 }

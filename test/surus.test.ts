@@ -1,3 +1,4 @@
+import { kenardaBekler } from "../src/oyun/sistem/fizik";
 import { TASITLAR } from "../src/oyun/tasitlar";
 import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
@@ -75,4 +76,51 @@ test("dokunma klavyeyle birlesir, sinir -1..1", () => {
   expect(g.oku()).toMatchObject({ direksiyon: -1, gaz: 1 });
   g.dokun({ gaz: 0, fren: 1 });
   expect(g.oku()).toMatchObject({ gaz: 0, fren: 1, direksiyon: -1 });
+});
+
+test("arkasi kapali uzun tasitta kamera govdenin icine girmez, tavanin ustunden ileriye bakar", () => {
+  for (const ad of Object.keys(TASITLAR) as (keyof typeof TASITLAR)[]) {
+    const { olcu, kamera } = TASITLAR[ad],
+      k = new THREE.PerspectiveCamera(),
+      // Arka tampona dayali duvar, ustu acik
+      t = new TakipKamera(
+        k,
+        (a, y, b) => {
+          if (Math.abs(y.z) < 0.2) return null;
+          const u = (-olcu.boy / 2 - 0.15 - a.z) / y.z;
+          return u > 0 && u < b ? u : null;
+        },
+        kamera,
+        olcu,
+      ),
+      h: Hedef = { konum: new THREE.Vector3(), donus: new THREE.Quaternion(), hiz: 0 };
+    t.sifirla(h);
+    for (const g of [0, 1]) {
+      for (let i = 0; i < 200; i++) t.guncelle(h, 1 / 60);
+      const p = k.position;
+      expect(
+        Math.abs(p.x) > olcu.en / 2 + 0.1 || Math.abs(p.z) > olcu.boy / 2 + 0.1 || p.y > olcu.yuk + 0.2,
+        `${ad} ${g} ${p.x} ${p.y} ${p.z}`,
+      ).toBe(true);
+      expect(p.z).toBeGreaterThan(-olcu.boy / 2 - 0.15);
+      expect(k.getWorldDirection(new THREE.Vector3()).z).toBeGreaterThan(0.6);
+      t.degistir();
+    }
+  }
+});
+test("yuklenmemis parcanin kenarinda arac burnunu uzatmadan bekler, geri cikabilir", () => {
+  const hazir = (_x: number, z: number) => z < 10,
+    B = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false },
+    bekle = (z: number, yon: number, hiz: number, g: Partial<typeof B> = {}) =>
+      kenardaBekler(hazir, { x: 0, z }, yon, 4.6, hiz, { ...B, ...g });
+  expect(bekle(0, 0, 10, { gaz: 1 })).toBe(false);
+  expect(bekle(8, 0, 3, { gaz: 1 })).toBe(true);
+  expect(bekle(8, 0, 0)).toBe(true);
+  expect(bekle(8, 0, 0, { fren: 1 })).toBe(false);
+  expect(bekle(8, 0, -3)).toBe(false);
+  // Arkasi bosluga bakan: ileri cikabilir, geri gidemez
+  expect(bekle(8, Math.PI, 0, { gaz: 1 })).toBe(false);
+  expect(bekle(8, Math.PI, 4)).toBe(false);
+  expect(bekle(8, Math.PI, -2, { fren: 1 })).toBe(true);
+  expect(bekle(12, 0, 0, { fren: 1 })).toBe(true);
 });
