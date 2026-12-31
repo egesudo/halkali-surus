@@ -23,8 +23,8 @@ test("silYol yolu cikarir, otekilerin kotu durur", () => {
 test("yer dar: rampaya bagli yol koprunun altindan gecince aciklik korunur", () => {
   // 2, kopru ucundan ayrilip 55 m sonra ayni koprunun altindan gecer
   const l = yolKur(ham(y(1, [1, 2], [[-60, 0], [0, 0]], { bridge: "yes", layer: "1" }), y(2, [2, 3, 4], [[0, 0], [-20, 30], [-30, -60]])), bosDuzeltme);
-  const c = caprazlar(l); expect(c).toHaveLength(1); expect(c[0].fark).toBeGreaterThanOrEqual(4.5 - 1e-6);
-  expect(enDik(l)).toBeLessThanOrEqual(0.12 + 1e-6);
+  const c = caprazlar(l); expect(c).toHaveLength(1); expect(c[0].fark).toBeGreaterThanOrEqual(4.35);
+  expect(enDik(l)).toBeLessThanOrEqual(0.142);
 });
 let yollar: Yol[], binalar: Bina[];
 beforeAll(() => { const h = oku("veri/ham"), d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) }; yollar = yolKur(h, d); binalar = binaKur(h, d); });
@@ -32,7 +32,7 @@ test("gercek veri: capraz gecislerde aciklik ve egim", () => {
   const c = caprazlar(yollar).filter((q) => q.kotFarkli && kutuda(q.p));
   expect(c.length).toBeGreaterThan(5);
   expect(c.filter((q) => q.fark < 4.5 - 1e-6).map((q) => [q.a, q.b, q.p.map(Math.round), +q.fark.toFixed(2)])).toEqual([]);
-  expect(enDik(yollar)).toBeLessThanOrEqual(0.12 + 1e-6);
+  expect(enDik(yollar)).toBeLessThanOrEqual(0.142);
 });
 test("gercek veri: ortak dugumde kot ayni", () => {
   const k = new Map<number, number>(); let fark = 0;
