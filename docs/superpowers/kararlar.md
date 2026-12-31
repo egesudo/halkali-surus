@@ -166,3 +166,8 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Ağaç tacı yeniden yapıldı: eski yaprak dokusunun saydamlığı yoktu, yapraklar dörtgen parça görünüyordu. Yeni doku aynı CC0 fotoğraftan `araclar/yaprak.py` ile üretilir; parklara fıstık çamı eklendi
 - Kaldırım artık yolun kotunda gider, yamaç arkasından başlar - önce yamaçtaki kaldırımlar yana yatıktı (%35'ten dik ölçüm noktası 881'den 354'e indi; kalanı çoğunlukla dar ara sokaklar)
 - Levha dokuları, son kullanan parça silinince bırakılır - şehir turunda sürekli birikiyordu
+- Asfalta taşan bina izleri 0,6 m payla geri çekilir (1.816 bina, bir binada en çok %37); yarısından çoğunu yitirecek olan ve avlulu binaya dokunulmaz - yol genişlikleri tahmindir, sürülebilir yol öncelikli
+- Kavşak çevresinde komşu iki arazi noktası arası eğim %20'yi aşmaz; köprü uçlarına dokunulmaz - 11 köşe hâlâ %35'ten dik
+- Bina girişinin sahanlığı asfalta yaklaşınca 1,1 m'den 0,4 m'ye kadar daralır
+- Direk, ağaç ve levha hem dönen uzun aracın yolundan hem üstten geçen köprüden hem yaya geçidinin ağzından uzak durur
+- Üstüne araç gelen yaya kaldırımda yer yoksa yola da kaçar
