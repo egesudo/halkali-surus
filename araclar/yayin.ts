@@ -4,7 +4,7 @@ import { dirname, extname, join } from "node:path";
 import { paketAdi } from "../src/ortak/paket";
 const H = "yayin"; rmSync(H, { recursive: true, force: true });
 const gez = (k: string): string[] => readdirSync(join("out", k), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? gez(join(k, d.name)) : [join(k, d.name)]));
-const TANIM = "Halkalı sokaklarında tarayıcıda oynanan üç boyutlu serbest sürüş oyunu. Oyuncu gerçek sokak haritasından kurulan caddelerde kırmızı bir otomobil sürer; apartmanlar, dükkânlar, ağaçlar ve kaldırımda yürüyen insanlar vardır. Klavye veya dokunmatik direksiyon ve pedallarla oynanır. Araba oyunu, açık dünya sürüş, driving game.";
+const TANIM = "Halkalı sokaklarında tarayıcıda oynanan üç boyutlu açık dünya sürüş oyunu. Gerçek sokak haritasından kurulan şehirde otomobil, taksi, minibüs, otobüs, kamyonet ve motosiklet sürülür, inip yürünür; trafik, yayalar, gece ve gündüz, simitçi, çay ocağı, pazar ve camiler vardır. Klavye veya dokunmatik kumandayla oynanır. Araba oyunu, açık dünya, driving game.";
 let n = 0, b = 0; const paket = new Map<string, Record<string, string>>(), yaz = (f: string, v: string | Buffer) => { const h = join(H, f); mkdirSync(dirname(h), { recursive: true }); writeFileSync(h, v); n++; b += v.length; };
 for (const f of gez("")) {
   if (/(^|\/)(__next|_not-found|404|index\.txt|[^/]*_buildManifest|_ssgManifest|_clientMiddleware)|\.ico$/.test(f)) continue;
