@@ -282,7 +282,9 @@ export class Arac {
       this.geri = false;
       this.durma = 0;
     } else if (!this.geri) this.durma = 0;
-    const gaz = this.geri ? (g.gaz > 0.1 ? 0 : g.fren * 0.6) : g.gaz,
+    // Duzde geri gidis sakindir; yokus yukari geri cikarken pedal tam gaza kadar acilir
+    const geriPay = 0.6 + 0.4 * Math.min(1, Math.max(0, -this.ileri.y - 0.03) / 0.07),
+      gaz = this.geri ? (g.gaz > 0.1 ? 0 : g.fren * geriPay) : g.gaz,
       // Destek kapaliyken egimde birakilan arac kayar
       dogru = this.hz.length(),
       durdu = (this.durdu = gaz < 0.02 && (dogru < 0.35 || (this.durdu && dogru < 1.5))),

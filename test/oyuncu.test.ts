@@ -7,19 +7,26 @@ import { KOSMA, Oyuncu, YURUME } from "../src/oyun/oyuncu";
 import { PARK_ALAN, PARK_TURLERI } from "../src/oyun/park";
 import { ParkAraclari } from "../src/oyun/park-araclari";
 import { MOTOR_SESI, motorDongusu } from "../src/oyun/ses";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR, type TasitAdi } from "../src/oyun/tasitlar";
 import { icinde, type Nokta } from "../src/ortak/geo";
 import { seritHatti, type TrafikAgi } from "../src/oyun/trafik/serit";
 
 const oku = (a: string) => JSON.parse(readFileSync(`public/harita/${a}.json`, "utf8")),
   BOS = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false };
-const kurulum = async (duvar?: [number, number, number, number]) => {
+const kurulum = async (duvar?: [number, number, number, number], egim = 0, ad: TasitAdi = "sedan") => {
   await FizikDunya.hazirla();
   const f = new FizikDunya();
-  f.kutu(0, -0.5, 0, 200, 0.5, 200);
+  if (egim) {
+    const B = 200;
+    f.yuzey(
+      new Float32Array([-B, -B * egim, -B, B, -B * egim, -B, B, B * egim, B, -B, B * egim, B]),
+      new Uint32Array([0, 2, 1, 0, 3, 2]),
+    );
+  } else f.kutu(0, -0.5, 0, 200, 0.5, 200);
+  f.adim();
   if (duvar) f.kutu(duvar[0], 1, duvar[1], duvar[2], 1, duvar[3]);
-  const park = new ParkAraclari(f, { yukseklik: () => 0, hazir: () => true }),
-    oy = new Oyuncu(f, park, () => 0, { ad: "sedan", renk: new THREE.Color(), no: 1 }, new THREE.Vector3(0, 0, 0), 0);
+  const park = new ParkAraclari(f, { yukseklik: (_x: number, z: number) => z * egim, hazir: () => true }),
+    oy = new Oyuncu(f, park, (_x, z) => z * egim, { ad, renk: new THREE.Color(), no: 1 }, new THREE.Vector3(0, 0, 0), 0);
   f.adim();
   return {
     f,
@@ -56,6 +63,22 @@ test("durunca inilir, arac yerinde kalir, geri binilir", async () => {
   expect(park.sayi).toBe(0);
   sur(2, { gaz: 1 });
   expect(oy.konum.z).toBeGreaterThan(2);
+});
+test("en dik sokakta her tasittan inilir, inen kisi yerde durur", async () => {
+  for (const ad of Object.keys(TASITLAR) as TasitAdi[])
+    for (const egim of [0.2, -0.2]) {
+      const { oy, sur } = await kurulum(undefined, egim, ad);
+      sur(1, { elFreni: true });
+      const kapi = new THREE.Vector3(TASITLAR[ad].kapi[0], 0, TASITLAR[ad].kapi[1])
+        .applyQuaternion(oy.arac!.donus)
+        .add(oy.arac!.konum);
+      expect(oy.degis(), `${ad} ${egim}`).toBeUndefined();
+      // Kendi kapisindan iner, baska kosesinden degil
+      expect(Math.hypot(oy.konum.x - kapi.x, oy.konum.z - kapi.z), `${ad} ${egim} kapi`).toBeLessThan(0.3);
+      sur(0.5);
+      expect(Math.abs(oy.konum.y - oy.konum.z * egim), `${ad} ${egim}`).toBeLessThan(0.15);
+      expect(oy.degis(), `${ad} ${egim} binis`).toBeUndefined();
+    }
 });
 test("hizliyken inilmez, sol yan duvarsa sagdan inilir", async () => {
   const a = await kurulum();
