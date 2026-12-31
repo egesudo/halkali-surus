@@ -81,7 +81,7 @@ export function esyaPlani(
           // Dar sokakta ve kose basinda direk, araclarin gectigi yerden disariya kayar
           k = [0.45, 0.8, 1.15, 1.5]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.1));
+            .find((k) => kot(k[0], k[1]) > 0.121 && !icerde(k) && !arac(k[0], k[1], 0.35));
         if (k && bos(k, 6)) {
           if (y.s === 4) {
             if (!sira) e.hat.push((sira = []));
@@ -99,7 +99,7 @@ export function esyaPlani(
           if (!q || r(1) > (y.s <= 2 ? 0.75 : 0.45)) continue;
           const k = [0.95, 1.3, 1.65]
             .map((o): Nokta => [q.p[0] - q.y[1] * (g + o) * yn, q.p[1] + q.y[0] * (g + o) * yn])
-            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.16));
+            .find((k) => kaldirim(k, 1.9) && !arac(k[0], k[1], 0.4));
           if (k && bos(k, 4.5)) {
             e.agac.push([k[0], k[1], 0.95 + 0.45 * r(2), r(3) * 6.28]);
             tut(k, 0.16, 5);
