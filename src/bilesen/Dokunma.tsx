@@ -6,7 +6,7 @@ import s from "./Dokunma.module.css";
 
 const YARICAP = 70;
 /** Telefon kumandasi: surerken direksiyon ve pedallar, yururken tek cubuk (sonuna itince kosar). */
-export default function Dokunma({ dokun, olay, korna, yaya, sessiz }: { dokun(g: Partial<Girdi>): void; olay(o: Olay): void; korna(a: boolean): void; yaya: boolean; sessiz: boolean }) {
+export default function Dokunma({ dokun, olay, korna, yaya }: { dokun(g: Partial<Girdi>): void; olay(o: Olay): void; korna(a: boolean): void; yaya: boolean }) {
   const cark = useRef<HTMLDivElement>(null), bas = useRef<[number, number] | null>(null);
   const cevir = (e: PointerEvent) => {
     if (!bas.current) return; const x = Math.max(-1, Math.min(1, (e.clientX - bas.current[0]) / YARICAP)), y = Math.max(-1, Math.min(1, (e.clientY - bas.current[1]) / YARICAP));
@@ -21,7 +21,7 @@ export default function Dokunma({ dokun, olay, korna, yaya, sessiz }: { dokun(g:
         {yaya ? <div className={s.cubuk}><div ref={cark} /></div> : <div ref={cark} className={s.cark}><i /><i /><i /></div>}
       </div>
       {!yaya && <div className={s.sag}><div className={s.sutun}>{pedal("Korna", () => korna(true), () => korna(false), s.el)}{pedal("El freni", () => dokun({ elFreni: true }), () => dokun({ elFreni: false }), s.el)}</div>{pedal("Fren", () => dokun({ fren: 1 }), () => dokun({ fren: 0 }), s.fren)}{pedal("Gaz", () => dokun({ gaz: 1 }), () => dokun({ gaz: 0 }), s.gaz)}</div>}
-      <div className={s.ust}><button type="button" onClick={() => olay("kamera")}>Kamera</button><button type="button" onClick={() => olay("duzelt")}>Yola dön</button><button type="button" aria-pressed={sessiz} onClick={() => olay("ses")}>{sessiz ? "Ses aç" : "Ses kapat"}</button></div>
+      <div className={s.ust}><button type="button" onClick={() => olay("kamera")}>Kamera</button><button type="button" onClick={() => olay("duzelt")}>Yola dön</button><button type="button" onClick={() => olay("ayar")}>Ayarlar</button></div>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export class KaliteSecici {
     if (this.hizli >= 10000) { this.hizli = 0; if (!this.indi && i < SIRA.indexOf(this.tavan)) return (this.basamak = SIRA[i + 1]); }
   }
 }
-export const ilkBasamak = (): [Basamak, Basamak] => {
-  const istek = SIRA.find(secenek); if (istek) return [istek, istek];
+export const ilkBasamak = (secim: "oto" | Basamak = "oto"): [Basamak, Basamak] => {
+  const istek = SIRA.find(secenek) ?? (secim === "oto" ? undefined : secim); if (istek) return [istek, istek];
   const telefon = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600; return telefon ? ["orta", "orta"] : ["yuksek", "yuksek"];
 };

@@ -21,6 +21,9 @@ export type AlanTuru = "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
 export interface AlanKaydi { t: AlanTuru; p: number[] }
 export interface Temel { surum: number; parcalar: string[]; adlar: string[]; alanlar: AlanKaydi[]; raylar: number[][]; bariyer: [x: number, z: number, aci: number][]; sinirlar: { ad: string; p: number[] }[] }
 
+/** Oyun ici harita: y = [sinif, ad ya da -1, x, z...] metre; g = duraklar. */
+export interface Kroki { y: number[][]; g: [number, number, string][] }
+
 export const parcaAdi = (x: number, z: number) => `${Math.floor(x / PARCA)}_${Math.floor(z / PARCA)}`;
 export const duz = (p: Nokta[]) => p.flatMap((q) => [Math.round(q[0] * 10), Math.round(q[1] * 10)]);
 export function noktalar(d: number[]): Nokta[] {

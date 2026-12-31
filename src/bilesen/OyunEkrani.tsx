@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ayarOku, ayarYaz, ILK_AYAR, type Ayar } from "@/oyun/ayarlar";
 import type { Durum, Oyun } from "@/oyun/oyun";
+import Ayarlar from "./Ayarlar";
 import Dokunma from "./Dokunma";
+import { BuyukHarita, KucukHarita } from "./KucukHarita";
 import s from "./OyunEkrani.module.css";
 
 const EMEK = [
@@ -11,13 +14,16 @@ const EMEK = [
 ];
 
 export default function OyunEkrani() {
-  const tuval = useRef<HTMLCanvasElement>(null), pencere = useRef<HTMLDialogElement>(null), oyun = useRef<Oyun>(null), [d, setD] = useState<Durum>({ yukleme: 0, hiz: 0, sokak: "" });
+  const tuval = useRef<HTMLCanvasElement>(null), pencere = useRef<HTMLDialogElement>(null), oyunPenceresi = useRef<HTMLDialogElement>(null), oyun = useRef<Oyun>(null), [d, setD] = useState<Durum>({ yukleme: 0, hiz: 0, sokak: "" }), [acik, setAcik] = useState<Oyun>(), [a, setA] = useState<Ayar>(ILK_AYAR), [saat, setSaat] = useState(0), [kurulum, setKurulum] = useState(0);
   useEffect(() => {
     // Her kurulum kendi tuvalini alir: kapanan baglam yeniden kullanilmaz.
-    const kap = tuval.current!.parentElement!, t = tuval.current!.cloneNode() as HTMLCanvasElement, iptal = new AbortController(); kap.insertBefore(t, tuval.current!); t.hidden = false;
-    import("@/oyun/oyun").then(({ oyunBaslat }) => { if (!iptal.signal.aborted) return oyunBaslat(t, (y) => { if (!iptal.signal.aborted) setD((e) => ({ ...e, ...y })); }, iptal.signal).then((o) => { if (!iptal.signal.aborted) oyun.current = o; }); }).catch((e: unknown) => { if (!iptal.signal.aborted) { console.error(e); setD((q) => ({ ...q, hata: q.hata ?? "Oyun açılamadı. Tarayıcını güncelleyip sayfayı yenile." })); } });
+    const kap = tuval.current!.parentElement!, t = tuval.current!.cloneNode() as HTMLCanvasElement, iptal = new AbortController(); kap.insertBefore(t, tuval.current!); t.hidden = false; const secim = ayarOku();
+    import("@/oyun/oyun").then(({ oyunBaslat }) => { if (iptal.signal.aborted) return; setA(secim); return oyunBaslat(t, (y) => { if (!iptal.signal.aborted) { if (y.pencere) setSaat(oyun.current?.saat() ?? 0); setD((e) => ({ ...e, ...y })); } }, iptal.signal, secim).then((o) => { if (!iptal.signal.aborted) { oyun.current = o; setAcik(o); } }); }).catch((e: unknown) => { if (!iptal.signal.aborted) { console.error(e); setD((q) => ({ ...q, hata: q.hata ?? "Oyun açılamadı. Tarayıcını güncelleyip sayfayı yenile." })); } });
     return () => { iptal.abort(); oyun.current = null; t.remove(); };
-  }, []);
+  }, [kurulum]);
+  // Pencere acilirken saat okunur; kapaninca kayit tazelenir.
+  const kapat = useCallback(() => { oyunPenceresi.current?.close(); }, []), degis = (y: Partial<Ayar>) => { const n = { ...a, ...y }; setA(n); if (y.saat !== undefined) setSaat(y.saat); oyun.current?.ayarla(y); ayarYaz({ ...n, saat: y.saat ?? oyun.current?.saat() }); if (y.kalite && y.kalite !== a.kalite) { oyunPenceresi.current?.close(); setAcik(undefined); setD({ yukleme: 0, hiz: 0, sokak: "" }); setKurulum((k) => k + 1); } };
+  useEffect(() => { if (d.pencere && !oyunPenceresi.current?.open) oyunPenceresi.current?.showModal(); }, [d.pencere]);
   const hazir = d.yukleme >= 1 && !d.hata, yaya = d.mod === "yaya";
   return (
     <main className={s.ekran}>
@@ -29,13 +35,19 @@ export default function OyunEkrani() {
       {hazir && <>
         {d.sokak && <p className={s.sokak}><b>{d.sokak}</b><span>Halkalı</span></p>}
         {!yaya && <p className={s.hiz}><b>{Math.round(d.hiz)}</b> km/s <span className={s.vites} aria-label="Vites">{d.vites || "1"}</span></p>}
-        <p key={d.mod} className={s.tuslar}>{yaya ? "W A S D yürü, Shift koş, sürükleyerek bak, E taşıta bin, M ses" : "W A S D sür, boşluk el freni, E in, H korna, C kamera, R yola dön, M ses"}</p>
+        <p key={d.mod} className={s.tuslar}>{yaya ? "W A S D yürü, Shift koş, sürükleyerek bak, E taşıta bin, N harita, O ayarlar" : "W A S D sür, boşluk el freni, E in, H korna, L far, C kamera, R yola dön, N harita, O ayarlar"}</p>
         {d.uyari ? <p className={s.oneri} role="status">{d.uyari}</p> : d.oneri && <button type="button" className={s.oneri} onClick={(e) => { e.currentTarget.blur(); oyun.current?.girdi.olay("bin"); }}><kbd>E</kbd>{d.oneri}</button>}
-        <Dokunma yaya={yaya} sessiz={!!d.sessiz} dokun={(g) => oyun.current?.girdi.dokun(g)} korna={(a) => oyun.current?.girdi.kornaBas(a)} olay={(o) => oyun.current?.girdi.olay(o)} />
+        <Dokunma yaya={yaya} dokun={(g) => oyun.current?.girdi.dokun(g)} korna={(a) => oyun.current?.girdi.kornaBas(a)} olay={(o) => oyun.current?.girdi.olay(o)} />
+        {acik?.harita && <KucukHarita harita={acik.harita} saat={d.saat} ac={() => acik.girdi.olay("harita")} />}
+        {d.sessiz && <p className={s.sessiz}>Ses kapalı, M açar</p>}
         {d.bilgi && <p className={s.bilgi}>{d.bilgi}</p>}
         <p className={s.cevir}>Telefonu yan çevir</p>
       </>}
-      <p className={s.kaynak}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap katkıcıları</a> <button type="button" onClick={(e) => { e.currentTarget.blur(); oyun.current?.girdi.birak(); pencere.current?.showModal(); }}>Emeği geçenler</button></p>
+      <p className={s.kaynak}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap katkıcıları</a> <button type="button" onClick={(e) => { e.currentTarget.blur(); oyun.current?.girdi.birak(); pencere.current?.showModal(); }}>Emeği geçenler</button> {hazir && <button type="button" className={s.ayarDugme} onClick={(e) => { e.currentTarget.blur(); oyun.current?.girdi.olay("ayar"); }}>Ayarlar</button>}</p>
+      <dialog ref={oyunPenceresi} className={`${s.pencere} ${d.pencere === "harita" ? s.genis : ""}`} onClose={() => setD((e) => ({ ...e, pencere: undefined }))}>
+        <h2>{d.pencere === "harita" ? "Halkalı haritası" : "Ayarlar"}</h2>
+        <form method="dialog">{d.pencere === "harita" && acik?.harita ? <BuyukHarita harita={acik.harita} git={(x, z) => { acik.git(x, z); kapat(); }} /> : <><Ayarlar a={a} saat={saat} degis={degis} /><button>Kapat</button></>}</form>
+      </dialog>
       <dialog ref={pencere} className={s.pencere}>
         <h2>Emeği geçenler</h2>
         <ul>{EMEK.map(([a, b, u]) => <li key={a}><b>{a}</b> <a href={u} target="_blank" rel="noreferrer">{b}</a></li>)}</ul>

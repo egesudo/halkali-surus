@@ -1,7 +1,7 @@
 import type { Girdi } from "./fizik/arac";
 export type Olay = "kamera" | "duzelt" | "bin" | "ses" | "harita" | "ayar" | "far";
 const TUS: Record<string, "gaz" | "fren" | "sol" | "sag" | "el" | "kos" | "korna"> = { KeyW: "gaz", ArrowUp: "gaz", KeyS: "fren", ArrowDown: "fren", KeyA: "sol", ArrowLeft: "sol", KeyD: "sag", ArrowRight: "sag", Space: "el", ShiftLeft: "kos", ShiftRight: "kos", KeyH: "korna" };
-const OLAY: Record<string, Olay> = { KeyC: "kamera", KeyR: "duzelt", KeyE: "bin", KeyF: "bin", KeyM: "ses" };
+const OLAY: Record<string, Olay> = { KeyC: "kamera", KeyR: "duzelt", KeyE: "bin", KeyF: "bin", KeyM: "ses", KeyN: "harita", KeyO: "ayar", KeyL: "far" };
 const sikistir = (x: number, a: number) => Math.max(a, Math.min(1, x)), BOS: Girdi = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false, kos: false };
 
 /** Klavye, fare ve dokunmayi tek girdiye cevirir. */

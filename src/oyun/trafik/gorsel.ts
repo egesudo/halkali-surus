@@ -6,6 +6,7 @@ import type { Cevre } from "../dunya/cevre";
 import { GRUP, type FizikDunya } from "../fizik/dunya";
 import type { Arac } from "../fizik/arac";
 import type { TasitCizer, TasitCizimi } from "../tasit";
+import type { FarYeri } from "../gece";
 import { TASITLAR } from "../tasitlar";
 import { BOS_ARA, HAZIR, SARI, tur } from "./serit";
 import { Trafik, carpar, type Engel, type Kutu, type TrafikAraci, type YolYayasi } from "./trafik";
@@ -109,6 +110,8 @@ export class TrafikAraclari {
     for (const a of this.t.liste) { if (!this.simdi.has(a.id)) continue; const g = this.govde.get(a.id), o = g?.hal === "itik" ? this.durus(a) : this.ara(a.id); let r = this.renk.get(a.renk); if (!r) this.renk.set(a.renk, (r = new THREE.Color(a.renk)));
       const d: TasitCizimi = { ad: a.ad, konum: o.p, donus: o.q, renk: r, no: a.no, fren: a.a < -0.7 || a.v < 0.15, far, sinyal: a.kaza > 0 ? 3 : a.sinyal, surucu: true, direksiyon: a.direksiyon, tekerDonus: a.teker, yatis: a.ad === "motosiklet" ? Math.max(-0.5, Math.min(0.5, Math.atan((a.v * a.v * a.direksiyon) / a.dingil / 9.81))) : 0 }; c.ekle(d); }
   }
+  /** Yola vuran far izleri icin yakin araclar. */
+  farlar(m: { x: number; z: number }): FarYeri[] { const l: (FarYeri & { u: number })[] = []; for (const a of this.t.liste) { if (!this.simdi.has(a.id)) continue; const K = this.t.kutu(a), u = Math.hypot(K.x - m.x, K.z - m.z); if (u < 130) { const o = this.ara(a.id); l.push({ konum: o.p, donus: o.q, on: a.boy / 2, u }); } } return l.sort((a, b) => a.u - b.u); }
   /** Yayalar icin yakin araclar. */
   durumlar(m: { x: number; z: number }) { const l = []; for (const a of this.t.liste) { const k = this.t.kutu(a); if (Math.hypot(k.x - m.x, k.z - m.z) < 130) l.push({ x: k.x, z: k.z, yon: k.yon, hiz: [Math.sin(k.yon) * a.v, Math.cos(k.yon) * a.v] as [number, number], boy: a.boy, en: a.en }); } return l; }
   get itilen() { return [...this.govde.values()].filter((g) => g.hal === "itik").length; }

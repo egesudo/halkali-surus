@@ -25,7 +25,7 @@ export class Ses {
   sessiz = false; private c?: AudioContext; private ana!: GainNode; private motor?: MotorKanali; private yol!: GainNode; private yolF!: BiquadFilterNode; private lastik!: GainNode; private lastikF!: BiquadFilterNode; private ruzgar!: GainNode; private sokak!: GainNode; private ugultu!: GainNode; private korna?: { o: OscillatorNode[]; g: GainNode }; private tampon = new Map<string, AudioBuffer>(); private yakin = new Map<number, { m: MotorKanali; p: PannerNode }>(); private adimYolu = 0; private kus = 2; private kapali = false; private gurlt!: AudioBuffer;
   /** Tarayici sesi ancak kullanicinin ilk dokunusunda acar. */
   baslat() {
-    if (this.kapali || typeof AudioContext === "undefined") return; if (this.c) { if (this.c.state === "suspended" && !document.hidden) void this.c.resume(); return; } const c = (this.c = new AudioContext()), s = c.createDynamicsCompressor(); this.ana = c.createGain(); this.ana.gain.value = this.sessiz ? 0 : 0.9; this.ana.connect(s).connect(c.destination);
+    if (this.kapali || typeof AudioContext === "undefined") return; if (this.c) { if (this.c.state === "suspended" && !document.hidden) void this.c.resume(); return; } const c = (this.c = new AudioContext()), s = c.createDynamicsCompressor(); this.ana = c.createGain(); this.ana.gain.value = this.sessiz ? 0 : this.duzey; this.ana.connect(s).connect(c.destination);
     this.gurlt = this.yap(gurultu(2, c.sampleRate, 0)); const kahve = this.yap(gurultu(3.4, c.sampleRate, 1)), hat = (b: AudioBuffer, tur: BiquadFilterType, f: number, q: number, hiz = 1): [GainNode, BiquadFilterNode] => { const k = c.createBufferSource(), z = c.createBiquadFilter(), g = c.createGain(); k.buffer = b; k.loop = true; k.playbackRate.value = hiz; z.type = tur; z.frequency.value = f; z.Q.value = q; g.gain.value = 0; k.connect(z).connect(g).connect(this.ana); k.start(); return [g, z]; };
     [this.yol, this.yolF] = hat(kahve, "lowpass", 300, 0.4); [this.lastik, this.lastikF] = hat(this.gurlt, "bandpass", 1150, 5); [this.ruzgar] = hat(this.gurlt, "bandpass", 620, 0.5, 0.6); [this.ugultu] = hat(kahve, "lowpass", 420, 0.3, 0.8); [this.sokak] = hat(this.gurlt, "bandpass", 820, 0.8, 0.45);
   }
@@ -59,7 +59,10 @@ export class Ses {
   kanat() { const c = this.c; if (!c || c.state !== "running") return; for (let i = 0; i < 9; i++) setTimeout(() => { if (!this.kapali) this.vur(0.02, 900 + Math.random() * 900, 0.09 * (1 - i / 10), this.ana, "bandpass"); }, i * 62 + Math.random() * 20); }
   kapi() { const c = this.c; if (!c || c.state !== "running") return; this.vur(0.05, 480, 0.4, this.ana); this.vur(0.012, 2600, 0.08, this.ana, "bandpass"); }
   private serce() { const c = this.c!, p = c.createStereoPanner(), n = 2 + Math.floor(Math.random() * 4), t = c.currentTime; p.pan.value = Math.random() * 1.6 - 0.8; p.connect(this.ana); for (let i = 0; i < n; i++) { const o = c.createOscillator(), g = c.createGain(), b = t + i * (0.11 + Math.random() * 0.07), f = 3300 + Math.random() * 1500; o.frequency.setValueAtTime(f * 1.25, b); o.frequency.exponentialRampToValueAtTime(f * 0.86, b + 0.06); g.gain.setValueAtTime(0.0001, b); g.gain.exponentialRampToValueAtTime(0.013, b + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, b + 0.075); o.connect(g).connect(p); o.start(b); o.stop(b + 0.09); } setTimeout(() => p.disconnect(), 1500); }
-  sus(a: boolean) { this.sessiz = a; if (this.c) this.ana.gain.setTargetAtTime(a ? 0 : 0.9, this.c.currentTime, 0.05); }
+  private duzey = 0.9;
+  /** Genel ses, 0..1. */
+  ayarla(d: number) { this.duzey = d * 1.12; this.sus(this.sessiz); }
+  sus(a: boolean) { this.sessiz = a; if (this.c) this.ana.gain.setTargetAtTime(a ? 0 : this.duzey, this.c.currentTime, 0.05); }
   beklet(a: boolean) { if (!this.c || this.kapali) return; void (a ? this.c.suspend() : this.c.resume()); }
   kapat() { this.kapali = true; void this.c?.close(); }
 }

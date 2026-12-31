@@ -1,0 +1,36 @@
+// Gunun saati: gunesin yeri, isigin rengi, yanan pencere ve lambalar. Nisan sonu, Halkali (41,03 kuzey, 28,79 dogu, UTC+3).
+import * as THREE from "three";
+
+const R = Math.PI / 180, ENLEM = 41.03 * R, EGIM = 12 * R, OGLE = 13.07;
+/** Baslangic saati: gokyuzu gorselindeki gunes bu saatte yerindedir. */
+export const ILK_SAAT = 10.75;
+/** Bir gun, dakika. */
+const GUN = 48;
+export const saatYaz = (s: number) => { const d = Math.floor(((((s % 24) + 24) % 24) * 60) + 1e-6); return `${String(Math.floor(d / 60)).padStart(2, "0")}:${String(d % 60).padStart(2, "0")}`; };
+/** Gunese dogru birim yon: x dogu, y yukari, z guney. */
+export function gunesYonu(saat: number, o = new THREE.Vector3()): THREE.Vector3 { const H = (saat - OGLE) * 15 * R, c = Math.cos(EGIM); return o.set(-c * Math.sin(H), Math.sin(ENLEM) * Math.sin(EGIM) + Math.cos(ENLEM) * c * Math.cos(H), -(Math.cos(ENLEM) * Math.sin(EGIM) - Math.sin(ENLEM) * c * Math.cos(H))); }
+export const AY = new THREE.Vector3(-0.42, 0.62, 0.66).normalize();
+const ara = (l: [number, number][], x: number) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + ((q - p) * (x - a)) / (b - a); } return l[l.length - 1][1]; };
+
+export interface IsikDurumu { /** Isigin geldigi yon: gunes ya da ay. */ yon: THREE.Vector3; gunes: THREE.Vector3; isik: THREE.Color; guc: number; cevre: number; yari: number; yariUst: THREE.Color; yariAlt: THREE.Color; sis: THREE.Color; ust: THREE.Color; ufuk: THREE.Color; bulut: THREE.Color; /** 1: gokyuzu gorseli oldugu gibi. */ gorsel: number; yildiz: number; poz: number; /** Sokak lambasi ve far, 0..1. */ lamba: number; /** Yanan ev penceresi payi. */ ev: number; dukkan: number }
+/** Gunes yuksekligi (derece) -> degerler. */
+const TABLO: [number, { isik: number; guc: number; cevre: number; yari: number; yu: number; ya: number; sis: number; ust: number; ufuk: number; bulut: number; poz: number }][] = [
+  [-16, { isik: 0x9db6e6, guc: 0.42, cevre: 0.04, yari: 0.72, yu: 0x3a4d78, ya: 0x3a3230, sis: 0x191b24, ust: 0x060a16, ufuk: 0x25232e, bulut: 0x1b1c26, poz: 1.85 }],
+  [-9, { isik: 0x9db6e6, guc: 0.36, cevre: 0.045, yari: 0.72, yu: 0x435688, ya: 0x3c3432, sis: 0x232638, ust: 0x0b1330, ufuk: 0x3a3548, bulut: 0x24243a, poz: 1.8 }],
+  [-5.5, { isik: 0xb08aa0, guc: 0, cevre: 0.07, yari: 0.62, yu: 0x5b6fae, ya: 0x4a4048, sis: 0x4c506c, ust: 0x1a2a5c, ufuk: 0xa8685c, bulut: 0x4f4560, poz: 1.7 }],
+  [-1, { isik: 0xff7a40, guc: 0, cevre: 0.17, yari: 0.72, yu: 0x8f93bc, ya: 0x75615c, sis: 0x9a8490, ust: 0x35518c, ufuk: 0xf0935a, bulut: 0xd8786a, poz: 1.6 }],
+  [3, { isik: 0xff8e4c, guc: 1.5, cevre: 0.32, yari: 0.62, yu: 0xb2adc4, ya: 0x86705f, sis: 0xc9a08c, ust: 0x4a70ac, ufuk: 0xf8b072, bulut: 0xffae7e, poz: 1.5 }],
+  [10, { isik: 0xffbe82, guc: 2.9, cevre: 0.55, yari: 0.45, yu: 0xb9c6dc, ya: 0x8a7c6c, sis: 0xcdb9a8, ust: 0x5a8ac6, ufuk: 0xf0cda4, bulut: 0xffe2c4, poz: 1.45 }],
+  [24, { isik: 0xffdcae, guc: 3.8, cevre: 0.78, yari: 0.36, yu: 0xbfd4ea, ya: 0x8a8378, sis: 0xb8c3ce, ust: 0x5c93d2, ufuk: 0xc6d6e2, bulut: 0xffffff, poz: 1.42 }],
+  [44, { isik: 0xffe9c4, guc: 4.1, cevre: 0.85, yari: 0.35, yu: 0xbfd4ea, ya: 0x8a8378, sis: 0xb4c3d2, ust: 0x5c93d2, ufuk: 0xc6d6e2, bulut: 0xffffff, poz: 1.42 }],
+];
+export function isikDurumu(saat: number): IsikDurumu {
+  const gunes = gunesYonu(saat), h = Math.asin(THREE.MathUtils.clamp(gunes.y, -1, 1)) / R; let i = 1; while (i < TABLO.length - 1 && h > TABLO[i][0]) i++; const [ha, a] = TABLO[i - 1], [hb, b] = TABLO[i], t = THREE.MathUtils.clamp((h - ha) / (hb - ha), 0, 1), s = (k: keyof typeof a) => a[k] + (b[k] - a[k]) * t, r = (k: keyof typeof a) => new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), t), q = ((saat % 24) + 24) % 24, karanlik = ara([[-4, 1], [1.5, 0]], h);
+  return { yon: h > -3 ? gunes : AY.clone(), gunes, isik: r("isik"), guc: s("guc"), cevre: s("cevre"), yari: s("yari"), yariUst: r("yu"), yariAlt: r("ya"), sis: r("sis"), ust: r("ust"), ufuk: r("ufuk"), bulut: r("bulut"), gorsel: ara([[9, 0], [24, 1]], h), yildiz: ara([[-14, 1], [-6, 0]], h), poz: s("poz"), lamba: karanlik, ev: karanlik * ara([[0, 0.2], [2, 0.07], [5, 0.05], [6.5, 0.28], [8, 0.1], [17, 0.2], [19.5, 0.5], [21.5, 0.58], [23, 0.4], [24, 0.2]], q), dukkan: karanlik * ara([[0, 0.12], [6, 0.12], [7.5, 0.9], [21.5, 0.95], [23, 0.2], [24, 0.12]], q) };
+}
+/** Saate gore kalabalik: gece sokak bosalir. */
+export const kalabalik = (saat: number) => ara([[0, 0.3], [2, 0.18], [5, 0.2], [7.5, 0.9], [9, 1], [20, 1], [22, 0.65], [24, 0.3]], ((saat % 24) + 24) % 24);
+export class Zaman {
+  akis = true; constructor(public saat = ILK_SAAT) {}
+  ilerle(dt: number) { if (this.akis) this.saat = (this.saat + (dt * 24) / (GUN * 60)) % 24; }
+}
