@@ -69,6 +69,10 @@ test("harita gelmezse aciklama yazar", async ({ page }) => {
 test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon");
   await ac(page, "?debug&kalite=yuksek");
+  await page.waitForFunction(() => {
+    const o = (window as unknown as { __oyun: { trafik(): unknown; insanlar(): unknown } }).__oyun;
+    return !!o.trafik() && !!o.insanlar();
+  });
   const orta = await page.evaluate(async () => {
     const o = (
       window as unknown as {

@@ -116,6 +116,41 @@ interface Yuklu {
   grup: THREE.Group;
   dolu: (x: number, z: number, r: number) => boolean;
   carpisma: Carpisma[] | null;
+  /** Carpisma kurulurken: yapilanlar ve kalan isler. */ kurulan?: { l: Carpisma[]; is: (() => void)[] };
+  /** Esya engellerinin carpisma dizisindeki yeri. */ bas: number;
+}
+const DILIM = 3;
+/** Agin, parcanin DILIM x DILIM bolumunden i'ncisine dusen ucgenleri; bossa null. */
+export function dilim(
+  kose: Float32Array,
+  sira: Uint32Array,
+  X: number,
+  Z: number,
+  i: number,
+): [Float32Array, Uint32Array] | null {
+  const no = (v: number) => Math.max(0, Math.min(DILIM - 1, Math.floor((v * DILIM) / PARCA))),
+    yeni = new Map<number, number>(),
+    k: number[] = [],
+    s: number[] = [];
+  for (let t = 0; t < sira.length; t += 3) {
+    let x = 0,
+      z = 0;
+    for (let j = 0; j < 3; j++) {
+      x += kose[sira[t + j] * 3] / 3;
+      z += kose[sira[t + j] * 3 + 2] / 3;
+    }
+    if (no(z - Z) * DILIM + no(x - X) !== i) continue;
+    for (let j = 0; j < 3; j++) {
+      const a = sira[t + j];
+      let b = yeni.get(a);
+      if (b === undefined) {
+        yeni.set(a, (b = k.length / 3));
+        k.push(kose[a * 3], kose[a * 3 + 1], kose[a * 3 + 2]);
+      }
+      s.push(b);
+    }
+  }
+  return s.length ? [Float32Array.from(k), Uint32Array.from(s)] : null;
 }
 const FIZIK = 90,
   FIZIK_BIRAK = 150;
@@ -228,7 +263,6 @@ export class Cevre {
         );
       }
       for (const ad of this.parcalar.keys()) if (uzak(ad, x, z) > this.yaricap + 110) this.sil(ad);
-      if (this.fizik) this.fizikAyarla(x, z);
       this.silusya?.guncelle(
         x,
         z,
@@ -236,6 +270,7 @@ export class Cevre {
         (ad) => this.ag.var(ad),
       );
     }
+    if (this.fizik) this.fizikAyarla(x, z);
     const son = this.saat() + sure;
     while (this.isler.length && this.saat() < son) this.isler.shift()!.f();
   }
@@ -258,7 +293,7 @@ export class Cevre {
     if (this.kapali) return;
     const grup = new THREE.Group(),
       ad = v.ad,
-      y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null },
+      y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null, bas: 0 },
       is = (f: () => void) => this.isler.push({ ad, f });
     is(() => {
       this.arazi.ekle(ad, v.arazi);
@@ -300,23 +335,41 @@ export class Cevre {
     y.grup.removeFromParent();
   }
   private fizikSil(y: Yuklu) {
-    y.carpisma?.forEach((c) => this.fizik!.sil(c));
+    (y.carpisma ?? y.kurulan?.l)?.forEach((c) => this.fizik!.sil(c));
     y.carpisma = null;
+    y.kurulan = undefined;
   }
+  /** Yakin parcalarin carpisma govdeleri: karede bir dilim; oyuncunun ayaginin altindaki beklemeden biter. */
   private fizikAyarla(x: number, z: number) {
     let hak = 1;
     for (const [ad, y] of [...this.parcalar].sort((a, b) => uzak(a[0], x, z) - uzak(b[0], x, z))) {
       const u = uzak(ad, x, z);
-      if (y.carpisma) {
-        if (u > FIZIK_BIRAK) this.fizikSil(y);
-        continue;
-      }
-      if (u > FIZIK || (hak-- <= 0 && u > 25)) continue;
-      const f = this.fizik!,
-        l: Carpisma[] = (y.carpisma = [f.yuzey(y.v.yuzey.kose, y.v.yuzey.sira)]);
-      if (y.v.duvar.sira.length) l.push(f.yuzey(y.v.duvar.kose, y.v.duvar.sira));
-      for (const e of y.v.esya.engeller) l.push(f.silindir(e.x, this.yukseklik(e.x, e.z) - 0.2, e.z, e.r, e.h));
+      if (u > FIZIK_BIRAK && (y.carpisma || y.kurulan)) this.fizikSil(y);
+      if (y.carpisma || u > FIZIK || (hak <= 0 && u > 25)) continue;
+      const k = (y.kurulan ??= this.fizikIsleri(ad, y));
+      do k.is.shift()!();
+      while (k.is.length && u <= 25);
+      hak--;
+      if (k.is.length) continue;
+      y.carpisma = k.l;
+      y.kurulan = undefined;
     }
+  }
+  private fizikIsleri(ad: string, y: Yuklu) {
+    const f = this.fizik!,
+      l: Carpisma[] = [],
+      [u, v] = ad.split("_").map(Number),
+      is = [y.v.yuzey, y.v.duvar].flatMap((g) =>
+        Array.from({ length: DILIM * DILIM }, (_, i) => () => {
+          const p = dilim(g.kose, g.sira, u * PARCA, v * PARCA, i);
+          if (p) l.push(f.yuzey(...p));
+        }),
+      );
+    is.push(() => {
+      y.bas = l.length;
+      for (const e of y.v.esya.engeller) l.push(f.silindir(e.x, this.yukseklik(e.x, e.z) - 0.2, e.z, e.r, e.h));
+    });
+    return { l, is };
   }
   hafifEsya(x: number, z: number, r: number): HafifEsya[] {
     return this.yanlar(x, z, r).flatMap((y) =>
@@ -333,12 +386,11 @@ export class Cevre {
       if (i < 0) continue;
       l.splice(i, 1);
       this.esya.al(parca, e.ad, e.x, e.z);
-      const E = y.v.esya.engeller,
-        bas = y.v.duvar.sira.length ? 2 : 1;
+      const E = y.v.esya.engeller;
       for (let j = E.length - 1; j >= 0; j--)
         if (Math.hypot(E[j].x - e.x, E[j].z - e.z) < 0.7 && E[j].h < 1.6) {
           E.splice(j, 1);
-          if (y.carpisma) this.fizik!.sil(y.carpisma.splice(bas + j, 1)[0]);
+          if (y.carpisma) this.fizik!.sil(y.carpisma.splice(y.bas + j, 1)[0]);
         }
     }
     return this.yukseklik(e.x, e.z);

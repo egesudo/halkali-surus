@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { beforeAll, expect, test } from "vitest";
 import { PARCA, type Parca, type Temel } from "../src/ortak/bicim";
-import { Cevre } from "../src/oyun/dunya/cevre";
+import { Cevre, dilim } from "../src/oyun/dunya/cevre";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 import { aktarilan, meshKur, ParcaKurucu, type ParcaVerisi } from "../src/oyun/dunya/parca-kur";
 import { kotOku } from "../src/oyun/dunya/yol";
@@ -163,3 +163,28 @@ test("her parca kurulur; tek is ana parcacigi uzun tutmaz", async () => {
   console.log("en uzun is", en.toFixed(1), "ms");
   expect(en).toBeLessThan(60);
 }, 60_000);
+test("carpisma dilimleri butun ucgenleri bir kez tasir", async () => {
+  const { yuzey: g } = await iste("-2_-2"),
+    alan = (k: Float32Array, s: Uint32Array) => {
+      let t = 0;
+      const [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3());
+      for (let i = 0; i < s.length; i += 3) {
+        [a, b, c].forEach((v, j) => v.fromArray(k, s[i + j] * 3));
+        t += b.sub(a).cross(c.sub(a)).length() / 2;
+      }
+      return t;
+    };
+  let n = 0,
+    t = 0,
+    en = 0;
+  for (let i = 0; i < 9; i++) {
+    const p = dilim(g.kose, g.sira, -2 * PARCA, -2 * PARCA, i);
+    if (!p) continue;
+    n += p[1].length;
+    t += alan(...p);
+    en = Math.max(en, p[1].length);
+  }
+  expect(n).toBe(g.sira.length);
+  expect(en).toBeLessThan(n / 2);
+  expect(t).toBeCloseTo(alan(g.kose, g.sira), 0);
+});
