@@ -1,0 +1,1 @@
+{ "buildCommand": "npm run harita && npm run build" }

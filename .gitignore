@@ -42,7 +42,6 @@ next-env.d.ts
 
 # uretilen veriler
 /public/harita
-/public/varlik
 /.superpowers
 /veri/onbellek
 /test-results
