@@ -127,10 +127,12 @@ export async function kur(
     r.setSize(w, h, false);
     isik.boyutla(w, h);
   };
+  const gece = new GeceIsiklari();
   const uygula = (basamak: Basamak) => {
     r.setPixelRatio(Math.min(devicePixelRatio, AYARLAR[basamak].oran));
     boyutla();
     isik.kur(AYARLAR[basamak]);
+    gece.kur(AYARLAR[basamak].farGolgesi);
   };
   uygula(ilk);
   const goz = new ResizeObserver(boyutla);
@@ -142,8 +144,7 @@ export async function kur(
     yer = cevre.seritYeri(bas.x, bas.z, bas.yon),
     park = new ParkAraclari(f, cevre),
     oy = new Oyuncu(f, park, cevre.yukseklik, kimlik, new THREE.Vector3(yer.x, cevre.yukseklik(yer.x, yer.z), yer.z), yer.yon),
-    yasam = new Yasam(ayar.doku),
-    gece = new GeceIsiklari();
+    yasam = new Yasam(ayar.doku);
   s.add(park.grup, yasam.grup, gece.grup);
   cevre.binalar.sade = ayar.doku === "dusuk";
   cevre.parkBagla(park);

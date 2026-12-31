@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import * as THREE from "three";
 import { ayarCoz, ILK_AYAR } from "../src/oyun/ayarlar";
-import { lambaDokusu } from "../src/oyun/gece";
+import { binaKareleri, lambaDokusu } from "../src/oyun/gece";
 import { GUNES } from "../src/oyun/isik";
+import { Alisma } from "../src/oyun/pozlama";
 import { gunesYonu, ILK_SAAT, isikDurumu, saatYaz, Zaman } from "../src/oyun/zaman";
 
 test("gunes: sabah dogudan, ogle guneyden, ilk saatte gorseldeki yerinde", () => {
@@ -59,6 +60,41 @@ test("lamba dokusu: en parlak yer lambanin altidir, yon lambayi gosterir, kenard
   const kenar = lambaDokusu([{ x: 159, y: 0, z: 0 }], 0, 0);
   for (let i = 0; i < n; i++) expect(kenar[(i * n + n - 1) * 4]).toBe(0);
   expect(THREE.DataUtils.toHalfFloat(1)).toBe(15360);
+});
+test("lamba isigi binanin arkasina gecmez, lambaya bakan cepheyi aydinlatir", () => {
+  const l = [{ x: 0.5, y: 0, z: 0.5 }],
+    dolu = binaKareleri(
+      [
+        [
+          [6, -8],
+          [16, -8],
+          [16, 8],
+          [6, 8],
+        ],
+      ],
+      0,
+      0,
+    ),
+    v = lambaDokusu(l, 0, 0, undefined, 0, 1, dolu),
+    n = Math.sqrt(v.length / 4),
+    al = (x: number, z: number) => v[(Math.floor(z / 2 + n / 2) * n + Math.floor(x / 2 + n / 2)) * 4];
+  expect(al(7, 1)).toBeGreaterThan(0.1);
+  expect(al(19, 1)).toBe(0);
+  expect(al(-19, 1)).toBeGreaterThan(0);
+});
+test("goz alismasi sinirlar icinde kalir; aydinliga karanliktan hizli alisir", () => {
+  const a = new Alisma();
+  for (let i = 0; i < 600; i++) a.adim(0.02, 0.01, 0.4);
+  expect(a.carpan).toBeCloseTo(1.35, 2);
+  const once = a.carpan;
+  a.adim(0.1, 10, 0.4);
+  const hizli = once - a.carpan;
+  for (let i = 0; i < 600; i++) a.adim(0.02, 10, 0.4);
+  expect(a.carpan).toBeCloseTo(0.75, 2);
+  a.adim(0.1, 0.01, 0.4);
+  expect(a.carpan - 0.75).toBeLessThan(hizli);
+  expect(a.adim(0.1, NaN, 0.4)).toBeLessThan(1.35);
+  expect(a.adim(0.1, 0, 0.4)).toBe(a.carpan);
 });
 test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
   expect(ayarCoz(null)).toEqual({ ...ILK_AYAR, saat: undefined });

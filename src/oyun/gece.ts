@@ -1,5 +1,6 @@
 // Gece isiklari. Yuzlerce sokak lambasi tek bir ustten gorunus dokusuna yazilir; butun yuzeyler oradan aydinlanir.
 import * as THREE from "three";
+import { icinde, type Nokta } from "../ortak/geo";
 import { GOLGE } from "./golge";
 
 const BOY = 8.2,
@@ -65,6 +66,25 @@ export interface Lamba {
   z: number;
   /** Yalniz aydinlatir, direkte ampulu yoktur. */ gizli?: boolean;
 }
+/** Doku karelerinden bina ici olanlar 1. */
+export function binaKareleri(b: Nokta[][], mx: number, mz: number): Uint8Array {
+  const v = new Uint8Array(KARE * KARE),
+    k = ALAN / KARE,
+    no = (x: number, m: number) => Math.floor((x - m) / k + KARE / 2);
+  for (const p of b) {
+    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const q of p) {
+      x0 = Math.min(x0, q[0]);
+      x1 = Math.max(x1, q[0]);
+      z0 = Math.min(z0, q[1]);
+      z1 = Math.max(z1, q[1]);
+    }
+    for (let j = Math.max(0, no(z0, mz)); j <= Math.min(KARE - 1, no(z1, mz)); j++)
+      for (let i = Math.max(0, no(x0, mx)); i <= Math.min(KARE - 1, no(x1, mx)); i++)
+        if (icinde([mx + (i + 0.5 - KARE / 2) * k, mz + (j + 0.5 - KARE / 2) * k], p)) v[j * KARE + i] = 1;
+  }
+  return v;
+}
 /** Lambalari merkezin cevresindeki kareye toplar: siddet, lambaya yon (x, z) ve lambanin durdugu kot. */
 export function lambaDokusu(
   l: Lamba[],
@@ -73,6 +93,7 @@ export function lambaDokusu(
   v = new Float32Array(KARE * KARE * 4),
   bas = 0,
   son = l.length,
+  dolu?: Uint8Array,
 ): Float32Array {
   if (!bas) v.fill(0);
   const b = ALAN / KARE,
@@ -93,6 +114,17 @@ export function lambaDokusu(
           r2 = dx * dx + dz * dz,
           k = 1 - r2 / (MENZIL * MENZIL);
         if (k <= 0) continue;
+        // Arada bina varsa isik gecmez; son 3 metre sayilmaz ki lambaya bakan cephe aydinlansin
+        if (dolu) {
+          const L = Math.sqrt(r2) / b,
+            n2 = Math.floor(L - 1.5);
+          let kapali = false;
+          for (let t = 1; t <= n2 && !kapali; t++) {
+            const a = t / L;
+            kapali = !!dolu[Math.floor(w + (j + 0.5 - w) * a) * KARE + Math.floor(u + (i + 0.5 - u) * a)];
+          }
+          if (kapali) continue;
+        }
         const d = r2 + BOY * BOY,
           e = (BOY ** 3 / (d * Math.sqrt(d))) * k,
           q = (j * KARE + i) * 4;
@@ -135,8 +167,9 @@ export class GeceIsiklari {
   private parilti: THREE.Points;
   private iz: THREE.InstancedMesh;
   private parcalar = new Map<string, Lamba[]>();
+  private binalar = new Map<string, Nokta[][]>();
   private son = new THREE.Vector3(1e9, 0, 0);
-  private is?: { l: Lamba[]; mx: number; mz: number; no: number; sat: number };
+  private is?: { l: Lamba[]; mx: number; mz: number; no: number; sat: number; dolu: Uint8Array };
   private atik: { dispose(): void }[] = [];
   private e = new THREE.Matrix4();
   private o = new THREE.Vector3();
@@ -213,7 +246,14 @@ export class GeceIsiklari {
     this.grup.add(this.parilti, this.iz, this.far, this.far.target);
     this.atik.push(this.doku, top, pm, pg, h, hm, hg, this.iz, this.far);
   }
-  ekle(ad: string, direk: [number, number, number][], pazar: number[], kot: (x: number, z: number) => number) {
+  ekle(
+    ad: string,
+    direk: [number, number, number][],
+    pazar: number[],
+    kot: (x: number, z: number) => number,
+    binalar: Nokta[][] = [],
+  ) {
+    this.binalar.set(ad, binalar);
     const l: Lamba[] = direk.map(([x, z, a]) => ({ x: x + 1.85 * Math.cos(a), z: z - 1.85 * Math.sin(a), y: kot(x, z) }));
     for (let i = 0; i < pazar.length; i += 2)
       l.push({ x: pazar[i], z: pazar[i + 1], y: kot(pazar[i], pazar[i + 1]), gizli: true });
@@ -222,6 +262,7 @@ export class GeceIsiklari {
   }
   cikar(ad: string) {
     this.parcalar.delete(ad);
+    this.binalar.delete(ad);
     this.son.x = 1e9;
   }
   /** guc 0..1; farlar yakin araclarin yeri. */
@@ -232,9 +273,10 @@ export class GeceIsiklari {
     this.parilti.visible = guc > 0.02;
     (this.parilti.material as THREE.PointsMaterial).color.setScalar(guc * 1.5);
     this.far.intensity = oyuncu ? guc * 230 : 0;
+    this.far.shadow.needsUpdate = this.far.castShadow && this.far.intensity > 0;
     if (oyuncu) {
       this.far.position
-        .set(0, 0.85, oyuncu.on - 0.2)
+        .set(0, 0.85, oyuncu.on + 0.06)
         .applyQuaternion(oyuncu.donus)
         .add(oyuncu.konum);
       this.far.target.position
@@ -265,10 +307,17 @@ export class GeceIsiklari {
       if (Math.hypot(k.x - this.son.x, k.z - this.son.z) < 24) return;
       this.son.set(k.x, 0, k.z);
       const U = ALAN / 2 + MENZIL;
+      const mx = Math.round(k.x / 2) * 2,
+        mz = Math.round(k.z / 2) * 2;
       this.is = {
         l: [...this.parcalar.values()].flat().filter((q) => Math.abs(q.x - k.x) < U && Math.abs(q.z - k.z) < U),
-        mx: Math.round(k.x / 2) * 2,
-        mz: Math.round(k.z / 2) * 2,
+        mx,
+        mz,
+        dolu: binaKareleri(
+          [...this.binalar.values()].flat().filter((p) => Math.abs(p[0][0] - mx) < ALAN && Math.abs(p[0][1] - mz) < ALAN),
+          mx,
+          mz,
+        ),
         no: 0,
         sat: 0,
       };
@@ -277,9 +326,9 @@ export class GeceIsiklari {
     const is = this.is,
       bitis = performance.now() + (ilk ? 1e9 : 2.5);
     while (is.no < is.l.length || !is.no) {
-      lambaDokusu(is.l, is.mx, is.mz, this.v, is.no, Math.min(is.l.length, is.no + 12));
+      lambaDokusu(is.l, is.mx, is.mz, this.v, is.no, Math.min(is.l.length, is.no + 12), is.dolu);
       is.no += 12;
-      if (performance.now() > bitis) return;
+      if (performance.now() > bitis && is.no < is.l.length) return;
     }
     while (is.sat < this.v.length) {
       const son = Math.min(this.v.length, is.sat + 8000);
@@ -294,6 +343,16 @@ export class GeceIsiklari {
     const l = [...this.parcalar.values()].flat().filter((q) => !q.gizli);
     const g = this.parilti.geometry;
     g.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(l.flatMap((q) => [q.x, q.y + BOY - 0.06, q.z])), 3));
+  }
+  /** Far golgesi: gunduz harita yenilenmez. Acilip kapanmasi malzemeleri yeniden derletir; yalniz kalite degisince cagrilir. */
+  kur(golge: boolean) {
+    this.far.castShadow = golge;
+    this.far.shadow.autoUpdate = false;
+    this.far.shadow.mapSize.set(1024, 1024);
+    this.far.shadow.camera.near = 0.4;
+    this.far.shadow.bias = -0.0006;
+    this.far.shadow.normalBias = 0.03;
+    this.far.shadow.needsUpdate = golge;
   }
   kapat() {
     GECE.geceDoku.value = SIFIR;

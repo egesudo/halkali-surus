@@ -122,6 +122,9 @@ const uzak = (ad: string, x: number, z: number) => {
   return Math.hypot(Math.max(u * PARCA - x, 0, x - (u + 1) * PARCA), Math.max(v * PARCA - z, 0, z - (v + 1) * PARCA));
 };
 
+/** Yerdeki binalarin taban izleri. */
+const izler = (v: ParcaVerisi) => v.planlar.filter((b) => !b.taban).map((b) => b.zemin);
+
 export class Cevre {
   readonly grup = new THREE.Group();
   readonly binalar: BinaKatmani;
@@ -239,7 +242,7 @@ export class Cevre {
   private gece?: GeceIsiklari;
   geceBagla(g: GeceIsiklari) {
     this.gece = g;
-    for (const [ad, q] of this.parcalar) g.ekle(ad, q.v.esya.direk, q.v.yasam.isik, (x, z) => this.yukseklik(x, z));
+    for (const [ad, q] of this.parcalar) g.ekle(ad, q.v.esya.direk, q.v.yasam.isik, (x, z) => this.yukseklik(x, z), izler(q.v));
   }
   parkBagla(p: NonNullable<Cevre["park"]>) {
     this.park = p;
@@ -263,7 +266,7 @@ export class Cevre {
     is(() => this.esya.ekle(ad, v.esya, (x, z) => this.yukseklik(x, z)));
     is(() => this.ag.ekle(ad, v.yaya));
     is(() => this.yasam?.ekle(ad, v.yasam, (x, z) => this.yukseklik(x, z)));
-    is(() => this.gece?.ekle(ad, v.esya.direk, v.yasam.isik, (x, z) => this.yukseklik(x, z)));
+    is(() => this.gece?.ekle(ad, v.esya.direk, v.yasam.isik, (x, z) => this.yukseklik(x, z), izler(v)));
     is(() => this.park?.ekle(ad, v.park));
     is(() => {
       this.yolda.delete(ad);

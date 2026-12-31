@@ -51,6 +51,7 @@ export interface IsikDurumu {
   /** 1: gokyuzu gorseli oldugu gibi. */ gorsel: number;
   yildiz: number;
   poz: number;
+  /** Bu saatte siradan bir sokagin ortalama parlakligi; goz alismasinin olcusu. */ parlaklik: number;
   /** Sokak lambasi ve far, 0..1. */ lamba: number;
   /** Yanan ev penceresi payi. */ ev: number;
   dukkan: number;
@@ -247,6 +248,17 @@ export function isikDurumu(saat: number): IsikDurumu {
       h,
     ),
     poz: s("poz"),
+    parlaklik: ara(
+      [
+        [-9, 0.014],
+        [-1, 0.022],
+        [3, 0.042],
+        [12, 0.065],
+        [30, 0.11],
+        [50, 0.16],
+      ],
+      h,
+    ),
     lamba: karanlik,
     ev:
       karanlik *

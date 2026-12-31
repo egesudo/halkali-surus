@@ -8,6 +8,7 @@ export interface KaliteAyari {
   /** Uzak bina golgesi haritasinin boyu; 0 = yok. */ uzakGolge: number;
   uzakGolgeAlani: number;
   yumusakGolge: boolean;
+  /** Oyuncunun farindan dusen golge. */ farGolgesi: boolean;
   ao: boolean;
   isima: boolean;
   oran: number;
@@ -25,6 +26,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolge: 2048,
     uzakGolgeAlani: 760,
     yumusakGolge: true,
+    farGolgesi: true,
     ao: true,
     isima: true,
     oran: 1.5,
@@ -41,6 +43,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolge: 1024,
     uzakGolgeAlani: 520,
     yumusakGolge: false,
+    farGolgesi: false,
     ao: false,
     isima: false,
     oran: 1.5,
@@ -57,6 +60,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     uzakGolge: 0,
     uzakGolgeAlani: 0,
     yumusakGolge: false,
+    farGolgesi: false,
     ao: false,
     isima: false,
     oran: 1,

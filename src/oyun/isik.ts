@@ -18,6 +18,7 @@ import type { KaliteAyari } from "./kalite";
 import "./gece";
 import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
+import { Alisma, IsikOlcer } from "./pozlama";
 import { ikili } from "./yukle";
 import { ILK_SAAT, isikDurumu, type IsikDurumu } from "./zaman";
 
@@ -34,6 +35,9 @@ export class Isik {
   private alan = 100;
   private boyut = 2048;
   private uzak?: UzakGolge;
+  readonly alisma = new Alisma();
+  readonly olcer = new IsikOlcer();
+  /** Saatin pozu ve o saatte beklenen ortalama parlaklik. */ private poz: [number, number] = [1, 0];
   private atik: { dispose(): void }[] = [];
   private yari = new THREE.HemisphereLight(0xbfd4ea, 0x8a8378, 0.35);
   private gok = new Gokyuzu(GUNES);
@@ -68,7 +72,7 @@ export class Isik {
     this.yari.intensity = d.yari;
     (this.s.fog as THREE.FogExp2).color.copy(d.sis);
     this.s.environmentIntensity = d.cevre;
-    this.r.toneMappingExposure = d.poz;
+    this.poz = [d.poz, d.parlaklik];
     const don = Math.atan2(d.gunes.x, d.gunes.z) - Math.atan2(GUNES.x, GUNES.z);
     this.s.environmentRotation.set(0, don, 0);
     this.gok.kur(d, don);
@@ -167,10 +171,14 @@ export class Isik {
     this.gunes.position.copy(this.gunes.target.position).addScaledVector(Y, 150);
     this.gunes.target.updateMatrixWorld();
     if (this.gunes.intensity > 0 && this.uzak?.guncelle(Y, this.k.position)) this.uzak.ciz(this.r, this.s);
-    this.birlesim?.render(dt);
+    this.r.toneMappingExposure = this.poz[0] * this.alisma.adim(dt, this.olcer.deger, this.poz[1]);
+    if (!this.birlesim) return;
+    this.birlesim.render(dt);
+    this.olcer.olc(this.r, this.birlesim.inputBuffer.texture, dt);
   }
   kapat() {
     this.uzak?.kapat();
+    this.olcer.kapat();
     this.birlesim?.dispose();
     this.gok.kapat();
     this.gunes.dispose();
