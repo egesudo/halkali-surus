@@ -5,6 +5,7 @@ import { icinde } from "../src/ortak/geo";
 import { Arac, OTOMOBIL } from "../src/oyun/fizik/arac";
 import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
 import { doluluk, yayaAgi, Yayalar, yayaCarp, type AracDurumu, type YayaTuru } from "../src/oyun/yaya/yuruyus";
+import { kapilar } from "../src/oyun/yaya/ugrak";
 import { bolge } from "./bolge";
 let b: ReturnType<typeof bolge>, ag: ReturnType<typeof yayaAgi>;
 const TUR: YayaTuru[] = ["yetiskin", "yetiskin", "yasli", "cocuk"],
@@ -237,4 +238,82 @@ test("yola savrulmus konteyner: yaya icinden gecmez, yanindan dolasir; gecidin y
   }
   expect(toplam).toBeGreaterThan(5);
   expect(gecen / toplam).toBeGreaterThan(0.8);
+});
+const ugrakli = () =>
+  yayaAgi(b.ps, { asfaltta: b.yol.asfaltta, dolu: doluluk(b.pl, b.es.engeller) }, kapilar(b.pl, b.yol.yukseklik));
+test("yaya dukkana girer, iceride gorunmez, ayni kapidan cikip yoluna doner", () => {
+  const u = ugrakli();
+  expect(u.ugrak!.length).toBeGreaterThan(15);
+  const y = new Yayalar(u, 24, TUR, merkez, 5);
+  let giren = 0,
+    cikan = 0;
+  const once = y.liste.map((p) => !!p.iceride);
+  for (let i = 0; i < 90 * 30; i++) {
+    const kon = y.liste.map((p) => [p.x, p.z]);
+    y.adim(DT, []);
+    y.liste.forEach((p, j) => {
+      if (p.iceride && !once[j]) giren++;
+      if (!p.iceride && once[j]) cikan++;
+      else if (!p.iceride) expect(Math.hypot(p.x - kon[j][0], p.z - kon[j][1])).toBeLessThan(0.35);
+      once[j] = !!p.iceride;
+      // Gorunen yaya yalniz kendi kapisinda bina icine uzanir
+      if (!p.iceride && p.asama === undefined) expect(b.pl.some((q) => icinde([p.x, p.z], q.zemin))).toBe(false);
+    });
+  }
+  console.log("giren", giren, "cikan", cikan);
+  expect(giren).toBeGreaterThan(3);
+  expect(cikan).toBeGreaterThan(3);
+});
+test("durakta bekler, yola bakar; arac yaklasirsa cekilir", () => {
+  const u = ugrakli(),
+    d = u.dugum.findIndex((q) => q.k.length > 1 && !u.gecit.some((g) => Math.hypot(g.p[0] - q.x, g.p[1] - q.z) < 12)),
+    q = u.dugum[d],
+    k = u.dugum[q.k[0]];
+  // Durulan yer dugumler arasindadir
+  const yer = {
+    tur: "durak" as const,
+    x: (q.x + k.x) / 2,
+    z: (q.z + k.z) / 2,
+    ix: (q.x + k.x) / 2,
+    iz: (q.z + k.z) / 2,
+    yon: 1,
+    n: d,
+  };
+  u.ugrak = [yer];
+  const y = new Yayalar(u, 1, ["yetiskin"], merkez, 3),
+    p = y.liste[0];
+  Object.assign(p, { x: q.x, z: q.z, ugrak: yer, asama: 0 });
+  for (let i = 0; i < 200; i++) y.adim(DT, []);
+  expect(p.asama).toBe(2);
+  expect(p.gercek).toBe(0);
+  expect(Math.abs(p.yon - 1)).toBeLessThan(0.1);
+  for (let i = 0; i < 70 * 30; i++) y.adim(DT, []);
+  expect(p.ugrak).toBeUndefined();
+});
+test("cift yan yana yurur, ayrilmaz; kalabalikta ic ice gecmez", () => {
+  const y = new Yayalar(ag, 12, TUR, merkez, 7, [
+    [0, 1],
+    [4, 5],
+    [8, 9],
+  ]);
+  let yakin = 0,
+    n = 0,
+    en = 9;
+  for (let i = 0; i < 60 * 30; i++) {
+    y.adim(DT, []);
+    if (i % 10) continue;
+    for (const [a, c] of [
+      [0, 1],
+      [4, 5],
+      [8, 9],
+    ]) {
+      const u = Math.hypot(y.liste[a].x - y.liste[c].x, y.liste[a].z - y.liste[c].z);
+      n++;
+      if (u < 2) yakin++;
+      en = Math.min(en, u);
+    }
+  }
+  console.log("yakinlik", yakin / n, "en yakin", en);
+  expect(yakin / n).toBeGreaterThan(0.8);
+  expect(en).toBeGreaterThan(0.45);
 });

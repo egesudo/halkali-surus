@@ -13,6 +13,7 @@ import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../park";
+import { duraklar, kapilar } from "../yaya/ugrak";
 import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
@@ -40,7 +41,7 @@ export interface ParcaVerisi {
   esya: EsyaPlani;
   yasam: YasamPlani;
   sokaklar: { ad: string; p: Nokta[] }[];
-  yaya: Pick<YayaAgi, "dugum" | "gecit">;
+  yaya: Pick<YayaAgi, "dugum" | "gecit" | "ugrak">;
 }
 
 const YAN = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b);
@@ -184,7 +185,10 @@ export class ParcaKurucu {
     const levhalar = levhaKur(p, yol, icerde, arac ?? (() => false), this.m, esya.engeller);
     for (const o of levhalar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...levhalar.engeller);
-    const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }),
+    const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }, [
+        ...kapilar(planlar, yol.yukseklik),
+        ...duraklar(simge.durak),
+      ]),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
     const Y = yol.yuzey,
@@ -224,7 +228,7 @@ export class ParcaKurucu {
       esya,
       yasam,
       sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })),
-      yaya: { dugum: ag.dugum, gecit: ag.gecit },
+      yaya: { dugum: ag.dugum, gecit: ag.gecit, ugrak: ag.ugrak },
     };
   }
   private duzle(o: THREE.Mesh): MeshVerisi {

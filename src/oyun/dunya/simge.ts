@@ -310,6 +310,7 @@ export interface SimgeSonucu {
   mesh: THREE.Mesh[];
   engeller: Engel[];
   duvar: { k: number[]; s: number[] };
+  /** Duraklar: yeri ve yola bakan yonu. */ durak: { x: number; z: number; aci: number }[];
 }
 export function simgeKur(
   p: AdliParca,
@@ -326,7 +327,8 @@ export function simgeKur(
     celik: G[] = [],
     saydam: G[] = [],
     mesh: THREE.Mesh[] = [],
-    D = { k: [] as number[], s: [] as number[] };
+    D = { k: [] as number[], s: [] as number[] },
+    durak: SimgeSonucu["durak"] = [];
   const bos = (q: Nokta, r: number) =>
       !arac(q[0], q[1], Math.min(r, 0.6)) &&
       [
@@ -406,6 +408,7 @@ export function simgeKur(
         h = yol.yukseklik(k[0], k[1]),
         M = new THREE.Matrix4().makeRotationY(aci).setPosition(k[0], h, k[1]),
         yer = (x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(M);
+      durak.push({ x: k[0], z: k[1], aci });
       celik.push(...durakG().map((x) => x.applyMatrix4(M)));
       // Yokusta durak duz durur: altina beton taban gelir
       const alcak = Math.min(
@@ -518,7 +521,7 @@ export function simgeKur(
   birlestir(parlak, m.parca, "simge-parlak");
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
-  return { mesh, engeller, duvar: D, agac };
+  return { mesh, engeller, duvar: D, agac, durak };
 }
 
 /** Balast, travers, iki ray ve katener direkleri; asfaltta hat yola gomulur. */
