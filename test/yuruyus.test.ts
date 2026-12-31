@@ -46,3 +46,12 @@ test("aracin yanina sikisan yaya icinden gecmez; uzakta kalan yakina tasinir", (
   const y = kur(20); y.liste.forEach((p, i) => { p.x = merkez.x + 300 + i; }); y.adim(DT, [], merkez); expect(y.liste.filter((p) => Math.hypot(p.x - merkez.x, p.z - merkez.z) > 110).length).toBe(0);
   const z = kur(1), p = z.liste[0], a = { ...oto(p.x + 1.3, p.z, 0, 0.001), hiz: [0, 0] as [number, number] }; for (let t = 0; t < 6; t += DT) { z.adim(DT, [a]); expect(Math.abs(p.x - a.x) > 1.0 || Math.abs(p.z - a.z) > 2.2).toBe(true); }
 });
+test("kopru altindaki yaya ustteki araci durdurmaz, ondan kacmaz", () => {
+  const d = new FizikDunya(); d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2])); const a = new Arac(d, OTOMOBIL, new THREE.Vector3(0, 0, -20), 0); d.adim(); a.hizVer(12);
+  for (let t = 0; t < 2.5; t += ADIM) { a.adim({ gaz: 0.5, fren: 0, direksiyon: 0, elFreni: false }, ADIM); yayaKoru(a, [{ x: 0, z: 0, y: -5 }], ADIM); d.adim(); } expect(a.konum.z).toBeGreaterThan(3);
+  const y = kur(1), p = y.liste[0]; p.y = 0; const o = { ...oto(p.x - 14, p.z, 12, 0), y: 5 }; y.adim(DT, [o]); expect(p.hal).not.toBe("kac"); y.adim(DT, [{ ...o, y: 0 }]); expect(p.hal).toBe("kac");
+});
+test("uykudaki yaya hic yoktur, uyaninca yakina yerlesir", () => {
+  const y = kur(6); y.uyut(2, true); y.uyut(3, true); for (let t = 0; t < 3; t += DT) y.adim(DT, [], merkez); const uzak = (i: number) => Math.hypot(y.liste[i].x - merkez.x, y.liste[i].z - merkez.z); expect(uzak(2)).toBeGreaterThan(1e4); expect(uzak(3)).toBeGreaterThan(1e4); expect(uzak(0)).toBeLessThan(120); y.yenile(); y.adim(DT, [], merkez); expect(uzak(2)).toBeGreaterThan(1e4);
+  y.uyut(2, false); y.adim(DT, [], merkez); expect(uzak(2)).toBeLessThan(120);
+});

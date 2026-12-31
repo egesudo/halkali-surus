@@ -29,7 +29,7 @@ export class Insanlar {
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
     this.kare++; const l = this.yuruyus.liste, surum = (this.yuruyus.ag as Partial<CanliAg>).surum ?? 0; if (surum !== this.surum) { this.surum = surum; this.yuruyus.yenile(); } if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez); const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)), b = new THREE.Sphere(new THREE.Vector3(), 1.5);
     l.forEach((y, i) => {
-      const p = this.kisi[i], u = Math.hypot(y.x - k.position.x, y.z - k.position.z); p.grup.position.set(y.x, this.kot(y.x, y.z), y.z); p.grup.rotation.y = y.yon; b.center.set(y.x, p.grup.position.y + 0.9, y.z); const gor = i < sayi && u < 85, icinde = f.intersectsSphere(b);
+      const p = this.kisi[i], u = Math.hypot(y.x - k.position.x, y.z - k.position.z); const kot = this.kot(y.x, y.z); y.y = kot; p.grup.position.set(y.x, kot, y.z); p.grup.rotation.y = y.yon; b.center.set(y.x, p.grup.position.y + 0.9, y.z); const gor = !y.uyku && u < 85, icinde = f.intersectsSphere(b); if (i < sayi) this.yuruyus.uyut(i, false); else if (!y.uyku && (this.kare === 1 || !gor || (!icinde && u > 12))) { this.yuruyus.uyut(i, true); p.grup.visible = false; return; } // Goz onundeki yaya kaybolmaz: once uzaklasir
       // Arkada kalan yakindakinin yalniz golgesi gorunebilir
       p.grup.visible = gor && (icinde || u < 7); if (p.grup.visible) p.guncelle(dt, y.gercek, u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i);
     });

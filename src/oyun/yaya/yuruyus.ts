@@ -6,11 +6,13 @@ import { icinde, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Arac } from "../fizik/arac";
 
 export type YayaTuru = "yetiskin" | "yasli" | "cocuk";
-export interface AracDurumu { x: number; z: number; yon: number; hiz: [number, number]; boy: number; en: number }
+export interface AracDurumu { x: number; z: number; /** Kopru ustundeki arac alttaki yayayi ilgilendirmez. */ y?: number; yon: number; hiz: [number, number]; boy: number; en: number }
 interface Dugum { x: number; z: number; k: number[] }
 interface Gecit { p: Nokta; a: number; g: number; uc: [number, number] }
 export interface YayaAgi { dugum: Dugum[]; gecit: Gecit[]; asfaltta(x: number, z: number): boolean; dolu(x: number, z: number, r: number): boolean }
-export interface Yaya { x: number; z: number; yon: number; hiz: number; dogal: number; tur: YayaTuru; hal: "yuru" | "bekle" | "dur" | "kac"; /** 0..1; herkes yuruyusun baska aninda baslar */ faz: number; /** olculen hiz, m/s */ gercek: number; son: number; hedef: number; yan: number; sure: number; takili: number; /** Gecit basinda karsiya gecmek istiyor. */ bekliyor?: boolean }
+/** Ayni katta mi: kopru ustu ile alti ayridir. */
+const ayniKat = (a?: number, b?: number) => Math.abs((a ?? 0) - (b ?? 0)) < 2;
+export interface Yaya { x: number; z: number; /** Zemin kotu. */ y?: number; /** Kalabalik azken uyuyan: haritada yoktur. */ uyku?: boolean; yon: number; hiz: number; dogal: number; tur: YayaTuru; hal: "yuru" | "bekle" | "dur" | "kac"; /** 0..1; herkes yuruyusun baska aninda baslar */ faz: number; /** olculen hiz, m/s */ gercek: number; son: number; hedef: number; yan: number; sure: number; takili: number; /** Gecit basinda karsiya gecmek istiyor. */ bekliyor?: boolean }
 
 /** Cizgi uzerinde esit aralikli noktalar; uclar korunur. */
 function arala(p: Nokta[], m: number): Nokta[] {
@@ -89,6 +91,8 @@ export class Yayalar {
     if (this.r() < 0.34) { const uc = [...this.gecitUcu.keys()].filter((i) => { const d = this.ag.dugum[i], u = Math.hypot(d.x - m.x, d.z - m.z); return u >= az && u <= cok; }); if (uc.length) { const h = uc[Math.floor(this.r() * uc.length)], g = this.gecitUcu.get(h)!; let son = h, i = this.ag.dugum[h].k.filter((k) => !g.uc.includes(k))[0]; for (let n = Math.floor(this.r() * 9); n > 0; n--) { const s = this.ag.dugum[i].k.filter((k) => k !== son && !this.gecitUcu.has(k))[0]; if (s === undefined) break; son = i; i = s; } const d = this.ag.dugum[i], q = this.ag.dugum[son]; if (!this.liste.some((o) => o !== y && Math.hypot(o.x - d.x, o.z - d.z) < 1.4)) { Object.assign(y, { x: d.x, z: d.z, son: i, hedef: son, yan: (this.r() - 0.5) * 0.5, yon: Math.atan2(q.x - d.x, q.z - d.z), hiz: y.dogal, hal: "yuru", takili: 0 }); return; } } }
     for (let k = 0; k < 40; k++) { const i = aday[Math.floor(this.r() * aday.length)], d = this.ag.dugum[i]; if (this.liste.some((o) => o !== y && Math.hypot(o.x - d.x, o.z - d.z) < 1.4)) continue; y.x = d.x; y.z = d.z; y.son = i; y.hedef = d.k[Math.floor(this.r() * d.k.length)]; y.yan = (this.r() - 0.5) * 0.5; const h = this.ag.dugum[y.hedef]; y.yon = Math.atan2(h.x - d.x, h.z - d.z); y.hiz = y.dogal; y.hal = "yuru"; y.takili = 0; return; }
   }
+  /** Uyuyan yaya haritadan cikar; uyaninca adim() onu goz onunden uzaga yerlestirir. */
+  uyut(i: number, a: boolean) { const y = this.liste[i]; if (!!y.uyku === a) return; y.uyku = a; y.x = 1e6; y.z = 0; y.gercek = 0; y.bekliyor = false; }
   /** Sinama icin: yayayi gecidin uzerine koyar; o 0 bir yaka, 1 karsi yaka. */
   gecide(i: number, g: number, o: number) { const y = this.liste[i], q = this.ag.gecit[g], [a, b] = q.uc.map((k) => this.ag.dugum[k]); y.x = a.x + (b.x - a.x) * o; y.z = a.z + (b.z - a.z) * o; y.yon = Math.atan2(b.x - a.x, b.z - a.z); y.son = o < 0 ? a.k.find((k) => k !== q.uc[1])! : q.uc[0]; y.hedef = o < 0 ? q.uc[0] : q.uc[1]; y.hal = "yuru"; y.hiz = y.dogal; y.yan = 0; }
   private sonraki(y: Yaya) {
@@ -97,9 +101,10 @@ export class Yayalar {
     if (this.r() < 0.012 && l[i] !== kars) { y.hal = "dur"; y.sure = 5 + this.r() * 9; }
   }
   private gecitte(y: Yaya) { const g = this.gecitUcu.get(y.hedef); return g && g === this.gecitUcu.get(y.son) && (g.uc[0] === y.hedef ? g.uc[1] : g.uc[0]) === y.son ? g : undefined; }
-  adim(dt: number, araclar: AracDurumu[], merkez?: { x: number; z: number }) {
+  adim(dt: number, hepsi: AracDurumu[], merkez?: { x: number; z: number }) {
     const { ag } = this;
     if (!this.dolu.length) return; for (const y of this.liste) {
+      if (y.uyku) continue; const araclar = hepsi.filter((a) => ayniKat(a.y, y.y));
       if (merkez && Math.hypot(y.x - merkez.x, y.z - merkez.z) > UZAK) this.yerlestir(y, merkez, 48, 88);
       const h = ag.dugum[y.hedef], s = ag.dugum[y.son] ?? h, L = Math.hypot(h.x - s.x, h.z - s.z) || 1, karsi = this.gecitte(y), yolda = ag.asfaltta(y.x, y.z), yan = karsi ? y.yan * 2 : y.yan; let hx = h.x - ((h.z - s.z) / L) * yan, hz = h.z + ((h.x - s.x) / L) * yan, hedefHiz = y.dogal;
       if (Math.hypot(hx - y.x, hz - y.z) < 0.55 && y.hal === "yuru") { this.sonraki(y); const q = ag.dugum[y.hedef]; hx = q.x; hz = q.z; }
@@ -125,10 +130,10 @@ export class Yayalar {
   private don(y: Yaya) { let e = Infinity, no = y.hedef; for (const i of this.dolu) { const d = this.ag.dugum[i], u = Math.hypot(d.x - y.x, d.z - y.z); if (u > 0.6 && u < e) { let ok = true; for (let t = 0.4; t < u && ok; t += 0.5) ok = !this.ag.asfaltta(y.x + ((d.x - y.x) * t) / u, y.z + ((d.z - y.z) * t) / u); if (ok) { e = u; no = i; } } } y.son = -1; y.hedef = no; }
 }
 /** Son guvence: arac yayaya degmeden durdurulur. Kuvvetler uygulandiktan sonra, dunya adimindan once cagrilir. */
-export function yayaKoru(a: Arac, yayalar: { x: number; z: number }[], dt: number) {
+export function yayaKoru(a: Arac, yayalar: { x: number; z: number; y?: number }[], dt: number) {
   const h = a.govde.linvel(), w = a.govde.angvel(), [en, , boyu, , mz] = a.a.govde, c = Math.cos(a.yon), s = Math.sin(a.yon); let vx = h.x, vz = h.z, wy = w.y, degisti = false;
   for (const y of yayalar) {
-    const dx = y.x - a.konum.x, dz = y.z - a.konum.z; if (dx * dx + dz * dz > 1600) continue;
+    const dx = y.x - a.konum.x, dz = y.z - a.konum.z; if (dx * dx + dz * dz > 1600 || (y.y !== undefined && !ayniKat(y.y, a.konum.y))) continue;
     // Yayaya en yakin govde noktasi ve onun hizi
     const u = dx * s + dz * c, q = dx * c - dz * s, pu = Math.max(mz - boyu / 2, Math.min(mz + boyu / 2, u)), pq = Math.max(-en / 2 - 0.06, Math.min(en / 2 + 0.06, q)), rx = pu * s + pq * c, rz = pu * c - pq * s; let nx = dx - rx, nz = dz - rz; const d = Math.hypot(nx, nz); if (d < 1e-4) continue; nx /= d; nz /= d;
     const v = (vx + wy * rz) * nx + (vz - wy * rx) * nz; if (v <= 0) continue; const bos = Math.max(0, d - 0.42), izin = Math.min(Math.sqrt(2 * 65 * bos), bos / dt); if (v <= izin) continue; const o = izin / v;
@@ -136,7 +141,7 @@ export function yayaKoru(a: Arac, yayalar: { x: number; z: number }[], dt: numbe
   }
   if (degisti) { a.govde.setLinvel({ x: vx, y: h.y, z: vz }, true); a.govde.setAngvel({ x: w.x, y: wy, z: w.z }, true); }
 }
-export const aracDurumu = (a: Arac): AracDurumu => { const h = a.hizVektoru(new THREE.Vector3()), mz = a.a.govde[4]; return { x: a.konum.x + Math.sin(a.yon) * mz, z: a.konum.z + Math.cos(a.yon) * mz, yon: a.yon, hiz: [h.x, h.z], boy: a.a.govde[2], en: a.a.govde[0] }; };
+export const aracDurumu = (a: Arac): AracDurumu => { const h = a.hizVektoru(new THREE.Vector3()), mz = a.a.govde[4]; return { y: a.konum.y, x: a.konum.x + Math.sin(a.yon) * mz, z: a.konum.z + Math.cos(a.yon) * mz, yon: a.yon, hiz: [h.x, h.z], boy: a.a.govde[2], en: a.a.govde[0] }; };
 
 /** Bina ve engellerin 8 metrelik izgarasi: noktaya r yakinlikta dolu yer var mi. */
 export function doluluk(binalar: { zemin: Nokta[] }[], engeller: { x: number; z: number; r: number }[]): (x: number, z: number, r: number) => boolean {

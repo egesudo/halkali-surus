@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ayarOku, ayarYaz, ILK_AYAR, type Ayar } from "@/oyun/ayarlar";
-import type { Durum, Oyun } from "@/oyun/oyun";
+import type { Devam, Durum, Oyun } from "@/oyun/oyun";
 import Ayarlar from "./Ayarlar";
 import Dokunma from "./Dokunma";
 import { BuyukHarita, KucukHarita } from "./KucukHarita";
@@ -14,15 +14,19 @@ const EMEK = [
 ];
 
 export default function OyunEkrani() {
-  const tuval = useRef<HTMLCanvasElement>(null), pencere = useRef<HTMLDialogElement>(null), oyunPenceresi = useRef<HTMLDialogElement>(null), oyun = useRef<Oyun>(null), [d, setD] = useState<Durum>({ yukleme: 0, hiz: 0, sokak: "" }), [acik, setAcik] = useState<Oyun>(), [a, setA] = useState<Ayar>(ILK_AYAR), [saat, setSaat] = useState(0), [kurulum, setKurulum] = useState(0);
+  const tuval = useRef<HTMLCanvasElement>(null), pencere = useRef<HTMLDialogElement>(null), oyunPenceresi = useRef<HTMLDialogElement>(null), oyun = useRef<Oyun>(null), [d, setD] = useState<Durum>({ yukleme: 0, hiz: 0, sokak: "" }), [acik, setAcik] = useState<Oyun>(), [a, setA] = useState<Ayar>(ILK_AYAR), [saat, setSaat] = useState(0), [kurulum, setKurulum] = useState(0), sonAyar = useRef<Ayar>(null), devam = useRef<Devam>(undefined), kopus = useRef(0);
+  /** Ayni yerde, ayni tasitla yeniden kurar. Baglam arka planda koptuysa sayfa gorunene kadar bekler. */
+  const yeniden = () => { devam.current = oyun.current?.yer() ?? devam.current; sonAyar.current = { ...(sonAyar.current ?? a), saat: oyun.current?.saat() ?? sonAyar.current?.saat ?? a.saat }; oyunPenceresi.current?.close(); setAcik(undefined); setD({ yukleme: 0, hiz: 0, sokak: "" }); setKurulum((k) => k + 1); };
+  const yenidenRef = useRef(() => {});
+  useEffect(() => { yenidenRef.current = () => { if (++kopus.current > 3) { setD((e) => ({ ...e, hata: "Görüntü birkaç kez koptu. Açık sekmeleri kapatıp sayfayı yenile." })); return; } if (!document.hidden) yeniden(); else document.addEventListener("visibilitychange", () => yeniden(), { once: true }); }; });
   useEffect(() => {
     // Her kurulum kendi tuvalini alir: kapanan baglam yeniden kullanilmaz.
-    const kap = tuval.current!.parentElement!, t = tuval.current!.cloneNode() as HTMLCanvasElement, iptal = new AbortController(); kap.insertBefore(t, tuval.current!); t.hidden = false; const secim = ayarOku();
-    import("@/oyun/oyun").then(({ oyunBaslat }) => { if (iptal.signal.aborted) return; setA(secim); return oyunBaslat(t, (y) => { if (!iptal.signal.aborted) { if (y.pencere) setSaat(oyun.current?.saat() ?? 0); setD((e) => ({ ...e, ...y })); } }, iptal.signal, secim).then((o) => { if (!iptal.signal.aborted) { oyun.current = o; setAcik(o); } }); }).catch((e: unknown) => { if (!iptal.signal.aborted) { console.error(e); setD((q) => ({ ...q, hata: q.hata ?? "Oyun açılamadı. Tarayıcını güncelleyip sayfayı yenile." })); } });
+    const kap = tuval.current!.parentElement!, t = tuval.current!.cloneNode() as HTMLCanvasElement, iptal = new AbortController(); kap.insertBefore(t, tuval.current!); t.hidden = false; const secim = sonAyar.current ?? ayarOku();
+    import("@/oyun/oyun").then(({ oyunBaslat }) => { if (iptal.signal.aborted) return; setA(secim); return oyunBaslat(t, (y) => { if (!iptal.signal.aborted) { if (y.koptu) return yenidenRef.current(); if (y.pencere) setSaat(oyun.current?.saat() ?? 0); setD((e) => ({ ...e, ...y })); } }, iptal.signal, secim, devam.current).then((o) => { if (!iptal.signal.aborted) { oyun.current = o; setAcik(o); } }); }).catch((e: unknown) => { if (!iptal.signal.aborted) { console.error(e); setD((q) => ({ ...q, hata: q.hata ?? "Oyun açılamadı. Tarayıcını güncelleyip sayfayı yenile." })); } });
     return () => { iptal.abort(); oyun.current = null; t.remove(); };
   }, [kurulum]);
   // Pencere acilirken saat okunur; kapaninca kayit tazelenir.
-  const kapat = useCallback(() => { oyunPenceresi.current?.close(); }, []), degis = (y: Partial<Ayar>) => { const n = { ...a, ...y }; setA(n); if (y.saat !== undefined) setSaat(y.saat); oyun.current?.ayarla(y); ayarYaz({ ...n, saat: y.saat ?? oyun.current?.saat() }); if (y.kalite && y.kalite !== a.kalite) { oyunPenceresi.current?.close(); setAcik(undefined); setD({ yukleme: 0, hiz: 0, sokak: "" }); setKurulum((k) => k + 1); } };
+  const kapat = useCallback(() => { oyunPenceresi.current?.close(); }, []), degis = (y: Partial<Ayar>) => { const n = { ...a, ...y }; setA(n); if (y.saat !== undefined) setSaat(y.saat); oyun.current?.ayarla(y); sonAyar.current = { ...n, saat: y.saat ?? oyun.current?.saat() }; ayarYaz(sonAyar.current); if (y.kalite && y.kalite !== a.kalite) yeniden(); };
   useEffect(() => { if (d.pencere && !oyunPenceresi.current?.open) oyunPenceresi.current?.showModal(); }, [d.pencere]);
   const hazir = d.yukleme >= 1 && !d.hata, yaya = d.mod === "yaya";
   return (

@@ -5,7 +5,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Isi birkac kez dener; sinyal kesilirse birakir. */
 export async function dene<T>(f: () => Promise<T>, s: AbortSignal, kez = 6): Promise<T> {
-  for (let i = 0; ; i++) { s.throwIfAborted(); try { return await f(); } catch (e) { if (i >= kez - 1 || s.aborted) throw e; await bekle(700 * 2 ** i); } }
+  for (let i = 0; ; i++) { s.throwIfAborted(); try { return await f(); } catch (e) { if (i >= kez - 1 || s.aborted) throw e; await bekle(Math.min(15000, 700 * 2 ** i)); } }
 }
 export async function json<T>(yol: string, s: AbortSignal): Promise<T> {
   if (PAKET && paketAdi(kisa(yol))) return JSON.parse(await paketten(yol)) as T;
@@ -25,6 +25,6 @@ export async function ikili<T>(yol: string, ac: (adres: string) => Promise<T>): 
   const d = atob(await paketten(yol)), b = new Uint8Array(d.length); for (let i = 0; i < d.length; i++) b[i] = d.charCodeAt(i);
   const adres = URL.createObjectURL(new Blob([b], { type: yol.endsWith(".webp") ? "image/webp" : "application/octet-stream" })); try { return await ac(adres); } finally { URL.revokeObjectURL(adres); }
 }
-export const model = (yol: string, s: AbortSignal): Promise<GLTF> => dene(() => ikili(yol, (a) => gl.loadAsync(a)), s);
+export const model = (yol: string, s: AbortSignal): Promise<GLTF> => dene(() => ikili(yol, (a) => gl.loadAsync(a)), s, Infinity);
 /** Adresteki ayar: ?debug&kalite=orta veya #debug-orta (paylasilan sayfada yalniz # gecer). */
 export const secenek = (ad: string): boolean => new URLSearchParams(location.search).has(ad) || new URLSearchParams(location.search).get("kalite") === ad || location.hash.slice(1).split("-").includes(ad);

@@ -32,17 +32,17 @@ export interface Kimlik { ad: TasitAdi; renk: THREE.Color; no: number }
 /** Oyuncunun o anki hali; arac ve yuruyen'den tam biri vardir. */
 export class Oyuncu {
   arac: Arac | null; yuruyen: Yuruyen | null = null; private yer = new THREE.Vector3();
-  constructor(private f: FizikDunya, private park: ParkAraclari, private kot: (x: number, z: number) => number, public kimlik: Kimlik, p: THREE.Vector3, yon: number) { this.arac = new Arac(f, TASITLAR[kimlik.ad].ayar, p, yon); }
+  constructor(private f: FizikDunya, private park: ParkAraclari, private kot: (x: number, z: number, ust?: number) => number, public kimlik: Kimlik, p: THREE.Vector3, yon: number) { this.arac = new Arac(f, TASITLAR[kimlik.ad].ayar, p, yon); }
   get konum(): THREE.Vector3 { return (this.arac ?? this.yuruyen)!.konum; }
   get yon(): number { return (this.arac ?? this.yuruyen)!.yon; }
   hizi(o: THREE.Vector3): THREE.Vector3 { if (this.arac) return this.arac.hizVektoru(o); const y = this.yuruyen!; return o.set(Math.sin(y.yon) * y.gercek, 0, Math.cos(y.yon) * y.gercek); }
   /** Ayakta duracak kadar bos mu. */
-  private bosMu(x: number, z: number, y: number, haric?: RAPIER.RigidBody) { return !this.f.dunya.intersectionWithShape({ x, y: y + BOY / 2 + 0.06, z }, { x: 0, y: 0, z: 0, w: 1 }, kapsul(), undefined, 0x0004000b, undefined, haric); }
+  bosMu(x: number, z: number, y: number, haric?: RAPIER.RigidBody) { return !this.f.dunya.intersectionWithShape({ x, y: y + BOY / 2 + 0.06, z }, { x: 0, y: 0, z: 0, w: 1 }, kapsul(), undefined, 0x0004000b, undefined, haric); }
   /** Iner ya da biner; olmazsa nedenini dondurur. */
   degis(): string | undefined {
     if (this.arac) {
       const a = this.arac, T = TASITLAR[this.kimlik.ad]; if (a.hizKmh > 7) return "İnmek için önce dur"; const [kx, kz] = T.kapi, b = T.olcu.boy / 2 + 0.7;
-      for (const [x, z] of [[kx, kz], [-kx, kz], [kx, kz - 1.2], [-kx, kz - 1.2], [0, -b], [0, b], [kx * 1.6, kz], [-kx * 1.6, kz]]) { const p = this.yer.set(x, 0, z).applyQuaternion(a.donus).add(a.konum), y = this.kot(p.x, p.z); if (Math.abs(y - a.konum.y) > 0.8 || !this.bosMu(p.x, p.z, y, a.govde)) continue;
+      for (const [x, z] of [[kx, kz], [-kx, kz], [kx, kz - 1.2], [-kx, kz - 1.2], [0, -b], [0, b], [kx * 1.6, kz], [-kx * 1.6, kz]]) { const p = this.yer.set(x, 0, z).applyQuaternion(a.donus).add(a.konum), y = this.kot(p.x, p.z, a.konum.y + 1); if (Math.abs(y - a.konum.y) > 0.8 || !this.bosMu(p.x, p.z, y, a.govde)) continue;
         const kon = a.konum.clone(), don = a.donus.clone(), dir = a.direksiyon, yon = a.yon + (x > 0 ? 1 : x < 0 ? -1 : 0) * 1.2; a.kapat(); this.arac = null; this.park.birak(this.kimlik.ad, this.kimlik.renk, this.kimlik.no, kon, don, dir); this.yuruyen = new Yuruyen(this.f, new THREE.Vector3(p.x, y, p.z), yon); return; }
       return "Burada inecek yer yok";
     }

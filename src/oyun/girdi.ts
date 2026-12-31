@@ -21,7 +21,7 @@ export class GirdiOkuyucu {
   }
   /** Pencere olaylarini baglar; donus baglantiyi keser. */
   bagla(tuval?: HTMLElement): () => void {
-    const f = (bas: boolean) => (e: KeyboardEvent) => { if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return; if (this.tus(e.code, bas)) e.preventDefault(); }, a = f(true), b = f(false), c = () => this.birak();
+    const f = (bas: boolean) => (e: KeyboardEvent) => { if (!bas && e.code.startsWith("Meta")) this.birak(); /* Mac, Cmd basiliyken harflerin birakildigini bildirmez */ if (bas && (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]"))) return; if (this.tus(e.code, bas)) e.preventDefault(); }, a = f(true), b = f(false), c = () => this.birak();
     const parmak = new Map<number, [number, number]>(), in_ = (e: PointerEvent) => { parmak.set(e.pointerId, [e.clientX, e.clientY]); tuval?.setPointerCapture(e.pointerId); }, git = (e: PointerEvent) => { const p = parmak.get(e.pointerId); if (!p) return; this.bak(e.clientX - p[0], e.clientY - p[1]); parmak.set(e.pointerId, [e.clientX, e.clientY]); }, bit = (e: PointerEvent) => parmak.delete(e.pointerId);
     addEventListener("keydown", a); addEventListener("keyup", b); addEventListener("blur", c); tuval?.addEventListener("pointerdown", in_); tuval?.addEventListener("pointermove", git); tuval?.addEventListener("pointerup", bit); tuval?.addEventListener("pointercancel", bit);
     return () => { removeEventListener("keydown", a); removeEventListener("keyup", b); removeEventListener("blur", c); tuval?.removeEventListener("pointerdown", in_); tuval?.removeEventListener("pointermove", git); tuval?.removeEventListener("pointerup", bit); tuval?.removeEventListener("pointercancel", bit); };
