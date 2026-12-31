@@ -114,6 +114,7 @@ export class SokakSistemi {
     if (insanlar) insanlar.yagmur = b.hava.yagmur;
     insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * YOGUNLUK[b.yogunluk].k * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);
+    yasam.yagmur(b.hava.yagmur);
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
     if (!kisi) return;
     const y = oy.yuruyen;
