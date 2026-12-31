@@ -2,7 +2,7 @@
 import { noktalar, type BinaKaydi, type BinaTuru } from "../../ortak/bicim";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 
-export type AciklikTuru = "pencere" | "kapi" | "kucuk" | "vitrin" | "giris";
+export type AciklikTuru = "pencere" | "kapi" | "kucuk" | "vitrin" | "giris" | "bodrum";
 /** Cephe duzleminde metre; x soldan, y zeminden. */
 export interface Aciklik {
   t: AciklikTuru;
@@ -38,6 +38,19 @@ export interface Cephe {
   acikliklar: Aciklik[];
   balkonlar: Balkon[];
   iceri: number;
+  /** Giris kotunun altinda kalan duvar: en derin bosluk (m) ve pencereli bodrum sayisi. */ alt: {
+    bosluk: number;
+    bodrum: number;
+  };
+}
+/** Kapi onundeki basamaklar. yan 0: disa iner; 1 ya da -1: cephe boyunca iner. */
+export interface Basamak {
+  cephe: number;
+  x: number;
+  /** Kapi esigi; kapi bodrumdaysa eksi. */ y: number;
+  /** Esikten yere. */ fark: number;
+  n: number;
+  yan: -1 | 0 | 1;
 }
 export interface BinaPlani {
   i: number;
@@ -55,6 +68,7 @@ export interface BinaPlani {
   zemin: Nokta[];
   cepheler: Cephe[];
   dukkan: boolean;
+  basamak?: Basamak;
   cati: "kiremit" | "teras";
 }
 
@@ -91,7 +105,7 @@ export function binaPlani(
   const dolu = (q: Nokta, i: number) =>
     (iz.get(`${Math.floor(q[0] / H)},${Math.floor(q[1] / H)}`) ?? []).some((o) => o.i !== i && icinde(q, o.p));
 
-  return b.map((k) => {
+  const planlar = b.map((k) => {
     const r = (t: number) => sabitRastgele(k.i, t),
       h = k.h / 10,
       taban = (k.a ?? 0) / 10;
@@ -133,6 +147,7 @@ export function binaPlani(
           acikliklar: [],
           balkonlar: [],
           iceri: 0,
+          alt: { bosluk: 0, bodrum: 0 },
         } as Cephe;
       });
     const buyukAlan = Math.abs(alan(ust)) > 55;
@@ -151,6 +166,21 @@ export function binaPlani(
       kalip = Math.floor(r(1) * 3),
       balkonTuru: BalkonTuru = r(2) < 0.55 ? "demir" : "duvar",
       genis = r(3) < 0.45;
+    const kot0 = girisKotu(zemin, cepheler, arazi),
+      /** Cephenin onundeki zeminin giris kotuna gore yuksekligi. */
+      yer = (c: Cephe, x: number, o = 0.5) => {
+        const u = o - c.iceri;
+        return arazi(c.a[0] + c.u[0] * x + c.d[0] * u, c.a[1] + c.u[1] * x + c.d[1] * u) - kot0;
+      };
+    if (!taban)
+      for (const c of cepheler) {
+        const l: number[] = [],
+          N = Math.max(2, Math.ceil(c.L / 2));
+        for (let i = 0; i <= N; i++) l.push(yer(c, (c.L * i) / N, 0), yer(c, (c.L * i) / N, 0.6));
+        const bosluk = Math.max(0, -Math.min(...l));
+        c.alt = { bosluk, bodrum: bodrumSayisi(bosluk) };
+      }
+    let basamak: Basamak | undefined;
     const giris = cepheler.reduce(
       (e, c, i) => (c.n && c.tur !== "bitisik" && (e < 0 || puan(c) > puan(cepheler[e])) ? i : e),
       -1,
@@ -160,6 +190,13 @@ export function binaPlani(
       const mrk = (j: number) => c.bosluk + (j + 0.5) * c.bolme,
         ekle = (t: AciklikTuru, x: number, w: number, y0: number, y1: number, f: number) =>
           c.acikliklar.push({ t, x0: x - w / 2, x1: x + w / 2, y0, y1, kat: f });
+      let kapiKat = 0;
+      // Kapi, cephede yere en yakin bolmede; duzde ortada
+      const orta = (c.n - 1) >> 1,
+        kapi = Array.from({ length: c.n }, (_, j) => j).reduce(
+          (e, j) => (Math.abs(yer(c, mrk(j))) < Math.abs(yer(c, mrk(e))) - 0.25 ? j : e),
+          orta,
+        );
       const daire = (o: number, x: number): Nokta => [c.a[0] + c.u[0] * x + c.d[0] * o, c.a[1] + c.u[1] * x + c.d[1] * o];
       for (let f = taban ? 1 : 0; f < kat + (taban ? 1 : 0); f++) {
         const y = f ? (taban || zeminH) + (f - 1) * katH : 0,
@@ -167,11 +204,28 @@ export function binaPlani(
         for (let j = 0; j < c.n; j++) {
           const x = mrk(j);
           if (!f) {
-            if (ci === giris && j === (c.n - 1) >> 1 && !(dukkan && c.n === 1))
-              ekle("giris", x, 1.6, 0, Math.min(2.45, ustY - 0.3), 0);
-            else if (dukkan && c.tur === "sokak") ekle("vitrin", x, c.bolme - 0.5, 0.12, Math.min(2.55, ustY - 0.4), 0);
-            else if (konut) ekle("pencere", x, 1.35, 1.15, Math.min(2.4, ustY - 0.4), 0);
-            else ekle("pencere", x, c.bolme - 1, 0.9, Math.min(2.6, ustY - 0.4), 0);
+            if (ci === giris && j === kapi && !(dukkan && c.n === 1)) {
+              // Cok yuksekte kalan kapi bodrum katina iner
+              const fark = -yer(c, x, 0.8);
+              kapiKat = Math.max(0, Math.min(c.alt.bodrum, Math.floor((fark + 0.3) / BODRUM_H)));
+              ekle(
+                "giris",
+                x,
+                1.6,
+                -kapiKat * BODRUM_H,
+                kapiKat ? 2.4 - kapiKat * BODRUM_H : Math.min(2.45, ustY - 0.3),
+                -kapiKat,
+              );
+              if (kapiKat && konut) ekle("pencere", x, 1.35, 1.15, Math.min(2.4, ustY - 0.4), 0);
+              if (fark - kapiKat * BODRUM_H > 0.2)
+                basamak = basamakKur(ci, c, x, -kapiKat * BODRUM_H, fark - kapiKat * BODRUM_H, yer, kot);
+            } else if (dukkan && c.tur === "sokak") ekle("vitrin", x, c.bolme - 0.5, 0.12, Math.min(2.55, ustY - 0.4), 0);
+            else {
+              // Yamaca giren yuzde pencere yerden yukarida baslar
+              const y1 = Math.min(konut ? 2.4 : 2.6, ustY - 0.4),
+                y0 = Math.max(konut ? 1.15 : 0.9, yer(c, x) + 0.2);
+              if (y1 - y0 > 0.45) ekle("pencere", x, konut ? 1.35 : c.bolme - 1, y0, y1, 0);
+            }
             continue;
           }
           const bal =
@@ -208,12 +262,19 @@ export function binaPlani(
             );
         }
       }
+      for (let f = 1; f <= c.alt.bodrum; f++)
+        for (let j = 0; j < c.n; j++) {
+          if (ci === giris && f === kapiKat && j === kapi) continue;
+          const y0 = -f * BODRUM_H + 1.05;
+          if (yer(c, mrk(j)) < y0 - 0.25) ekle("bodrum", mrk(j), konut ? 1.2 : 1.6, y0, y0 + 1.15, -f);
+        }
     });
     if (k.t === "cami")
       cepheler.forEach((c) => {
         c.n = 0;
         c.acikliklar = [];
         c.balkonlar = [];
+        c.alt.bodrum = 0;
       });
     return {
       i: k.i,
@@ -221,7 +282,7 @@ export function binaPlani(
       orta: ortalama(ust),
       renk: k.t === "cami" ? CAMI_RENGI : binaRengi(k.i),
       vurgu: VURGU[Math.floor(r(6) * VURGU.length)],
-      kot0: girisKotu(zemin, cepheler, arazi),
+      kot0,
       taban,
       h,
       kat,
@@ -231,9 +292,41 @@ export function binaPlani(
       zemin,
       cepheler,
       dukkan,
+      ...(basamak && k.t !== "cami" ? { basamak } : {}),
       cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras",
-    } satisfies BinaPlani;
+    } satisfies BinaPlani as BinaPlani;
   });
+  // Yukarida baslayan yapi parcasi altindaki binanin kotunu alir
+  for (const p of planlar)
+    if (p.taban) {
+      const alt = planlar.find((q) => !q.taban && icinde(p.orta, q.ust));
+      if (alt) p.kot0 = alt.kot0;
+    }
+  return planlar;
+}
+export const BODRUM_H = 2.9,
+  BASAMAK = 0.17,
+  BASAMAK_EN = 0.28,
+  SAHANLIK = 1.1;
+export const bodrumSayisi = (bosluk: number) => Math.min(4, Math.floor((bosluk + 0.6) / 3 + 1e-9));
+function basamakKur(
+  cephe: number,
+  c: Cephe,
+  x: number,
+  y: number,
+  fark: number,
+  yer: (c: Cephe, x: number, o?: number) => number,
+  kot: (x: number, z: number) => number,
+): Basamak {
+  const n = Math.ceil(fark / BASAMAK),
+    uc = 0.4 + n * BASAMAK_EN - c.iceri,
+    yolda = kot(c.a[0] + c.u[0] * x + c.d[0] * uc, c.a[1] + c.u[1] * x + c.d[1] * uc) < 0.121,
+    boy = SAHANLIK + n * BASAMAK_EN,
+    sag = x + boy < c.L,
+    sol = x - boy > 0;
+  // Uzun merdiven yola tasmasin: cephe boyunca, yerin alcaldigi yana iner
+  const yan = (n <= 4 && !yolda) || (!sag && !sol) ? 0 : sag && (!sol || yer(c, x + boy) < yer(c, x - boy)) ? 1 : -1;
+  return { cephe, x, y, fark, n, yan };
 }
 /** Yamacta en cok gomulme, metre. */
 export const GOMME = 1.2;
@@ -247,7 +340,7 @@ function girisKotu(zemin: Nokta[], cepheler: Cephe[], arazi: (x: number, z: numb
     sokak = cepheler
       .filter((c) => c.tur === "sokak")
       .flatMap((c) => [0.1, 0.5, 0.9].map((t) => arazi(c.a[0] + c.u[0] * c.L * t + c.d[0], c.a[1] + c.u[1] * c.L * t + c.d[1])));
-  return Math.max(en - GOMME, sokak.length ? Math.max(...sokak) : en - 0.3);
+  return Math.max(en - GOMME, sokak.length ? Math.max(...sokak) : cevre.reduce((a, b) => a + b, 0) / cevre.length);
 }
 const puan = (c: Cephe) => (c.tur === "sokak" ? 100 : 0) + c.L;
 /** Iki komsu cephenin iceri alinmis dogrularinin kesistigi kose. */

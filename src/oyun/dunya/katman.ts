@@ -105,15 +105,16 @@ export class BinaKatmani {
       cephe.setMatrixAt(n, birim);
       if (g[i][1].index!.count) kiremit.setMatrixAt(kiremit.addInstance(kiremit.addGeometry(g[i][1])), birim);
       g[i].forEach((q) => q.dispose());
-      const k = this.no++;
+      const k = this.no++,
+        alt = Math.max(...b.cepheler.map((c) => c.alt.bosluk));
       kayitlar.push(k);
       this.b.set(k, {
         p: b,
         cephe,
         no: n,
         kure: new THREE.Sphere(
-          new THREE.Vector3(b.orta[0], b.h / 2, b.orta[1]),
-          Math.hypot(b.h / 2 + 2, Math.max(...b.ust.map((q) => Math.hypot(q[0] - b.orta[0], q[1] - b.orta[1]))) + 1.5),
+          new THREE.Vector3(b.orta[0], b.kot0 + (b.h - alt) / 2, b.orta[1]),
+          Math.hypot((b.h + alt) / 2 + 2, Math.max(...b.ust.map((q) => Math.hypot(q[0] - b.orta[0], q[1] - b.orta[1]))) + 1.5),
         ),
       });
     });

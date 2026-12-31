@@ -120,7 +120,7 @@ export class Oyuncu {
   }
   private surusUygula(a: Arac) {
     const { yardim: y, elle, zemin } = this.surus;
-    a.yardim = { abs: y, cekis: y, denge: y };
+    a.yardim = { abs: y, cekis: y, denge: y, yokus: y };
     a.motor.elle = elle;
     if (zemin) a.zemin = zemin;
   }

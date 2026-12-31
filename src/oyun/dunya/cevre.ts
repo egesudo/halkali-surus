@@ -156,6 +156,7 @@ export class Cevre {
       new Map(temel.parcalar.map((ad, i) => [ad, i])),
       (x, z) => this.asfaltta(x, z),
       (x, z, r) => this.dolu(x, z, r),
+      (x, z) => this.arazi.egim(x, z),
     );
   }
   /** Baslangic cevresi hazir olana kadar bekler. */
@@ -193,7 +194,7 @@ export class Cevre {
       ]);
       r.colorSpace = THREE.SRGBColorSpace;
       r.anisotropy = 4;
-      c.silusya = new Silusya(v, m.uzakCephe, r, yaricap + 650);
+      c.silusya = new Silusya(v, m.uzakCephe, r, yaricap + 650, temel.kaba);
       c.grup.add(c.silusya.grup);
       c.silusya.guncelle(
         yer.x,

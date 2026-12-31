@@ -3,7 +3,7 @@ import { ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
 import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
 import type { Aciklik, BinaPlani, Cephe } from "./plan";
-import { balkonZari, CAMASIR } from "./plan";
+import { balkonZari, BASAMAK_EN, BODRUM_H, CAMASIR, SAHANLIK } from "./plan";
 
 /** Golge dusuren parcalar; kucukler golge gecisine girmez. */
 const GOLGELI = new Set(["demir", "duvar", "kapali", "tente", "klima", "camasir", "gunes", "baca"]);
@@ -255,6 +255,30 @@ const camGeo = new THREE.PlaneGeometry(1, 1),
 tabelaGeo.clearGroups();
 
 /** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
+const BETON = new THREE.Color(0xa9a59c);
+/** Basamak kutulari: cephe duzleminde orta x, alt y, orta disa, en, boy, derinlik. */
+export function basamakKutulari(p: BinaPlani): [number, number, number, number, number, number][] {
+  const b = p.basamak;
+  if (!b) return [];
+  const l: ReturnType<typeof basamakKutulari> = [],
+    h = b.fark / b.n,
+    alt = b.y - b.fark - 0.4;
+  if (!b.yan) {
+    // Ust basamak kapi esigi; her biri bir oncekinden disari tasar
+    for (let i = 0; i < b.n; i++) {
+      const y = b.y - i * h - 0.01,
+        d = 0.4 + i * BASAMAK_EN;
+      l.push([b.x, alt, d / 2, 1.9 + (i ? 0.004 * i : 0), y - alt, d]);
+    }
+    return l;
+  }
+  l.push([b.x, alt, SAHANLIK / 2, 1.9, b.y - 0.01 - alt, SAHANLIK]);
+  for (let i = 1; i < b.n; i++)
+    l.push([b.x + b.yan * (0.95 + (i - 0.5) * BASAMAK_EN), alt, SAHANLIK / 2, BASAMAK_EN, b.y - i * h - alt, SAHANLIK]);
+  // Korkuluk
+  l.push([b.x, b.y, SAHANLIK - 0.04, 1.9, 0.9, 0.05]);
+  return l;
+}
 export function yakinParcala(planlar: BinaPlani[]) {
   const siva = new Yuzey(),
     kiremit = new Yuzey();
@@ -262,8 +286,10 @@ export function yakinParcala(planlar: BinaPlani[]) {
   const ekle = (ad: string, x: THREE.Matrix4, c: THREE.Color = beyaz) => {
     let l = T.get(ad);
     if (!l) T.set(ad, (l = { m: [], c: [] }));
-    x.elements[13] += kot0;
-    l.m.push(x);
+    // Ayni matris birden cok parcaya verilebilir: kopyasi kalkar
+    const y = x.clone();
+    y.elements[13] += kot0;
+    l.m.push(y);
     l.c.push(c);
   };
   let kot0 = 0;
@@ -273,6 +299,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
     const r = (t: number) => sabitRastgele(p.i, t),
       renk = new THREE.Color(p.renk),
       vurgu = new THREE.Color(p.vurgu),
+      subasman = new THREE.Color(0x8d8a84).lerp(renk, 0.25),
       zeminRenk = r(30) < 0.4 ? vurgu : renk.clone().multiplyScalar(0.88);
     p.cepheler.forEach((c, ci) => {
       const yon = new THREE.Matrix4().makeBasis(
@@ -294,6 +321,13 @@ export function yakinParcala(planlar: BinaPlani[]) {
         z1 = (s[0] - c.a[0]) * c.u[0] + (s[1] - c.a[1]) * c.u[1];
       const kat = (f: number) => c.acikliklar.filter((q) => q.kat === f).sort((x, y) => x.x0 - y.x0);
       if (!p.taban) duvar(siva, c, z0, z1, 0.02, p.zeminH, kat(0), -ic, p.kat > 1 ? zeminRenk : renk);
+      if (!p.taban) {
+        // Yamacta aciga cikan alt duvar: kisa boslukta subasman, yuksek boslukta pencereli bodrum
+        const B = c.alt.bodrum;
+        for (let f = 1; f <= B; f++)
+          duvar(siva, c, z0, z1, -f * BODRUM_H, f === 1 ? 0.02 : (1 - f) * BODRUM_H, kat(-f), -ic, renk);
+        duvar(siva, c, z0, z1, -c.alt.bosluk - 0.5, B ? -B * BODRUM_H : 0.02, [], -ic + 0.03, subasman);
+      }
       if (ic)
         siva.dortgen(
           [nokta(c, z0, p.zeminH, -ic), nokta(c, z1, p.zeminH, -ic), nokta(c, c.L, p.zeminH, 0), nokta(c, 0, p.zeminH, 0)],
@@ -325,9 +359,9 @@ export function yakinParcala(planlar: BinaPlani[]) {
           y = (q.y0 + q.y1) / 2,
           w = q.x1 - q.x0,
           h = q.y1 - q.y0,
-          o = -(q.kat ? 0 : ic),
+          o = -(q.kat > 0 ? 0 : ic),
           s = (t: number) => sabitRastgele(p.i, 1000 + ci * 211 + Math.round(q.x0 * 7) + q.kat * 37 + t * 1009);
-        ekle(q.t, M(x, y, o - GIRINTI + 0.035, w, h, 1));
+        ekle(q.t === "bodrum" ? "pencere" : q.t, M(x, y, o - GIRINTI + 0.035, w, h, 1));
         ekle(q.t === "vitrin" ? "camDukkan" : "cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
         if (q.t === "vitrin") {
           const n = Math.floor(sabitRastgele(p.i, 50 + ci * 7 + (dn++ >> 1)) * DUKKANLAR.length);
@@ -345,7 +379,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
               ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length]));
           }
         }
-        if (q.t === "pencere" && !q.kat && p.tur === "konut") ekle("parmaklik", M(x, y, o, w, h, 1));
+        if ((q.t === "bodrum" || (q.t === "pencere" && !q.kat)) && p.tur === "konut") ekle("parmaklik", M(x, y, o, w, h, 1));
         if (q.t === "pencere" && q.kat && p.tur === "konut") {
           if (s(2) < 0.2) ekle("klima", M(x + (w / 2 + 0.55 < c.bolme / 2 ? w / 2 + 0.5 : 0), q.y0 - 0.42, 0));
           else if (s(3) < 0.18) ekle("saksi", M(x, q.y0 + 0.01, 0.12, w, 1, 1));
@@ -379,14 +413,16 @@ export function yakinParcala(planlar: BinaPlani[]) {
           if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05));
         }
       }
+      if (p.basamak?.cephe === ci)
+        for (const [x, y, o, w, h, d] of basamakKutulari(p)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
       // Dogalgaz kutusu ve sari boru; yagmur inisi
       const gr = c.acikliklar.find((q) => q.t === "giris");
       if (gr) {
         const x = gr.x1 + 0.42,
           sari = new THREE.Color(0xd6a514);
-        ekle("gazKutusu", M(x, 1.1, -ic));
+        ekle("gazKutusu", M(x, gr.y0 + 1.1, -ic));
         if (p.kat > 1) {
-          ekle("kutu", M(x + 0.1, (1.3 + p.zeminH) / 2, -ic + 0.05, 0.034, p.zeminH - 1.3, 0.034), sari);
+          ekle("kutu", M(x + 0.1, (gr.y0 + 1.3 + p.zeminH) / 2, -ic + 0.05, 0.034, p.zeminH - gr.y0 - 1.3, 0.034), sari);
           if (ic) ekle("kutu", M(x + 0.1, p.zeminH - 0.05, -ic / 2 + 0.05, 0.034, 0.034, ic), sari);
           const son = p.zeminH + (p.kat - 2) * p.katH + 0.5;
           if (!c.balkonlar.some((b) => b.x0 < x + 0.2 && b.x1 > x))
@@ -445,10 +481,11 @@ export function uzakParcala(planlar: BinaPlani[]) {
     kiremit = new Yuzey();
   for (const p of planlar) {
     const r = new THREE.Color(p.renk),
+      subasman = new THREE.Color(0x8d8a84).lerp(r, 0.25),
       bas = [cephe.k.length, kiremit.k.length];
     for (const c of p.cepheler) {
       const uv = c.tur === "bitisik" || !c.n ? 0 : 1,
-        y0 = p.taban,
+        y0 = p.taban || (c.alt.bodrum ? -c.alt.bosluk - 0.5 : 0),
         L = c.L;
       // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
       const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02),
@@ -464,6 +501,18 @@ export function uzakParcala(planlar: BinaPlani[]) {
         ],
         r,
       );
+      if (!p.taban && !c.alt.bodrum)
+        cephe.dortgen(
+          [nokta(c, 0, -c.alt.bosluk - 0.5, 0), nokta(c, L, -c.alt.bosluk - 0.5, 0), nokta(c, L, 0, 0), nokta(c, 0, 0, 0)],
+          [c.d[0], 0, c.d[1]],
+          [
+            [0.02, 0],
+            [0.02, 0],
+            [0.02, 0.1],
+            [0.02, 0.1],
+          ],
+          subasman,
+        );
     }
     if (p.cati === "kiremit") kiremitCati(p, kiremit, cephe);
     else terasCati(p, cephe, r, false);
@@ -505,7 +554,23 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
     });
   for (const p of planlar) {
     const y = p.kot0;
-    if (!p.taban) halka(p.zemin, y - 0.5, y + p.zeminH);
+    if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
+    const c = p.basamak && p.cepheler[p.basamak.cephe];
+    if (c)
+      for (const [x, alt, o, w, h, d] of basamakKutulari(p).slice(p.basamak!.yan ? 0 : -1))
+        halka(
+          [
+            [x - w / 2, o - d / 2],
+            [x + w / 2, o - d / 2],
+            [x + w / 2, o + d / 2],
+            [x - w / 2, o + d / 2],
+          ].map(([u, v]): Nokta => {
+            const q = nokta(c, u, 0, v - c.iceri);
+            return [q[0], q[2]];
+          }),
+          y + alt,
+          y + alt + Math.max(h, 0.5),
+        );
     if (p.kat > 1 || p.taban) halka(p.ust, y + (p.taban || p.zeminH), y + p.h);
   }
   return { kose: Float32Array.from(k), sira: Uint32Array.from(s) };

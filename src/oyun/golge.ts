@@ -104,7 +104,7 @@ export class UzakGolge {
     const kare = this.alan / this.boyut,
       sag = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), yon).normalize(),
       ust = new THREE.Vector3().crossVectors(yon, sag),
-      o = new THREE.Vector3(goz.x, 0, goz.z),
+      o = goz,
       h = new THREE.Vector3()
         .addScaledVector(sag, Math.round(o.dot(sag) / kare) * kare)
         .addScaledVector(ust, Math.round(o.dot(ust) / kare) * kare)

@@ -23,7 +23,8 @@ if (suHali.x > 0.002) {
   float g = su(sw.xz, suHali.x) * smoothstep(0.9, 0.97, sn.y);
   diffuseColor.rgb *= 1.0 - 0.42 * w - 0.2 * g * w;
   roughnessFactor = mix(roughnessFactor, mix(0.34, 0.045, g), w * yu);
-  vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  // Yokusta su yolun yuzune paraleldir
+  vec3 up = normalize(mix((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, normalize(vNormal), step(0.9, sn.y)));
   if (suHali.y > 0.01 && length(vViewPosition) < 28.0) { vec2 h = damla(sw.xz, suHali.z, suHali.y); up = normalize(up + (viewMatrix * vec4(h.x, 0.0, h.y, 0.0)).xyz * 0.16); }
   normal = normalize(mix(normal, up, g * 0.94 + 0.25 * w * yu));
 #else

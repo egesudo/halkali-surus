@@ -285,3 +285,54 @@ test("yaya duran trafik aracina degince kaza olmaz, icinden de gecmez", async ()
   expect(g.govdeSayisi).toBe(1);
   f.kapat();
 });
+test("yokusta: araclar yola yatar, agir tasit yavaslar, 10 dakikada kilit olmaz", async () => {
+  await FizikDunya.hazirla();
+  const f = new FizikDunya(),
+    E = 0.1,
+    kot = (_x: number, z: number) => z * E,
+    kur = (egimli: boolean) => {
+      const t = new Trafik(ag, 40, 5);
+      if (egimli) t.egim = (_x, _z, yon) => Math.cos(yon) * E;
+      return t;
+    },
+    t = kur(true),
+    g = new TrafikAraclari(t, f, {
+      hazir: () => false,
+      yukseklik: kot,
+      katta: kot,
+      arazi: { oku: kot },
+    } as never),
+    m = { x: 0, z: 0 };
+  let bak = 0;
+  for (let i = 0; i < 60; i++) g.adim(1 / 30, m, [], []);
+  for (const a of t.liste) {
+    const { q } = (g as unknown as { durus(a: unknown): { q: THREE.Quaternion } }).durus(a),
+      i = new THREE.Vector3(0, 0, 1).applyQuaternion(q),
+      yol = Math.atan((E * i.z) / Math.hypot(i.x, i.z));
+    expect(Math.abs(Math.asin(i.y) - yol)).toBeLessThan(0.035);
+    bak++;
+  }
+  expect(bak).toBeGreaterThan(20);
+  let yol = 0;
+  for (let i = 0; i < 600 * 30; i++) {
+    t.adim(1 / 30, m, [], []);
+    if (i > 570 * 30) for (const a of t.liste) yol += a.v / 30;
+  }
+  expect(yol / t.liste.length / 30).toBeGreaterThan(1.5);
+  // Ayni hatta egimli ve duz son hiz
+  const k = ag.s.findIndex((_, n) => t.serit[n].boy > 250 && Math.abs(Math.cos(t.serit[n].yon(60))) > 0.9),
+    hiz = (egimli: boolean, ad: "otobus" | "sedan") => {
+      const T = kur(egimli);
+      T.sayi = 0;
+      const a = T.koy(ad, k, 20, 8)!;
+      let en = 0;
+      for (let i = 0; i < 30 * 12; i++) {
+        T.adim(1 / 30, T.kutu(a), [], []);
+        if (i > 120) en = Math.max(en, a.v);
+      }
+      return en;
+    };
+  expect(hiz(true, "otobus")).toBeLessThan(hiz(false, "otobus") * 0.9);
+  expect(hiz(true, "sedan")).toBeCloseTo(hiz(false, "sedan"), 1);
+  f.kapat();
+}, 60_000);

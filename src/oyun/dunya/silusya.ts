@@ -1,6 +1,7 @@
 // Uzaktaki sehir: yuklenmemis parcalarin sade binalari, harita disi mahalle, kusbakisi resimli zemin.
 import * as THREE from "three";
-import { PARCA } from "../../ortak/bicim";
+import { Arazi } from "../../ortak/arazi";
+import { PARCA, type KabaArazi } from "../../ortak/bicim";
 import { sabitRastgele, type Nokta } from "../../ortak/geo";
 import { camiOlcu } from "./simge";
 import { binaRengi, CAMI_RENGI } from "./plan";
@@ -13,6 +14,22 @@ export interface SilusyaVerisi {
   ic: Record<string, number[][]>;
   dis: Record<string, number[][]>;
 }
+/** Uzak zemin yakin zeminin bu kadar altinda durur; yapilar bu kadar gomulur. */
+const ALT = 0.35,
+  GOMME = 3;
+/** Kaba arazinin karelerine oturan zemin parcasi; kenarindaki etek, komsu parcayla aradaki farki kapatir. */
+function zeminParcasi() {
+  const N = 5,
+    g = new THREE.PlaneGeometry(1, 1, N + 2, N + 2).rotateX(-Math.PI / 2),
+    p = g.getAttribute("position") as THREE.BufferAttribute,
+    kenar = (i: number) => Math.max(0, Math.min(N, i - 1)) / N - 0.5;
+  for (let j = 0, o = 0; j <= N + 2; j++)
+    for (let i = 0; i <= N + 2; i++, o++) {
+      const dis = i === 0 || j === 0 || i === N + 2 || j === N + 2;
+      p.setXYZ(o, kenar(i), dis ? -8 : 0, kenar(j));
+    }
+  return g;
+}
 /** Butun sehir tek geometri; goruneni sira dizisi secer. */
 export class Silusya {
   readonly grup = new THREE.Group();
@@ -21,12 +38,15 @@ export class Silusya {
   private bolum = new Map<string, [bas: number, son: number, ic: boolean, x: number, z: number]>();
   private kaynak: Uint32Array;
   private imza = "";
+  private kot: THREE.Texture;
   constructor(
     v: SilusyaVerisi,
     cephe: THREE.Material,
     resim: THREE.Texture | null,
     private uzak: number,
+    kaba?: KabaArazi,
   ) {
+    const arazi = new Arazi(kaba);
     const k: number[] = [],
       n: number[] = [],
       c: number[] = [],
@@ -120,10 +140,13 @@ export class Silusya {
             ).map(([i, j]) => [(x + i * C - j * S) / 10, (z + i * S + j * C) / 10]);
           }
           r.set(tur ? CAMI_RENGI : binaRengi(no));
-          govde(p, 0, h / 10, !tur, p.length === 4 && !tur && sabitRastgele(no, 7) < 0.6 ? 0x8f5a45 : 0x8d8a83);
+          const kot = p.map((q) => arazi.oku(...q)),
+            y0 = Math.min(...kot) - GOMME,
+            yo = kot.reduce((t, v) => t + v, 0) / kot.length;
+          govde(p, y0, yo + h / 10, !tur, p.length === 4 && !tur && sabitRastgele(no, 7) < 0.6 ? 0x8f5a45 : 0x8d8a83);
           if (tur && p.length > 2) {
             const o = camiOlcu(p, h / 10),
-              y = h / 10;
+              y = yo + h / 10;
             if (o.R > 2.5) {
               r.set(CAMI_RENGI);
               govde(cokgen(o.x, o.z, o.R, 10), y, y + 2.4, false);
@@ -131,9 +154,9 @@ export class Silusya {
               const mx = o.x + (o.U + 1.5) * Math.cos(o.a) - o.V * Math.sin(o.a),
                 mz = o.z + (o.U + 1.5) * Math.sin(o.a) + o.V * Math.cos(o.a);
               r.set(0xeae4d6);
-              govde(cokgen(mx, mz, 1.05), 0, o.H * 0.84, false);
-              govde(cokgen(mx, mz, 1.7), o.H * 0.64, o.H * 0.64 + 2, false);
-              koni(mx, mz, 1, o.H * 0.84, o.H, 0x7d888c);
+              govde(cokgen(mx, mz, 1.05), y0, yo + o.H * 0.84, false);
+              govde(cokgen(mx, mz, 1.7), yo + o.H * 0.64, yo + o.H * 0.64 + 2, false);
+              koni(mx, mz, 1, yo + o.H * 0.84, yo + o.H, 0x7d888c);
             }
           }
         }
@@ -151,15 +174,42 @@ export class Silusya {
     this.bina = new THREE.Mesh(g, cephe);
     this.bina.frustumCulled = false;
     this.bina.name = "silusya";
-    const zg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    const zg = zeminParcasi(),
       zm = new THREE.MeshStandardMaterial({ map: resim, color: resim ? 0xffffff : 0x7d786c, roughness: 0.95 });
     this.zemin = new THREE.InstancedMesh(zg, zm, 600);
     // Zemin parcalari kendi resim bolumunu dunya koordinatindan okur
-    zm.onBeforeCompile = (q) => {
-      q.vertexShader = q.vertexShader.replace(
-        "#include <uv_vertex>",
-        `#include <uv_vertex>\n#ifdef USE_MAP\n{vec4 w=instanceMatrix*vec4(position,1.);vMapUv=vec2((w.x-(${v.x0.toFixed(1)}))/${(v.x1 - v.x0).toFixed(1)},1.-(w.z-(${v.z0.toFixed(1)}))/${(v.z1 - v.z0).toFixed(1)});}\n#endif`,
+    const K = kaba ?? { x0: 0, z0: 0, adim: 50, en: 1, h: [0] },
+      boy = K.h.length / K.en,
+      kot = new THREE.DataTexture(
+        Float32Array.from(K.h, (q) => q / 10),
+        K.en,
+        boy,
+        THREE.RedFormat,
+        THREE.FloatType,
       );
+    kot.needsUpdate = true;
+    this.kot = kot;
+    zm.onBeforeCompile = (q) => {
+      q.uniforms.kotDoku = { value: kot };
+      q.vertexShader = q.vertexShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform highp sampler2D kotDoku;
+float kotOku(ivec2 i){return texelFetch(kotDoku,clamp(i,ivec2(0),ivec2(${K.en - 1},${boy - 1})),0).r;}
+ivec2 kotKare(){vec4 w=instanceMatrix*vec4(position,1.);return ivec2(floor((w.xz-vec2(${K.x0.toFixed(1)},${K.z0.toFixed(1)}))/${K.adim.toFixed(1)}+.5));}`,
+        )
+        .replace(
+          "#include <beginnormal_vertex>",
+          `ivec2 kk=kotKare();vec3 objectNormal=normalize(vec3(kotOku(kk-ivec2(1,0))-kotOku(kk+ivec2(1,0)),${(K.adim * 2).toFixed(1)},kotOku(kk-ivec2(0,1))-kotOku(kk+ivec2(0,1))));
+// Ornek matrisi yatayda buyutur; normal bunu geri almali
+objectNormal.xz*=${PARCA.toFixed(1)};objectNormal=normalize(objectNormal);`,
+        )
+        .replace("#include <begin_vertex>", "vec3 transformed=position;transformed.y+=kotOku(kotKare());")
+        .replace(
+          "#include <uv_vertex>",
+          `#include <uv_vertex>\n#ifdef USE_MAP\n{vec4 w=instanceMatrix*vec4(position,1.);vMapUv=vec2((w.x-(${v.x0.toFixed(1)}))/${(v.x1 - v.x0).toFixed(1)},1.-(w.z-(${v.z0.toFixed(1)}))/${(v.z1 - v.z0).toFixed(1)});}\n#endif`,
+        );
     };
     this.zemin.frustumCulled = false;
     this.zemin.receiveShadow = false;
@@ -197,7 +247,7 @@ export class Silusya {
       for (let w = V - K; w <= V + K; w++) {
         const ad = `${u}_${w}`;
         if (t >= 598 || (haritada(ad) && yuklu(ad))) continue;
-        o.setMatrixAt(t++, m.makeScale(PARCA, 1, PARCA).setPosition((u + 0.5) * PARCA, -0.12, (w + 0.5) * PARCA));
+        o.setMatrixAt(t++, m.makeScale(PARCA, 1, PARCA).setPosition((u + 0.5) * PARCA, -ALT, (w + 0.5) * PARCA));
       }
     o.count = t;
     o.instanceMatrix.needsUpdate = true;
@@ -207,6 +257,7 @@ export class Silusya {
     this.zemin.geometry.dispose();
     const m = this.zemin.material as THREE.MeshStandardMaterial;
     m.map?.dispose();
+    this.kot.dispose();
     m.dispose();
     (this.zemin as THREE.InstancedMesh).dispose();
     this.grup.removeFromParent();

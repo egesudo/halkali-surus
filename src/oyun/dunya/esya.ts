@@ -24,6 +24,21 @@ export interface EsyaPlani {
   engeller: Engel[];
 }
 
+type Kot = (x: number, z: number) => number;
+/** Ayaklari r kadar acik esyanin tabani: en alcak ayak yerde, hicbiri havada kalmaz. */
+export const tabanKot = (kot: Kot, x: number, z: number, r: number) =>
+  Math.min(kot(x, z), kot(x + r, z), kot(x - r, z), kot(x, z + r), kot(x, z - r));
+/** Tekerlekli ya da kutu esya egime yatar. */
+export function yatir(kot: Kot, x: number, z: number, aci: number, r = 0.5) {
+  const n = new THREE.Vector3(kot(x - r, z) - kot(x + r, z), 2 * r, kot(x, z - r) - kot(x, z + r)).normalize(),
+    y = new THREE.Vector3(0, 1, 0);
+  // Kaldirim basamagi egim sayilmaz
+  if (n.y < 0.94) n.copy(y);
+  return new THREE.Matrix4()
+    .makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(y, n))
+    .multiply(new THREE.Matrix4().makeRotationY(aci))
+    .setPosition(x, kot(x, z), z);
+}
 /** Esyalarin yeri: kaldirimda, yoldan ve binadan uzakta. */
 export function esyaPlani(
   parcalar: AdliParca[],
@@ -259,7 +274,14 @@ export class Esyalar {
   ekle(ad: string, p: EsyaPlani, kot: (x: number, z: number) => number) {
     this.parcalar.set(ad, {
       m: Object.fromEntries(
-        KUCUK.map((k) => [k, p[k].map(([x, z, a]) => new THREE.Matrix4().makeRotationY(a).setPosition(x, kot(x, z), z))]),
+        KUCUK.map((k) => [
+          k,
+          p[k].map(([x, z, a]) =>
+            k === "konteyner" || k === "kasa"
+              ? yatir(kot, x, z, a)
+              : new THREE.Matrix4().makeRotationY(a).setPosition(x, k === "masa" ? tabanKot(kot, x, z, 0.6) : kot(x, z), z),
+          ),
+        ]),
       ) as Record<Kucuk, THREE.Matrix4[]>,
       agac: p.agac.map(([x, z, o, a]) => [x, z, o, a, kot(x, z) - 0.03]),
     });

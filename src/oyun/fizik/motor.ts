@@ -48,8 +48,11 @@ export class Motor {
     this.bekle = this.d.ara * 0.75;
     return true;
   }
-  /** Teker donusu (rad/s) ve gaza gore cekis tekerlerine giden toplam tork (Nm). */
-  adim(teker: number, gaz: number, geri: boolean, dt: number): number {
+  /**
+   * Teker donusu (rad/s) ve gaza gore cekis tekerlerine giden toplam tork (Nm).
+   * yokus: egimi yenmek icin tekerlerde gereken tork; ust vites bunu tasiyamayacaksa buyutulmez.
+   */
+  adim(teker: number, gaz: number, geri: boolean, dt: number, yokus = 0): number {
     if (geri) this.vites = -1;
     else if (this.vites < 0) this.vites = 1;
     const { rolanti, kesici, kalkis: kalk, yukari, asagi, ara } = this.d,
@@ -62,7 +65,9 @@ export class Motor {
       const ust = yukari[0] + gaz * yukari[1],
         alt = asagi[0] + gaz * asagi[1],
         bir = (v: number) => (bagli / this.a.vitesler[this.vites - 1]) * this.a.vitesler[v - 1];
-      if (bagli > ust && this.vites < this.a.vitesler.length) {
+      const tasir = (v: number) =>
+        yokus <= 0 || gaz * this.tork(bir(v)) * this.a.vitesler[v - 1] * this.a.sonOran * VERIM > yokus * 1.15;
+      if (bagli > ust && this.vites < this.a.vitesler.length && (tasir(this.vites + 1) || bagli > kesici * 0.98)) {
         this.vites++;
         this.bekle = ara;
       } else if (this.vites > 1 && bagli < alt && bir(this.vites - 1) < ust * 0.92) {

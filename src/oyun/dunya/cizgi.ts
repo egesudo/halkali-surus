@@ -7,7 +7,8 @@ import { boyali } from "./simge";
 const SIVA = [0xd9d2c2, 0xc9bfa9, 0xbdb8ad, 0xd2c3a8, 0xa9a59c],
   KAPAK = 0x8f8a80,
   PERDE = [0x2f5f8c, 0x2b5882, 0x336693],
-  BEYAZ = 0xe6e6e0;
+  BEYAZ = 0xe6e6e0,
+  /** Egimli meydanda havuzun yere giren payi. */ GOMUK = 0.6;
 
 /** Cizgi boyunca iki yuzu ve ustu olan ince duvar; kalinlik cizginin iki yanina yarimsar dagilir. */
 function levhaDuvar(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number, kalin: number, renk: number) {
@@ -86,13 +87,13 @@ export function cizgiKur(
     if (c[0] === 1) {
       H = 2.3;
       s.tas.push(
-        levhaDuvar(l, y, -0.1, 1.95, 0.06, PERDE[Math.floor(r(0) * PERDE.length)]),
+        levhaDuvar(l, y, -0.4, 1.95, 0.06, PERDE[Math.floor(r(0) * PERDE.length)]),
         levhaDuvar(l, y, 1.95, H, 0.09, BEYAZ),
       );
     } else {
       H = 0.55 + 0.6 * r(1);
       s.tas.push(
-        levhaDuvar(l, y, -0.1, H, 0.2, SIVA[Math.floor(r(0) * SIVA.length)]),
+        levhaDuvar(l, y, -0.4, H, 0.2, SIVA[Math.floor(r(0) * SIVA.length)]),
         levhaDuvar(l, y, H, H + 0.06, 0.28, KAPAK),
       );
     }
@@ -159,9 +160,9 @@ export function meydanKur(
     kenar.holes.push(delik);
     s.tas.push(
       boyali(
-        new THREE.ExtrudeGeometry(kenar, { depth: 0.55, bevelEnabled: false })
+        new THREE.ExtrudeGeometry(kenar, { depth: 0.55 + GOMUK, bevelEnabled: false })
           .rotateX(-Math.PI / 2)
-          .translate(o[0], kot(...o), o[1]),
+          .translate(o[0], kot(...o) - GOMUK, o[1]),
         0xcfc7b6,
       ),
       silindir(0.32, 0.9, o, 0, 0xcfc7b6),
@@ -205,14 +206,14 @@ export function meydanKur(
         boyali(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z).applyMatrix4(M), r);
     if (i % 2) {
       // Tas ayakli ahsap bank
-      s.tas.push(k(0.35, 0.4, 0.42, -0.7, 0, 0, 0xbab4a6), k(0.35, 0.4, 0.42, 0.7, 0, 0, 0xbab4a6));
+      s.tas.push(k(0.35, 0.65, 0.42, -0.7, -0.25, 0, 0xbab4a6), k(0.35, 0.65, 0.42, 0.7, -0.25, 0, 0xbab4a6));
       for (const z of [-0.17, 0, 0.17]) s.celik.push(k(1.9, 0.05, 0.13, 0, 0.4, z, 0x8a5a34));
       for (const y of [0.6, 0.76]) s.celik.push(k(1.9, 0.11, 0.04, 0, y, -0.25, 0x8a5a34));
       for (const x of [-0.7, 0.7]) s.celik.push(k(0.05, 0.5, 0.05, x, 0.4, -0.28, 0x3a4146));
       s.engeller.push({ x: q[0], z: q[1], r: 0.75, h: 0.9 });
     } else {
       // Kare tas kasa ve icinde agac
-      s.tas.push(k(1.7, 0.5, 1.7, 0, 0, 0, 0xc6bfae), k(1.46, 0.03, 1.46, 0, 0.5, 0, 0x4a3b2c));
+      s.tas.push(k(1.7, 0.9, 1.7, 0, -0.4, 0, 0xc6bfae), k(1.46, 0.03, 1.46, 0, 0.5, 0, 0x4a3b2c));
       s.agac.push([q[0], q[1], 0.75 + 0.2 * sabitRastgele(Math.round(q[0] * 10), i), a]);
       s.engeller.push({ x: q[0], z: q[1], r: 0.95, h: 5 });
     }

@@ -8,7 +8,8 @@ vec3 yeri(vec2 u,float d){vec4 p=ters*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;
 void mainImage(const in vec4 inputColor,const in vec2 uv,const in float depth,out vec4 outputColor){
  outputColor=inputColor;if(depth>=.99999)return;
  vec3 p=yeri(uv,depth),up=(gor*vec4(0.,1.,0.,0.)).xyz,n=normalize(cross(dFdx(p),dFdy(p)));n*=-sign(dot(n,p));
- float uz=length(p),duz=smoothstep(.95,.99,dot(n,up))*(1.-smoothstep(60.,95.,uz));if(duz<=0.)return;
+ float uz=length(p),duz=smoothstep(.92,.965,dot(n,up))*(1.-smoothstep(60.,95.,uz));if(duz<=0.)return;
+ up=normalize(mix(up,n,1.-smoothstep(25.,60.,uz)));
  vec3 w=(vec4(p,0.)*gor).xyz+goz,v=p/uz;
  float g=max(su(w.xz,suHali.x),.3*suHali.x*suHali.x),F=.03+.97*pow(1.-max(dot(-v,up),0.),4.),k=F*g*duz;if(k<.012)return;
  if(suHali.y>.01&&uz<28.){vec2 h=damla(w.xz,suHali.z,suHali.y);up=normalize(up+(gor*vec4(h.x,0.,h.y,0.)).xyz*.05);}

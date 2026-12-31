@@ -402,6 +402,11 @@ export function simgeKur(
         M = new THREE.Matrix4().makeRotationY(aci).setPosition(k[0], h, k[1]),
         yer = (x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(M);
       celik.push(...durakG().map((x) => x.applyMatrix4(M)));
+      // Yokusta durak duz durur: altina beton taban gelir
+      const alcak = Math.min(
+        ...[-1.9, 1.9].flatMap((x) => [-0.7, 0.6].map((z) => yer(x, z))).map((q) => yol.yukseklik(q.x, q.z)),
+      );
+      if (h - alcak > 0.06) tas.push(kutu(4.3, h - alcak + 0.1, 1.6, 0, alcak - h - 0.08, -0.05, 0xa9a59c).applyMatrix4(M));
       saydam.push(...durakCam().map((x) => x.applyMatrix4(M)));
       const l = yer(2.35, 0.6),
         mt = m.levha("durak", (n.ad ?? "Halkalı").slice(0, 26));

@@ -15,9 +15,10 @@ beforeAll(async () => {
   const k = new Klipler(await glbOku("hareket"), JSON.parse(readFileSync("public/varlik/model/hareket.json", "utf8")));
   model = new InsanModeli(await glbOku("montlu-dusuk"), k, "m", "yetiskin");
 });
-const kur = () => {
-  const f = new FizikDunya();
-  f.yuzey(new Float32Array([-200, 0, -200, 200, 0, -200, 200, 0, 200, -200, 0, 200]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+const kur = (e = 0) => {
+  const f = new FizikDunya(),
+    h = 200 * e;
+  f.yuzey(new Float32Array([-200, -h, -200, 200, -h, -200, 200, h, 200, -200, h, 200]), new Uint32Array([0, 2, 1, 0, 3, 2]));
   const i = new Insan(model, 0.2);
   for (let k = 0; k < 40; k++) i.guncelle(1 / 60, 1.2, 0);
   return { f, i };
@@ -102,4 +103,27 @@ test("yavas degen arac dusurmez, uzaktaki ve baska kattaki etkilenmez", () => {
       ADIM,
     ),
   ).toHaveLength(0);
+});
+test("yokusta dusen gomulmez, yolun ustunde kalkar", () => {
+  const E = 0.18,
+    { f, i } = kur(E),
+    d = new Dusus(f, i, (_x: number, z: number) => z * E);
+  i.grup.position.set(0, 0, 0);
+  f.adim();
+  d.baslat(new THREE.Vector3(0.5, 1.4, -4));
+  let en = 9,
+    t = 0;
+  for (; t < 9 && !d.bitti; t += ADIM) {
+    if (Math.round(t / ADIM) % 2 === 0) d.adim(ADIM * 2);
+    f.adim();
+    i.grup.updateMatrixWorld(true);
+    for (const k of ["Bip01_Head", "Bip01_Pelvis"]) {
+      const p = i.kemik(k).getWorldPosition(new THREE.Vector3());
+      en = Math.min(en, p.y - p.z * E);
+    }
+  }
+  expect(d.bitti).toBe(true);
+  expect(en).toBeGreaterThan(-0.02);
+  const p = i.kemik("Bip01_Head").getWorldPosition(new THREE.Vector3());
+  expect(p.y - p.z * E).toBeGreaterThan(1.3);
 });

@@ -82,7 +82,7 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
       </fieldset>
       <label className={s.onay}>
         <input type="checkbox" checked={a.yardim} onChange={(e) => degis({ yardim: e.target.checked })} />
-        Sürüş yardımları (ABS, çekiş, savrulma önleyici)
+        Sürüş yardımları (ABS, çekiş, savrulma önleyici, yokuş kalkış desteği)
       </label>
       <fieldset className={s.goruntu}>
         <legend>Görüntü kalitesi</legend>

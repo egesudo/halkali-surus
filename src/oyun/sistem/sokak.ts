@@ -27,6 +27,10 @@ export class SokakSistemi {
       kure.center.set(x, b.cevre.arazi.oku(x, z) + 1, z);
       return !kesit.intersectsSphere(kure);
     };
+    t.egim = (x, z, yon) => {
+      const [dx, dz] = b.cevre.arazi.egim(x, z, 3);
+      return dx * Math.sin(yon) + dz * Math.cos(yon);
+    };
     b.trafik = new TrafikAraclari(t, b.f, b.cevre);
     b.direkler = new IsikDirekleri(t, b.cevre, b.f);
     b.s.add(b.direkler.grup);

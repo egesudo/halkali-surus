@@ -1,5 +1,6 @@
 // Sokak yasaminin cizimi: hayvanlar, simit arabasi, pazar, bayrak, teller, guvercinler ve duran insanlar.
 import * as THREE from "three";
+import { tabanKot } from "./esya";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { PozParcasi } from "../yaya/poz";
@@ -254,7 +255,7 @@ export class Yasam {
         y.push({
           x: l[i],
           z: l[i + 1],
-          m: new THREE.Matrix4().makeRotationY(l[i + 2]).setPosition(l[i], kot(l[i], l[i + 1]), l[i + 1]),
+          m: new THREE.Matrix4().makeRotationY(l[i + 2]).setPosition(l[i], tabanKot(kot, l[i], l[i + 1], 0.4), l[i + 1]),
           r: ton[Math.floor(l[i + 3] * ton.length * 0.999)],
         });
       return y;

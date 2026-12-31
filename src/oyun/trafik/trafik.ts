@@ -526,10 +526,21 @@ export class Trafik {
       else a.bekle += dt;
   }
   /** Yagmurda ve siste yavaslarlar. */ hizCarpani = 1;
+  /** Yolun gidis yonundeki egimi; arazisi olmayan sinamada 0. */ egim: (x: number, z: number, yon: number) => number = () => 0;
+  /** Agir tasit %6'dan dik yolda yavaslar: cikista guc yetmez, iniste fren yorulur. */
+  private yokusCarpani(a: TrafikAraci) {
+    if (a.ad !== "otobus" && a.ad !== "kamyonet") return 1;
+    const p = a.hat.yer(a.s, this.gor),
+      e = Math.abs(this.egim(p.x, p.z, a.hat.yon(a.s)));
+    return e > 0.06 ? Math.max(0.5, 0.9 - (e - 0.06) * 3) : 1;
+  }
   private surucu(a: TrafikAraci, dt: number, engeller: Engel[]) {
     this.uzat(a);
     const menzil = 14 + (a.v * a.v) / 3 + a.v * 1.5;
-    let v0 = Math.min(a.hat.hiz(a.s) * (a.hat.tur === "donus" ? 1 : a.istek), a.ad === "otobus" ? 11.5 : 14) * this.hizCarpani,
+    let v0 =
+        Math.min(a.hat.hiz(a.s) * (a.hat.tur === "donus" ? 1 : a.istek), a.ad === "otobus" ? 11.5 : 14) *
+        this.hizCarpani *
+        this.yokusCarpani(a),
       u = a.hat.boy - a.s;
     for (const h of a.rota) {
       if (u > menzil + 20) break;

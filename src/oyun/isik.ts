@@ -176,7 +176,8 @@ export class Isik {
     o.normalize()
       .multiplyScalar(this.alan * 0.36)
       .add(this.k.position);
-    o.y = 0;
+    // Kutu gozun kotunda durur: 130 m yukarida da ayni yeri ortsun
+    o.y = this.k.position.y;
     const kare = this.alan / this.boyut,
       sag = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), Y).normalize(),
       ust = new THREE.Vector3().crossVectors(Y, sag),
