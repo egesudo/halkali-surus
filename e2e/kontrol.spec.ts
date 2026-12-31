@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 // Kalite kapisi: sabit bakislarda goruntu ne karanlik, ne patlak, ne soluk; renkler ayrisir.
-type O = { r: import("three").WebGLRenderer; k: import("three").PerspectiveCamera; serbest(a: boolean): void; ciz(): void };
+type O = {
+  r: import("three").WebGLRenderer;
+  k: import("three").PerspectiveCamera;
+  serbest(a: boolean): void;
+  ciz(): void;
+  cevre: { arazi: { oku(x: number, z: number): number } };
+};
 const BAKIS = {
   cadde: [
     [-262, 2, -330],
@@ -32,8 +38,9 @@ test("bakislar aydinlik, renkli ve karsit", async ({ page }) => {
       ([a, b]) => {
         const o = (window as unknown as { __oyun: O }).__oyun;
         o.serbest(true);
-        o.k.position.set(a[0], a[1], a[2]);
-        o.k.lookAt(b[0], b[1], b[2]);
+        const h = o.cevre.arazi.oku;
+        o.k.position.set(a[0], a[1] + h(a[0], a[2]), a[2]);
+        o.k.lookAt(b[0], b[1] + h(b[0], b[2]), b[2]);
         o.k.updateMatrixWorld();
         o.ciz();
       },

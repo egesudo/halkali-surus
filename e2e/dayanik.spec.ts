@@ -17,7 +17,11 @@ interface O {
   git(x: number, z: number): void;
   ilerlet(sn: number): void;
   insanlar(): unknown;
-  cevre: { hazir(x: number, z: number): boolean; akit(x: number, z: number, ms?: number): void };
+  cevre: {
+    hazir(x: number, z: number): boolean;
+    akit(x: number, z: number, ms?: number): void;
+    arazi: { oku(x: number, z: number): number };
+  };
 }
 const o = <T>(p: Page, f: (o: O) => T) => p.evaluate(`(${f.toString()})(window.__oyun)`) as Promise<T>,
   hazir = (p: Page) => expect(p.getByText("km/s")).toBeVisible({ timeout: 80_000 }),
@@ -137,7 +141,7 @@ test("kopruye gidilir, yola donulur ve orada inilir: hep koprunun ustunde", asyn
           { timeout: 30_000 },
         )
         .toBe(true),
-    kot = () => o(page, (q) => q.oy.konum.y);
+    kot = () => o(page, (q) => q.oy.konum.y - q.cevre.arazi.oku(q.oy.konum.x, q.oy.konum.z));
   for (const [x, z, y] of yerler) {
     await page.evaluate(([a, b]) => (window as unknown as { __oyun: O }).__oyun.git(a, b), [x, z]);
     await otur();

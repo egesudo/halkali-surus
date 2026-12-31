@@ -77,12 +77,14 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
           r: import("three").WebGLRenderer;
           ciz(): void;
           serbest(a: boolean): void;
+          cevre: { arazi: { oku(x: number, z: number): number } };
         };
       }
     ).__oyun;
     o.serbest(true);
-    o.k.position.set(-430, 28, -430);
-    o.k.lookAt(-450, 5, -500);
+    const y = o.cevre.arazi.oku(-450, -500);
+    o.k.position.set(-430, y + 28, -430);
+    o.k.lookAt(-450, y + 5, -500);
     o.k.updateMatrixWorld();
     o.ciz();
     const g = o.r.getContext(),
@@ -98,11 +100,16 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
   });
   expect(orta).toBeGreaterThan(90);
 });
-type Deney = { arac: { konum: { x: number; y: number; z: number }; hizKmh: number }; ilerlet(sn: number): void };
+type Deney = {
+  cevre: { arazi: { oku(x: number, z: number): number } };
+  arac: { konum: { x: number; y: number; z: number }; hizKmh: number };
+  ilerlet(sn: number): void;
+};
 const olc = (p: Page) =>
   p.evaluate(() => {
-    const a = (window as unknown as { __oyun: Deney }).__oyun.arac;
-    return { x: a.konum.x, y: a.konum.y, z: a.konum.z, hiz: a.hizKmh };
+    const { arac: a, cevre } = (window as unknown as { __oyun: Deney }).__oyun;
+    // y: yolun ustunde kalan pay
+    return { x: a.konum.x, y: a.konum.y - cevre.arazi.oku(a.konum.x, a.konum.z), z: a.konum.z, hiz: a.hizKmh };
   });
 test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, bilgi) => {
   await ac(page, "?debug&trafiksiz&kalite=dusuk");
