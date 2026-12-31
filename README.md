@@ -4,6 +4,9 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 
 - Tasarım: `docs/superpowers/specs/`
 - Yapım planı: `docs/superpowers/plans/`
-- `npm run dev` geliştirme, `npm run build` sunucusuz çıktı (`out/`)
+- Alınan kararlar: `docs/superpowers/kararlar.md`
+- Yeni kopyada önce `npm install`, `npm run varlik`, `npm run tasit`, `npm run yasam`, `npm run harita` (model ve harita dosyaları git dışında üretilir)
+- `npm run dev` geliştirme, `npm run build` sunucusuz çıktı (`out/`), `npm run yayin` tek klasörlük paket (`yayin/`)
+- `npx vitest run` ve `npx playwright test --trace off` sınamalar
 
 Harita verisi © OpenStreetMap katkıcıları (ODbL).

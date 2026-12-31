@@ -1,0 +1,73 @@
+# Alınan kararlar ve bilinen küçük eksikler
+
+Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satır: karar, nedeni ve yanlışsa ne olacağı.
+
+## Aşama 1
+
+- Setup: depo bostu, ilk commit (belgeler ve Next.js iskeleti) main'e atildi, isler asama-1 dalinda — dal acmak icin bir kok commit gerekir — bedel: yok
+- Pre-flight: gorev 6 binaKurGorsel girdisi parcadan cozulen Bina kaydi olur — oyun yalniz Parca okur — bedel: tur adi
+- Görev 1: baslikler Görev->Görev — SDD betikleri Ingilizce baslik ister — bedel: yok
+- Görev 2: duzeltmelere silYol eklendi; yeralti yapilari ile roof/gate icin genel kural kondu — planin ustGecit/silBina listeleri yetmiyordu — bedel: sundurmalarin alti hep acik gorunur
+- Görev 2: sokakla cakisan 9 bina silindi (yol korundu) — surus oyununda yol onceliklidir, hangisinin guncel oldugu veriden anlasilmiyor — bedel: 5.974 binadan 9'u eksik
+- Görev 4: agac icin island_tree_02 yerine tree_small_02 — sehir agacina daha cok benziyor, yapraklari 6 koseli yuze indirildi — yanlissa yalniz model degisir
+- Görev 4: public/varlik ve public/harita git disinda kalir, npm run varlik + npm run harita ile yeniden uretilir (onbelleksiz de calisir) — depo kucuk kalir — yanlissa: yeni klonda testten once iki komut gerekir
+- Görev 5: asfalt, bordur, kaldirim ve avlu cokgenleri harita aracinda (clipper-lib) hesaplanir, Parca'ya z/k/c alanlari eklenir — kavsaklar serit birlestirmeyle temiz olmaz — yanlissa dosya boyutu artar
+- Görev 5: yukseklik() modul fonksiyonu yerine yolKur'un donusunde — genel durum tutulmaz — yanlissa yalniz imza degisir
+- Görev 5: kotlu yollar (kopru, alt gecit) serit olarak kurulur, zeminde alt gecit oyugu Asama 2'de — ornek bolgede kotlu yol yok — yanlissa Asama 2 uzar
+- Görev 5: OSM'de isaretli gecit az oldugundan cadde-sokak kavsaklarina en az 70 m arayla gecit eklenir — yaya karsiya gecebilsin — yanlissa gercekte olmayan gecitler gorunur
+- Görev 5: binaya 80 cm'den yakin yol boydan boya en cok ucte bir daraltilir — asfaltta disler olusuyordu — yanlissa bazi sokaklar gercekten dar gorunur
+- Görev 6: binaPlani() (saf hesap) + binaGorseli(plan, m, yakin|uzak) + binaCarpisma(plan) — plandaki binaKurGorsel ikiye ayrildi, olculer goruntusuz test edilebilsin — yanlissa yalniz imza degisir
+- Görev 6: OSM taban izi ust katlarin izi sayilir, sokak cephesinde zemin kat 1 m iceride (cikma) — Halkali apartmanlarinda yaygin, kaldirima yer acar — yanlissa bazi binalar gercekten farkli
+- Görev 6: cami bu bolgede yok; kubbe ve minare Asama 2'de — yanlissa Asama 2 uzar
+- Görev 7: ornek bolgenin cevresindeki 16 parca da yuklenir (uzak bina gorunumu, yakina gelince ayrintili) — ufuk bos kalmasin, arac 300 m'de duvara carpmasin — yanlissa acilis suresi artar
+- Görev 7: 3 kademe 2048 golge yerine kamerayi izleyen tek golge haritasi (yuksek 4096/150 m, orta 2048/90 m) — CSM eklentisi malzeme golgelendiricilerimizi eziyor — yanlissa 75 m otesinde golge yok
+- Görev 7: sokak direkleri, agaclar ve dukkan onu esyalari bu gorevde (esya.ts) — tasarim §4a ister, planda gorevi yoktu — yanlissa yalniz ek is
+- Görev 7: telefonda sinir 330 cagri / 900 bin ucgen (golge gecisi dahil, 16 parca) — plandaki 250/600 bin yalniz ornek bolge icindi — yanlissa eski telefonda yavaslar, Gorev 10'da olculur
+- Görev 8: stop seridi ve 34 HLK 000 plaka eklendi — modelin arkasinda lamba gorunmuyordu — yanlissa yalniz ek is
+- Görev 9: Yayalar yol verisi yerine hazir yuruyus agini alir (yayaAgi), gorsel ayri sinifta (Insanlar) — sinamalar ekransiz kosar — yanlissa yalniz imza farki
+- Görev 9: basortulu iki model zaten ortulu geldi, yalniz kasket eklendi; pardosu Görev 4 modelinin uzun kiyafetiyle karsilandi — yanlissa asama 2'de ek kiyafet
+- Görev 9: arac yayaya degmeden 65 m/s2 ile durdurulur — plan "arac durdurulur" der — yanlissa son anda sert duruyor hissi
+- Görev 9: yetiskin hizi 1,13-1,40 m/s (planda 1,1-1,5) — hareket kaydinin kaymadigi aralik — yanlissa fark gorulmez
+- Görev 10: kullanici onaylari onceden verdi, kalite kapisi benim goz kontrolumle gecildi — telefon denemesi sonraya kaldi — yanlissa isik/malzeme degerleri degisir
+- Görev 10: yayin paketinde ikili dosyalar base64 json, _next klasoru kod/ — yayin yeri digerlerini sunmuyor — yanlissa yalniz indirme %33 buyur
+- Görev 10: dalin son incelemesi asama 2-5 sonuna birakildi — tek inceleme butun dala bakar — yanlissa kusurlar gec bulunur
+
+## Aşama 2-5
+
+- Görev 1: Akis ayri sinif degil, Cevre'nin icinde (akit/hazir) — disari tek kapi — yanlissa dosya buyuk kalir
+- Görev 2: yan yana katilan kotlu yollar ayni yukseklige getirildi, egim en cok %12, kopru alti en az 4,35 m — yanlissa rampalar gercekten biraz dik
+- Görev 2: iki katilma kolu (40071075, 858303843) birkac metrede basamakli kaldi — OSM'de kot yok — yanlissa oyuncu orada duvara surtunur
+- Görev 2: harita disindaki 7322 bina uydurmadir, yalniz siluet; sinirda beton bariyer + "YOL KAPALI" — yanlissa gercek disi mahalle gorunur
+- Görev 2: minare/kubbe olculeri taban alanindan turetildi, gercek camilerin birebir kopyasi degil
+- Görev 2: katilan kotlu yollar esitlenirken egim siniri %14, en az aciklik 4,35 m — daha azinda kollar ana rampaya basamakla baglaniyordu; asil hata 40 m'den uzun parcalarin atlanmasiydi — yanlissa birkac kisa rampa gercekte oldugundan dik durur
+- Görev 2: iki katilma kolu (40071075, 858303843) birkac metrelik basamakla kaldi — kot verisi yok — yanlissa o iki yerde arac sarsilir
+- Görev 2: harita disindaki 7322 bina uydurma siluet, sinirda beton bariyer; cami kubbe ve minare olculeri tabandan turetildi — gercek camilerin kopyasi degil
+- Görev 3: butun tasitlar Blender betikleriyle bu proje icin modellendi, CarConcept cikarildi — tek kaynak, markasiz, 2,5 MB — yanlissa hazir bir modelin inceligi kaybedildi
+- Görev 3: plakalarda Q/W/X harfi var (Turkiye'de kullanilmaz) — gercek bir plakaya denk gelmesin — yanlissa dikkatli goz yadirgar
+- Görev 3: motosiklet fizikte dik tutulur, viraja yatis goruntude yapilir — tarayicida gercek denge benzetimi kirilgan — yanlissa asiri yatmada kayma hissi eksik kalir
+- Görev 3: ucuncu ayrinti (uzak, 5 bin ucgenden az) eklendi; ham Blender ciktisi (veri/tasit) git disinda, betikle yeniden uretilir
+- Görev 4: serit agi harita aracinda uretilir (trafik.json, 140 KB); siniflar 0-4, iki yonlu ve 3,95 m'den dar yollara yapay arac girmez — iki arac yan yana sigmiyor — yanlissa bazi ara sokaklar bos kalir.
+- Görev 4: isik evreleri veride yok, uretildi: ana yol 20 sn, digerleri 13 sn, sari 3, bos ara 2, kirmizi+sari 1; geri sayim gostergesi eklendi (Turkiye'de yaygin) — sureler gercegin aynisi degil.
+- Görev 4: trafik araci carpilinca itilir, dortlu yakar, 5 sn sonra yoluna doner ya da gozden uzakta silinir — hasar modeli yok, istenmedi.
+- Görev 4: cevrede 46/24/14 yapay arac (masaustu/telefon/dusuk) — kare hizi gercek cihazda olculmedi.
+- Görev 5: park yerleri harita verisinde yok; sokak kenari/otopark doluluklari uretildi — sokaklar bos gorunurdu — yanlissa sadece gorunum degisir
+- Görev 5: park edilen iki yonlu ara sokaklarda (g>=5.9) trafik seritleri 0.85 m karsi yana kaydirildi — araclar park edene surtmesin — yanlissa seritler orta cizgiye tam oturmaz
+- Görev 5: park etmis tasitlara her zaman binilebilir, hirsizlik/ceza yok — serbest surus — yanlissa kural eklenir
+- Görev 5: trafikteki kullanilan araca binilmez (surucusu var) — istenmeyen siddet ogesi olmasin — yanlissa eklenir
+- Görev 5: 50 sn'den uzun takilan trafik araci oyuncu gormuyorken silinir — seyrek kilitlenmeler birikmesin — yanlissa sadece uzakta arac kaybolur
+- Görev 6: pazar yerleri OSM'de yok, otoparklardan tohumla secildi (16%) — kultur ogesi istendi — yanlissa pazarMi orani/alani degisir
+- Görev 6: hayvan, simit arabasi, cay icen, bayrak ve elektrik telinin yeri uydurma; bayrak olculeri kanundaki oranlardan — veri yok — yanlissa yasam-plani.ts oranlari
+- Görev 6: duran insanlar ve pazarcilar kipirdamaz (tek poza pisirildi) — yuk — yanlissa kosede donuk gorunur
+- Görev 6: sokak hayvani ve pazarci oyuncuya carpinca engeldir (kucuk silindir), ezilmez/uzuntu verici sahne yok
+- Görev 6: telefonda ince parcalar (demir, klima, camasir, baca, gunes) golge dusurmez — 1033k -> 682k ucgen — yanlissa cephe biraz duz gorunur
+- Görev 7: sokak lambalari gercek isik degil, ustten gorunus dokusuna yazilip butun yuzeylerin golgelendiricisine eklenir — yuzlerce isik telefonda cizilemez — yanlissa isik duvarin arkasina gecebilir, lamba golge dusurmez
+- Görev 7: tarih nisan sonu, bir gun 48 dakika, baslangic 10:45 — gokyuzu gorselindeki gunes bu saatte yerinde — yanlissa zaman.ts sabitleri
+- Görev 7: gokyuzu bulutlari tek fotograftan, saatlere gore boyanir; ay hep dolunay ve sabit yerde
+- Görev 7: buyuk haritada "Buraya git" eklendi (istenmedi) — 3 km'lik sehirde gezmek kolaylasir — yanlissa dugme kaldirilir
+- Görev 7: telefonda "Ses kapat" dugmesi Ayarlar'a tasindi (ses duzeyi) — yer yok
+- Görev 7: gece trafik ve yaya azalir (kalabalik egrisi uydurma)
+- Son inceleme: model inmezse 15 sn'de bir sinirsiz yeniden denenir (Minor'dan yukseltildi, sinamasiz) — oyuncunun araci gorunmez kaliyordu — yanlissa bos yere istek
+- Son inceleme: ayni noktada park etmis araca isinlanma/yola donme denenmedi — ustuste binme fizikle ayrilir — yanlissa bir sicrama
+- Son inceleme: ertelenen küçük eksik: elle secilen "Yuksek" yine otomatik dusurulebilir, ayar Yuksek gosterir
+- Son inceleme: ertelenen küçük eksik: kopru ustunde yavas giden oyuncu alttaki kavsagi bekletebilir
+- Son inceleme: ertelenen küçük eksik: ilk yukleme sirasinda vazgecilirse arka plan iscisi acik kalabilir
