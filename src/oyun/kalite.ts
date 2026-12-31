@@ -5,6 +5,9 @@ export interface KaliteAyari {
   doku: "yuksek" | "dusuk";
   golge: number;
   golgeAlani: number;
+  /** Uzak bina golgesi haritasinin boyu; 0 = yok. */ uzakGolge: number;
+  uzakGolgeAlani: number;
+  yumusakGolge: boolean;
   ao: boolean;
   isima: boolean;
   oran: number;
@@ -19,6 +22,9 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     doku: "yuksek",
     golge: 4096,
     golgeAlani: 150,
+    uzakGolge: 2048,
+    uzakGolgeAlani: 760,
+    yumusakGolge: true,
     ao: true,
     isima: true,
     oran: 1.5,
@@ -32,6 +38,9 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     doku: "dusuk",
     golge: 2048,
     golgeAlani: 90,
+    uzakGolge: 1024,
+    uzakGolgeAlani: 520,
+    yumusakGolge: false,
     ao: false,
     isima: false,
     oran: 1.5,
@@ -45,6 +54,9 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     doku: "dusuk",
     golge: 1024,
     golgeAlani: 70,
+    uzakGolge: 0,
+    uzakGolgeAlani: 0,
+    yumusakGolge: false,
     ao: false,
     isima: false,
     oran: 1,

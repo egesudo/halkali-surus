@@ -1,0 +1,144 @@
+// Golgenin iki eki: uzaktaki binalarin seyrek yenilenen golge haritasi ve uzakligiyla yumusayan yakin golge.
+import * as THREE from "three";
+
+/** Uzak golgeye dusen nesnelerin katmani. */
+export const UZAK_KATMAN = 3;
+/** Bina parcasi eklenip cikinca artar; uzak golge yeniden cizilir. */
+export const DEGISIM = { bina: 0 };
+/** x: uzak golge acik, y: bir doku karesi (metre), z: yakin golge yumusak, w: 1/doku boyu. */
+export const GOLGE = {
+  uzakGolgeDoku: { value: null as THREE.Texture | null },
+  uzakGolgeM: { value: new THREE.Matrix4() },
+  golgeAyar: { value: new THREE.Vector4() },
+};
+
+const PARS = /* glsl */ `
+#ifdef USE_SHADOWMAP
+#if NUM_DIR_LIGHT_SHADOWS > 0
+uniform highp sampler2DShadow uzakGolgeDoku;uniform mat4 uzakGolgeM;uniform vec4 golgeAyar;
+float uzakGolge(vec3 gp, vec3 gn) {
+  vec3 w = (vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition, n = (vec4(gn, 0.0) * viewMatrix).xyz;
+  vec3 c = (uzakGolgeM * vec4(w + n * golgeAyar.y * 1.6, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5);
+  float k = smoothstep(0.5, 0.44, max(e.x, e.y));
+  if (k <= 0.0 || c.z > 1.0) return 1.0;
+  c.z -= 0.0006;
+  float t = golgeAyar.w * 0.8;
+  float s = texture(uzakGolgeDoku, c + vec3(-t, -t, 0.0)) + texture(uzakGolgeDoku, c + vec3(t, -t, 0.0)) + texture(uzakGolgeDoku, c + vec3(-t, t, 0.0)) + texture(uzakGolgeDoku, c + vec3(t, t, 0.0));
+  return mix(1.0, s * 0.25, k);
+}
+vec2 vogel(float i, float n, float a) { float t = i * 2.39996 + a; return sqrt((i + 0.5) / n) * vec2(cos(t), sin(t)); }
+float yumusakGolge(sampler2D m, vec2 boy, float bias, vec4 sc) {
+  sc.xyz /= sc.w; sc.z += bias;
+  vec2 e = abs(sc.xy - 0.5);
+  if (max(e.x, e.y) > 0.5 || sc.z > 1.0) return 1.0;
+  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853, b = 0.0, k = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float z = unpackRGBAToDepth(texture2D(m, sc.xy + vogel(float(i), 8.0, a) * 7.0 / boy));
+    if (z < sc.z) { b += z; k += 1.0; }
+  }
+  if (k < 0.5) return 1.0;
+  float r = clamp((sc.z - b / k) * 90.0, 1.1, 7.0), s = 0.0;
+  for (int i = 0; i < 16; i++) s += step(sc.z, unpackRGBAToDepth(texture2D(m, sc.xy + vogel(float(i), 16.0, a) * r / boy)));
+  return s / 16.0;
+}
+#endif
+#endif`;
+
+// Tek gunes isigi: yakin golge kutusunun kenarinda uzak golgeye gecilir, isik hesabi bir kez yapilir.
+{
+  const C = THREE.ShaderChunk as Record<string, string>,
+    eski =
+      "getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )";
+  if (!C.shadowmap_pars_fragment.includes("uzakGolgeDoku")) {
+    if (!C.lights_fragment_begin.includes(eski)) throw new Error("golge parcasi bulunamadi");
+    C.shadowmap_pars_fragment += PARS;
+    C.lights_fragment_begin = C.lights_fragment_begin.replace(
+      `directLight.color *= ( directLight.visible && receiveShadow ) ? ${eski} : 1.0;`,
+      /* glsl */ `if ( directLight.visible && receiveShadow ) {
+			vec2 gk = abs( vDirectionalShadowCoord[ i ].xy / vDirectionalShadowCoord[ i ].w - 0.5 );
+			float gw = golgeAyar.x * smoothstep( 0.4, 0.49, max( gk.x, gk.y ) ), gs = 1.0;
+			if ( gw < 1.0 ) gs = golgeAyar.z > 0.5 ? yumusakGolge( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] ) : ${eski};
+			if ( gw > 0.0 ) gs = mix( gs, uzakGolge( geometryPosition, geometryNormal ), gw );
+			directLight.color *= gs;
+		}`,
+    );
+  }
+}
+
+const UST = 420;
+export class UzakGolge {
+  readonly matris = new THREE.Matrix4();
+  kirli = true;
+  private k: THREE.OrthographicCamera;
+  private yon = new THREE.Vector3();
+  private goz = new THREE.Vector3();
+  private surum = -1;
+  private hedef?: THREE.WebGLRenderTarget;
+  private mt = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  constructor(
+    private boyut: number,
+    private alan: number,
+  ) {
+    const y = alan / 2;
+    this.k = new THREE.OrthographicCamera(-y, y, y, -y, 1, UST * 2);
+    this.k.layers.set(UZAK_KATMAN);
+  }
+  /** Gunes 0,4 dereceden ya da goz 60 metreden cok oynadiysa haritayi yeni yere tasir ve dogru doner. */
+  guncelle(yon: THREE.Vector3, goz: THREE.Vector3): boolean {
+    if (
+      !this.kirli &&
+      this.surum === DEGISIM.bina &&
+      this.yon.dot(yon) > Math.cos((0.4 * Math.PI) / 180) &&
+      Math.hypot(goz.x - this.goz.x, goz.z - this.goz.z) < 60
+    )
+      return false;
+    this.kirli = false;
+    this.surum = DEGISIM.bina;
+    this.yon.copy(yon);
+    this.goz.copy(goz);
+    const kare = this.alan / this.boyut,
+      sag = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), yon).normalize(),
+      ust = new THREE.Vector3().crossVectors(yon, sag),
+      o = new THREE.Vector3(goz.x, 0, goz.z),
+      h = new THREE.Vector3()
+        .addScaledVector(sag, Math.round(o.dot(sag) / kare) * kare)
+        .addScaledVector(ust, Math.round(o.dot(ust) / kare) * kare)
+        .addScaledVector(yon, o.dot(yon));
+    this.k.position.copy(h).addScaledVector(yon, UST);
+    this.k.up.copy(ust);
+    this.k.lookAt(h);
+    this.k.updateMatrixWorld();
+    this.matris
+      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(this.k.projectionMatrix)
+      .multiply(this.k.matrixWorldInverse);
+    return true;
+  }
+  ciz(r: THREE.WebGLRenderer, s: THREE.Scene) {
+    if (!this.hedef) {
+      const d = new THREE.DepthTexture(this.boyut, this.boyut, THREE.UnsignedIntType);
+      d.compareFunction = THREE.LessEqualCompare;
+      d.minFilter = d.magFilter = THREE.LinearFilter;
+      this.hedef = new THREE.WebGLRenderTarget(this.boyut, this.boyut, { depthTexture: d, generateMipmaps: false });
+    }
+    const eski = { h: r.getRenderTarget(), m: s.overrideMaterial, g: r.shadowMap.autoUpdate, a: r.autoClear };
+    s.overrideMaterial = this.mt;
+    r.shadowMap.autoUpdate = false;
+    r.autoClear = true;
+    r.setRenderTarget(this.hedef);
+    r.render(s, this.k);
+    r.setRenderTarget(eski.h);
+    s.overrideMaterial = eski.m;
+    r.shadowMap.autoUpdate = eski.g;
+    r.autoClear = eski.a;
+    GOLGE.uzakGolgeDoku.value = this.hedef.depthTexture;
+    GOLGE.uzakGolgeM.value.copy(this.matris);
+  }
+  kapat() {
+    if (this.hedef && GOLGE.uzakGolgeDoku.value === this.hedef.depthTexture) GOLGE.uzakGolgeDoku.value = null;
+    this.hedef?.depthTexture?.dispose();
+    this.hedef?.dispose();
+    this.mt.dispose();
+  }
+}

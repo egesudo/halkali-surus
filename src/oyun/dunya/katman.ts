@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { DEGISIM, UZAK_KATMAN } from "../golge";
 import type { Malzemeler } from "./malzeme";
 import { parcaTuru, uzakParcala, yakinParcala } from "./bina";
 import type { BinaPlani } from "./plan";
@@ -88,6 +89,7 @@ export class BinaKatmani {
         mt,
       );
       o.castShadow = o.receiveShadow = true;
+      o.layers.enable(UZAK_KATMAN);
       o.sortObjects = false;
       this.grup.add(o);
       return o;
@@ -116,6 +118,7 @@ export class BinaKatmani {
     cephe.computeBoundingSphere();
     kiremit.computeBoundingSphere();
     this.parcalar.set(ad, { kayitlar, cephe, kiremit });
+    DEGISIM.bina++;
   }
   cikar(ad: string) {
     const q = this.parcalar.get(ad);
@@ -144,6 +147,7 @@ export class BinaKatmani {
     const y = yakinParcala([this.b.get(i)!.p]),
       duvar = new THREE.Mesh(y.siva.geo(), this.m.siva);
     duvar.castShadow = duvar.receiveShadow = true;
+    duvar.layers.enable(UZAK_KATMAN);
     this.grup.add(duvar);
     this.yakin.set(i, {
       duvar,

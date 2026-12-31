@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import type { KaliteAyari } from "./kalite";
 import "./gece";
+import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
 import { ikili } from "./yukle";
 import { ILK_SAAT, isikDurumu, type IsikDurumu } from "./zaman";
@@ -32,6 +33,7 @@ export class Isik {
   private birlesim?: EffectComposer;
   private alan = 100;
   private boyut = 2048;
+  private uzak?: UzakGolge;
   private atik: { dispose(): void }[] = [];
   private yari = new THREE.HemisphereLight(0xbfd4ea, 0x8a8378, 0.35);
   private gok = new Gokyuzu(GUNES);
@@ -57,7 +59,8 @@ export class Isik {
   }
   /** Gunun saatine gore isik, gok ve sis; her karede cagrilabilir. */
   saat(d: IsikDurumu) {
-    this.yon.copy(d.yon);
+    // Kucuk adimlarla: her karede donen golge haritasi kenarlari titretir
+    if (this.yon.dot(d.yon) < 0.9999997) this.yon.copy(d.yon);
     this.gunes.color.copy(d.isik);
     this.gunes.intensity = d.guc;
     this.yari.color.copy(d.yariUst);
@@ -76,6 +79,10 @@ export class Isik {
       ikili(kok + "gok/isik.hdr", (a) => new HDRLoader().loadAsync(a)),
       ikili(`${kok}gok/gorunum-${doku}.webp`, (a) => new THREE.TextureLoader().loadAsync(a)),
     ]);
+    // Resimdeki gunes kirpilir: golgesiz ikinci bir gunes olup butun golgeleri aciyordu. Gunesi yalniz `gunes` isigi verir.
+    const v = h.image.data as Uint16Array,
+      ust = THREE.DataUtils.toHalfFloat(12);
+    for (let i = 0; i < v.length; i++) if (v[i] > ust) v[i] = ust;
     h.mapping = g.mapping = THREE.EquirectangularReflectionMapping;
     g.colorSpace = THREE.SRGBColorSpace;
     const p = new THREE.PMREMGenerator(this.r),
@@ -96,6 +103,14 @@ export class Isik {
     const y = a.golgeAlani / 2;
     Object.assign(g.camera, { left: -y, right: y, top: y, bottom: -y });
     g.camera.updateProjectionMatrix();
+    this.uzak?.kapat();
+    this.uzak = a.uzakGolge ? new UzakGolge(a.uzakGolge, a.uzakGolgeAlani) : undefined;
+    GOLGE.golgeAyar.value.set(
+      a.uzakGolge ? 1 : 0,
+      a.uzakGolgeAlani / (a.uzakGolge || 1),
+      a.yumusakGolge ? 1 : 0,
+      1 / (a.uzakGolge || 1),
+    );
     this.birlesim?.dispose();
     const b = (this.birlesim = new EffectComposer(this.r, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }));
     const w = this.r.domElement.clientWidth || 1,
@@ -151,9 +166,11 @@ export class Isik {
     this.gunes.target.position.set(0, 0, 0).addScaledVector(sag, a).addScaledVector(ust, b).addScaledVector(Y, c);
     this.gunes.position.copy(this.gunes.target.position).addScaledVector(Y, 150);
     this.gunes.target.updateMatrixWorld();
+    if (this.gunes.intensity > 0 && this.uzak?.guncelle(Y, this.k.position)) this.uzak.ciz(this.r, this.s);
     this.birlesim?.render(dt);
   }
   kapat() {
+    this.uzak?.kapat();
     this.birlesim?.dispose();
     this.gok.kapat();
     this.gunes.dispose();

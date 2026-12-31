@@ -1,5 +1,6 @@
 // Tek harita parcasinin butun hesabi: iscide (Web Worker) ya da sinamada calisir. Sonuc duz veridir, kopyasiz aktarilir.
 import * as THREE from "three";
+import { UZAK_KATMAN } from "../golge";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
@@ -245,6 +246,7 @@ export function meshKur(v: MeshVerisi, m: Malzemeler): THREE.Mesh {
   o.userData = v.ek;
   o.renderOrder = v.sira;
   o.castShadow = v.golge;
+  if (v.ad === "simge-tas" || v.ad === "simge-parlak") o.layers.enable(UZAK_KATMAN);
   o.receiveShadow = true;
   return o;
 }
