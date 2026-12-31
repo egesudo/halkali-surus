@@ -1,0 +1,51 @@
+// Ilk kareden sonra inen varliklar: gok, agac, insan, trafik agi, kroki, tasit modelleri. Biri inmezse oyun onsuz surer.
+import type { Kroki } from "../../ortak/bicim";
+import { haritaCiz } from "../kroki";
+import { TasitCizer, TasitModelleri } from "../tasit";
+import type { TrafikAgi } from "../trafik/serit";
+import { Insanlar } from "../yaya/insanlar";
+import { dene, json, model } from "../yukle";
+import type { Baglam } from "./baglam";
+
+export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<unknown>, trafikKur: (ag: TrafikAgi) => void) {
+  const { kok, doku: d, oy, cevre, yasam } = b,
+    yuksek = d === "yuksek",
+    glb = (ad: string) => model(`${kok}varlik/model/${ad}.glb`, sinyal);
+  const agac = async () => {
+    const [yakin, orta] = await Promise.all([glb(`agac-${d}`), glb(`agac-${yuksek ? "dusuk" : "uzak"}`)]);
+    if (!b.kapaliMi()) cevre.esya.agacKur(yakin.scene, orta.scene, b.r);
+  };
+  const sokak = async () => {
+    const [a, u] = await Promise.all([glb(`yasam-${d}`), ...(yuksek ? [glb("yasam-dusuk")] : [])]);
+    if (!b.kapaliMi()) yasam.modelKur(a, u);
+  };
+  const insanlar = async () => {
+    const y = await Insanlar.yukle(kok, d, sinyal, cevre.ag, cevre.yukseklik, oy.konum);
+    if (b.kapaliMi()) return y.kapat();
+    b.insanlar = y;
+    yasam.pozKur(y.pozlar());
+    b.kisi = y.kisiYap(Math.random() < 0.5 ? "genc_kadin" : "genc_erkek");
+    b.kisi.grup.visible = false;
+    b.s.add(y.grup, b.kisi.grup);
+  };
+  const trafik = async () => {
+    const ag = await dene(() => json<TrafikAgi>(`${kok}harita/trafik.json`, sinyal), sinyal);
+    b.serit = ag.s;
+    trafikKur(ag);
+  };
+  const kroki = async () => {
+    const q = await dene(() => json<Kroki>(`${kok}harita/kroki.json`, sinyal), sinyal);
+    if (b.kapaliMi()) return;
+    const yon = () => Math.PI - (oy.arac ? oy.arac.yon : b.takip.bakisYonu);
+    b.harita = { resim: haritaCiz(q, cevre.temel), konum: () => ({ x: oy.konum.x, z: oy.konum.z, yon: yon() }) };
+    b.bildir({ harita: true });
+  };
+  const tasitlar = async () => {
+    const g = await TasitModelleri.yukle(kok, d, sinyal);
+    if (b.kapaliMi()) return g.kapat();
+    b.cizer = new TasitCizer(g);
+    b.s.add(b.cizer.grup);
+  };
+  const gok = dene(() => b.isik.yukle(`${kok}varlik/`, d), sinyal);
+  return Promise.allSettled([gok, agac(), hazir, sokak(), insanlar(), trafik(), kroki(), tasitlar()]);
+}

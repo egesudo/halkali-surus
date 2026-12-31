@@ -1,10 +1,54 @@
 import { expect, test } from "vitest";
 import { KaliteSecici } from "../src/oyun/kalite";
-const kos = (k: KaliteSecici, ms: number, sn: number) => { for (let t = 0; t < sn * 1000; t += ms) k.kare(ms); return k.basamak; };
-test("2 saniye yavas kare bir basamak indirir, en altta kalir", () => { const k = new KaliteSecici("yuksek"); expect(kos(k, 40, 1.8)).toBe("yuksek"); expect(kos(k, 40, 0.4)).toBe("orta"); expect(kos(k, 40, 3)).toBe("dusuk"); expect(kos(k, 60, 9)).toBe("dusuk"); });
-test("10 saniye hizli kare bir basamak cikarir, tavani asmaz, gidip gelmez", () => {
-  const k = new KaliteSecici("orta", "yuksek"); expect(kos(k, 10, 9.5)).toBe("orta"); expect(kos(k, 10, 1)).toBe("yuksek");
-  const t = new KaliteSecici("orta", "orta"); expect(kos(t, 10, 30)).toBe("orta");
-  kos(k, 40, 2.2); expect(k.basamak).toBe("orta"); expect(kos(k, 10, 12)).toBe("orta"); // bir kez inilen basamaga hemen donulmez
+const kos = (k: KaliteSecici, ms: number, sn: number) => {
+  for (let t = 0; t < sn * 1000; t += ms) k.kare(ms);
+  return k.basamak;
+};
+const hal = (k: KaliteSecici) => `${k.basamak} ${k.oran}`;
+test("yavas karede once cozunurluk iner, sonra basamak; en altta kalir", () => {
+  const k = new KaliteSecici("yuksek");
+  kos(k, 40, 1.8);
+  expect(hal(k)).toBe("yuksek 1");
+  kos(k, 40, 0.4);
+  expect(hal(k)).toBe("yuksek 0.85");
+  kos(k, 40, 2);
+  expect(hal(k)).toBe("yuksek 0.7");
+  kos(k, 40, 2);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 60, 30);
+  expect(hal(k)).toBe("dusuk 0.7");
 });
-test("arka plandan donen uzun kare sayilmaz", () => { const k = new KaliteSecici("yuksek"); for (let i = 0; i < 20; i++) k.kare(4000); expect(k.basamak).toBe("yuksek"); });
+test("hizli karede cozunurluk geri cikar, sonra basamak; tavan asilmaz, inilen basamaga donulmez", () => {
+  const k = new KaliteSecici("orta", "yuksek");
+  kos(k, 40, 2.1);
+  expect(hal(k)).toBe("orta 0.85");
+  kos(k, 10, 10.1);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 10, 10.1);
+  expect(hal(k)).toBe("yuksek 1");
+  kos(k, 40, 6.2);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 10, 30);
+  expect(hal(k)).toBe("orta 1");
+  const t = new KaliteSecici("orta", "orta");
+  expect(kos(t, 10, 30)).toBe("orta");
+});
+test("arka plandan donen uzun kare sayilmaz", () => {
+  const k = new KaliteSecici("yuksek");
+  for (let i = 0; i < 20; i++) k.kare(4000);
+  expect(k.basamak).toBe("yuksek");
+});
+test("60 Hz ekranda da cozunurluk geri cikar; geri cikis tutmazsa bekleme uzar", () => {
+  const k = new KaliteSecici("orta", "yuksek");
+  kos(k, 40, 2.1);
+  expect(hal(k)).toBe("orta 0.85");
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 40, 2.1);
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 0.85");
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 16.7, 60);
+  expect(hal(k)).toBe("orta 1");
+});

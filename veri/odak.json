@@ -1,0 +1,8 @@
+{
+  "alanlar": [
+    { "ad": "Halkalı Meydan", "enlem": 41.0357, "boylam": 28.7885, "r": 260 },
+    { "ad": "1. Karadut Sokağı", "enlem": 41.0356, "boylam": 28.7967, "r": 240 }
+  ],
+  "meydan": [1365718060, 316650290],
+  "not": "alanlar: caddeye bakan binaların zemin katı dükkândır. meydan: taş döşeli açık alan yapılan OSM parkları (kavşaktaki küçük park ve Merkez Parkı)."
+}

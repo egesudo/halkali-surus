@@ -3,26 +3,89 @@ import type { Nokta } from "./geo";
 
 export const PARCA = 250;
 export type BinaTuru = "konut" | "cami" | "sanayi" | "kamu";
-export interface BinaKaydi { i: number; t: BinaTuru; p: number[]; d?: number[][]; a?: number; h: number; s?: 1 }
+export interface BinaKaydi {
+  i: number;
+  t: BinaTuru;
+  p: number[];
+  d?: number[][];
+  a?: number;
+  h: number;
+  s?: 1;
+}
 /** once/sonra: komsu dugum (ek yerinde kose acisi ayni ciksin); m0: yolun basindan uzaklik, metre. */
-export interface YolParcasi { i: number; s: number; g: number; k: -1 | 0 | 1; t: 0 | 1; n: number; ad?: number; p: number[]; y?: number[]; once?: [number, number]; sonra?: [number, number]; m0: number }
+export interface YolParcasi {
+  i: number;
+  s: number;
+  g: number;
+  k: -1 | 0 | 1;
+  t: 0 | 1;
+  n: number;
+  ad?: number;
+  p: number[];
+  y?: number[];
+  once?: [number, number];
+  sonra?: [number, number];
+  m0: number;
+}
 /** Uc veya daha cok kolun birlestigi dugum. */
-export interface Kavsak { p: [number, number]; y: number; r: number; s: number; n: number }
+export interface Kavsak {
+  p: [number, number];
+  y: number;
+  r: number;
+  s: number;
+  n: number;
+}
 export type NoktaTuru = "agac" | "isik" | "durak" | "gecit" | "gar";
-export interface NoktaKaydi { t: NoktaTuru; p: [number, number]; ad?: string }
+export interface NoktaKaydi {
+  t: NoktaTuru;
+  p: [number, number];
+  ad?: string;
+}
 export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "toprak" | "saha" | "su";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
-export interface ZeminKaydi { m: ZeminTuru; r: number[][] }
+export interface ZeminKaydi {
+  m: ZeminTuru;
+  r: number[][];
+}
 /** Yaya gecidi: orta nokta ve yolun yonu (radyan), asfalt eni; olcu cm, dunya koordinati. */
-export interface GecitKaydi { p: [number, number]; a: number; g: number }
-/** z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
-export interface Parca { b: BinaKaydi[]; y: YolParcasi[]; d: Kavsak[]; n: NoktaKaydi[]; z?: ZeminKaydi[]; k?: number[][]; c?: GecitKaydi[] }
-export type AlanTuru = "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
-export interface AlanKaydi { t: AlanTuru; p: number[] }
-export interface Temel { surum: number; parcalar: string[]; adlar: string[]; alanlar: AlanKaydi[]; raylar: number[][]; bariyer: [x: number, z: number, aci: number][]; sinirlar: { ad: string; p: number[] }[] }
+export interface GecitKaydi {
+  p: [number, number];
+  a: number;
+  g: number;
+}
+/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi), sonra parcanin kosesinden cm olarak x, z. */
+export type CizgiKaydi = number[];
+/** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
+export interface Parca {
+  b: BinaKaydi[];
+  y: YolParcasi[];
+  d: Kavsak[];
+  n: NoktaKaydi[];
+  z?: ZeminKaydi[];
+  k?: number[][];
+  c?: GecitKaydi[];
+  w?: CizgiKaydi[];
+}
+export type AlanTuru = "meydan" | "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
+export interface AlanKaydi {
+  t: AlanTuru;
+  p: number[];
+}
+export interface Temel {
+  surum: number;
+  parcalar: string[];
+  adlar: string[];
+  alanlar: AlanKaydi[];
+  raylar: number[][];
+  bariyer: [x: number, z: number, aci: number][];
+  sinirlar: { ad: string; p: number[] }[];
+}
 
 /** Oyun ici harita: y = [sinif, ad ya da -1, x, z...] metre; g = duraklar. */
-export interface Kroki { y: number[][]; g: [number, number, string][] }
+export interface Kroki {
+  y: number[][];
+  g: [number, number, string][];
+}
 
 export const parcaAdi = (x: number, z: number) => `${Math.floor(x / PARCA)}_${Math.floor(z / PARCA)}`;
 export const duz = (p: Nokta[]) => p.flatMap((q) => [Math.round(q[0] * 10), Math.round(q[1] * 10)]);

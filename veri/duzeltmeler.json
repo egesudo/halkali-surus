@@ -11,7 +11,15 @@
     543517098,
     549910435,
     555295650,
-    556253059
+    556253059,
+    543517115,
+    543517117,
+    547176862,
+    547748074,
+    547748080,
+    547180641,
+    544872525,
+    544872523
   ],
   "silYol": [
     1493616088,
@@ -32,6 +40,14 @@
     "556253059": "Ersin Sokağı içinden geçiyor",
     "1493616088": "Hastane içinde kalan servis yolu",
     "1499244645": "Hastane içinde kalan servis yolu",
-    "1086068949": "20 katlı bloğun içine giren kısa servis yolu"
+    "1086068949": "20 katlı bloğun içine giren kısa servis yolu",
+    "543517115": "Biga Sokak içinden geçiyor",
+    "543517117": "Biga Sokak içinden geçiyor",
+    "547176862": "Biga Sokak içinden geçiyor",
+    "547748074": "Biga Sokak içinden geçiyor",
+    "547748080": "Biga Sokak içinden geçiyor",
+    "547180641": "Biga Sokak içinden geçiyor",
+    "544872525": "96020684 numaralı sokak içinden geçiyor",
+    "544872523": "Nayman Sokağı içinden geçiyor"
   }
 }

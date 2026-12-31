@@ -1,0 +1,238 @@
+// Gozle gorulen etkiler: carpma ezikleri, kivilcim, lastik dumani ve izi, toz, islak yolda serpinti.
+import * as THREE from "three";
+import type RAPIER from "@dimforge/rapier3d-compat";
+import type { Arac } from "../fizik/arac";
+import { carpmaYerel, Hasar } from "../hasar";
+import { AYARLAR } from "../kalite";
+import { LastikIzi } from "../lastik-izi";
+import { Parcacik, TUR } from "../parcacik";
+import { Savrulan } from "../savrulan";
+import { TASITLAR } from "../tasitlar";
+import type { Baglam } from "./baglam";
+
+const r = (a = 1) => (Math.random() - 0.5) * 2 * a;
+interface Darbe {
+  p: THREE.Vector3;
+  /** Araca gelen toplam hiz degisimi. */ itme: THREE.Vector3;
+  guc: number;
+  sakin: number;
+  oteki?: RAPIER.RigidBody;
+}
+export class EtkiSistemi {
+  readonly parcacik: Parcacik;
+  readonly iz = new LastikIzi();
+  readonly savrulan: Savrulan;
+  private darbe?: Darbe;
+  private birikim = new Map<string, number>();
+  private oran: number;
+  private v = new THREE.Vector3();
+  private surtunen = 0;
+  constructor(private b: Baglam) {
+    this.oran = Math.min(1, AYARLAR[b.secici.basamak].damla / 3600);
+    this.parcacik = new Parcacik(Math.round(160 + 540 * this.oran));
+    this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad));
+    b.s.add(this.parcacik.mesh, this.iz.mesh, this.savrulan.grup);
+    b.kapatilacak.push(() => {
+      this.parcacik.kapat();
+      this.iz.kapat();
+      this.savrulan.kapat();
+    });
+  }
+  /** Fizik adimindan once. */
+  once(arac: Arac, hiz: THREE.Vector3) {
+    for (const e of this.savrulan.vur(arac.konum, arac.yon, arac.a.govde, hiz)) {
+      this.b.carpma = Math.max(this.b.carpma, Math.min(6, 1.5 + hiz.length() * 0.25));
+      if (e.ad !== "kasa") continue;
+      const y = arac.konum.y;
+      for (let i = 0; i < 26 * this.oran + 6; i++)
+        this.parcacik.at(
+          TUR.meyve,
+          e.x + r(0.7),
+          y + 0.8,
+          e.z + r(0.3),
+          hiz.x * 0.6 + r(2),
+          2 + Math.random() * 2.5,
+          hiz.z * 0.6 + r(2),
+          2.6,
+          0.045,
+          1,
+          y + 0.04,
+        );
+    }
+  }
+  /** Fizik adimindan sonra: hiz degisimi carpmaysa birikir, carpma bitince kaportaya islenir. */
+  sonra(arac: Arac, once: THREE.Vector3, dt: number) {
+    const s = arac.govde.linvel(),
+      dv = this.v.set(s.x - once.x, 0, s.z - once.z),
+      kayip = dv.length(),
+      hizli = Math.hypot(s.x, s.z) > 3 && this.b.sayac % 3 === 0;
+    if (kayip > 0.3 || hizli) {
+      const t = this.b.f.temaslar(arac.carpici).filter((q) => Math.abs(q.n.y) < 0.75);
+      this.surtunen = t.length ? 0.12 : this.surtunen;
+      if (t.length && kayip > 0.3) {
+        const p = new THREE.Vector3();
+        let w = 0;
+        for (const q of t) {
+          const g = q.guc + 1e-3;
+          p.addScaledVector(q.p, g);
+          w += g;
+        }
+        p.divideScalar(w);
+        const d = (this.darbe ??= { p, itme: new THREE.Vector3(), guc: 0, sakin: 0 });
+        d.p.lerp(p, kayip / (kayip + d.guc));
+        d.itme.add(dv);
+        d.guc = d.itme.length();
+        d.sakin = 0;
+        d.oteki ??= t.find((q) => q.oteki?.isDynamic())?.oteki;
+      }
+      if (t.length && hizli) this.kivilcim(t[0].p, s, 2, 0.5);
+    }
+    this.surtunen = Math.max(0, this.surtunen - dt);
+    if (this.darbe && (this.darbe.sakin += dt) > 0.06) this.isle(arac, this.darbe);
+  }
+  private kivilcim(p: THREE.Vector3, h: { x: number; y: number; z: number }, n: number, guc: number) {
+    for (let i = 0; i < n * (0.4 + 0.6 * this.oran); i++)
+      this.parcacik.at(
+        TUR.kivilcim,
+        p.x,
+        p.y,
+        p.z,
+        h.x * 0.5 + r(3.4 * guc + 1),
+        1 + Math.random() * 4 * guc,
+        h.z * 0.5 + r(3.4 * guc + 1),
+        0.25 + Math.random() * 0.4,
+        0.011,
+        1,
+        this.b.oy.konum.y,
+      );
+  }
+  private isle(arac: Arac, d: Darbe) {
+    this.darbe = undefined;
+    const { oy, park, trafik } = this.b,
+      T = TASITLAR[oy.kimlik.ad];
+    (oy.kimlik.hasar ??= new Hasar()).ekle(...carpmaYerel(arac.konum, arac.donus, d.p, d.itme, T.olcu), d.guc);
+    if (d.oteki) {
+      const q = park.govdeden(d.oteki.handle) ?? trafik?.govdeden(d.oteki.handle);
+      if (q)
+        (q.cizim.hasar ??= new Hasar()).ekle(
+          ...carpmaYerel(q.p, q.q, d.p, d.itme.clone().negate(), TASITLAR[q.ad].olcu),
+          Math.min(14, (d.guc * T.ayar.kutle) / TASITLAR[q.ad].ayar.kutle),
+        );
+    }
+    if (d.guc < 1.6) return;
+    const y = arac.konum.y,
+      h = arac.hizVektoru(new THREE.Vector3());
+    this.kivilcim(d.p, h, Math.min(46, d.guc * 5), Math.min(1, d.guc / 8));
+    for (let i = 0; i < Math.min(26, d.guc * 2.4) * this.oran; i++)
+      this.parcacik.at(
+        i % 3 ? TUR.kirinti : TUR.cam,
+        d.p.x + r(0.3),
+        d.p.y + r(0.15),
+        d.p.z + r(0.3),
+        h.x * 0.4 + r(2.6),
+        1 + Math.random() * 3,
+        h.z * 0.4 + r(2.6),
+        1.6 + Math.random(),
+        0.018 + Math.random() * 0.025,
+        1,
+        y,
+      );
+  }
+  /** Saniyede `hiz` parcacik; kareler arasi kesir birikir. */
+  private kac(ad: string, hiz: number, dt: number) {
+    const t = (this.birikim.get(ad) ?? 0) + hiz * dt * (0.35 + 0.65 * this.oran),
+      n = Math.floor(t);
+    this.birikim.set(ad, t - n);
+    return Math.min(4, n);
+  }
+  get surtme() {
+    return this.surtunen > 0;
+  }
+  guncelle(dt: number) {
+    const { oy, hava, gun, trafik, k } = this.b,
+      { arac } = oy,
+      P = this.parcacik;
+    this.savrulan.ciz(oy.konum);
+    if (arac && dt > 0) {
+      const h = arac.hizVektoru(this.v),
+        v = Math.hypot(h.x, h.z),
+        yon = new THREE.Vector3(h.x, 0, h.z).normalize();
+      arac.tekerler.forEach((t, i) => {
+        const yer = t.yer,
+          kay = t.temas && v > 1.5 ? Math.max(0, t.kayma - 1.25) : 0,
+          sert = t.tutus > 0.62,
+          kuru = 1 - hava.islak;
+        const g = Math.min(1, kay * 0.55);
+        this.iz.cek(i, yer, yon, 0.17, sert && v > 1.5 ? g * (0.2 + 0.6 * kuru) : 0);
+        for (let n = sert && kuru > 0.5 && g > 0.15 ? this.kac(`d${i}`, 46 * g, dt) : 0; n > 0; n--)
+          P.at(
+            TUR.duman,
+            yer.x,
+            yer.y + 0.08,
+            yer.z,
+            h.x * 0.25 + r(0.7),
+            0.5 + Math.random() * 0.6,
+            h.z * 0.25 + r(0.7),
+            0.9 + Math.random() * 0.8,
+            0.26,
+            0.2 * g,
+          );
+        if (!t.temas || v < 4) return;
+        for (let n = !sert ? this.kac(`t${i}`, Math.min(26, v * 1.6) * (0.3 + kuru), dt) : 0; n > 0; n--)
+          P.at(
+            TUR.toz,
+            yer.x,
+            yer.y + 0.06,
+            yer.z,
+            h.x * 0.3 + r(0.8),
+            0.6 + Math.random() * 0.8,
+            h.z * 0.3 + r(0.8),
+            0.8 + Math.random() * 0.7,
+            0.24,
+            0.26,
+          );
+        this.serpinti(`s${i}`, yer.x, yer.y, yer.z, h.x, h.z, v, dt, hava.islak);
+      });
+    } else if (!arac) {
+      this.darbe = undefined;
+      for (let i = 0; i < 4; i++) this.iz.cek(i, oy.konum, oy.konum, 0, 0);
+    }
+    if (hava.islak > 0.3 && trafik && dt > 0)
+      for (const a of trafik.t.liste) {
+        if (a.v < 5) continue;
+        const q = trafik.t.kutu(a);
+        if (Math.hypot(q.x - k.position.x, q.z - k.position.z) > 45) continue;
+        const s = Math.sin(q.yon),
+          c = Math.cos(q.yon);
+        for (const w of [1, -1])
+          this.serpinti(
+            `q${a.id}${w}`,
+            q.x - s * a.boy * 0.42 + c * w * a.en * 0.4,
+            q.y,
+            q.z - c * a.boy * 0.42 - s * w * a.en * 0.4,
+            s * a.v,
+            c * a.v,
+            a.v,
+            dt,
+            hava.islak,
+          );
+      }
+    P.guncelle(dt, gun.sis, 0.03 * gun.lamba);
+  }
+  private serpinti(ad: string, x: number, y: number, z: number, hx: number, hz: number, v: number, dt: number, islak: number) {
+    if (islak < 0.3 || v < 5) return;
+    for (let n = this.kac(ad, Math.min(34, v * 1.9) * islak, dt); n > 0; n--)
+      this.parcacik.at(
+        TUR.su,
+        x + r(0.08),
+        y + 0.1,
+        z + r(0.08),
+        hx * 0.45 + r(0.6),
+        0.7 + Math.random() * v * 0.09,
+        hz * 0.45 + r(0.6),
+        0.45 + Math.random() * 0.4,
+        0.17,
+        0.13 + Math.min(0.12, v * 0.006),
+      );
+  }
+}

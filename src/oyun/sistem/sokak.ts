@@ -1,0 +1,93 @@
+// Sokaktaki canlilar: trafik, yuruyenler, sokak hayati ve araçtan inen oyuncunun govdesi.
+import * as THREE from "three";
+import { AYARLAR } from "../kalite";
+import { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
+import type { TrafikAgi } from "../trafik/serit";
+import { Trafik, type Engel, type YolYayasi } from "../trafik/trafik";
+import { aracDurumu, type AracDurumu } from "../yaya/yuruyus";
+import { secenek } from "../yukle";
+import { kalabalik } from "../zaman";
+import type { Baglam } from "./baglam";
+
+export class SokakSistemi {
+  private hiz = new THREE.Vector3();
+  constructor(private b: Baglam) {}
+
+  trafikKur(ag: TrafikAgi) {
+    const { b } = this,
+      { k } = b;
+    if (b.kapaliMi() || secenek("trafiksiz")) return;
+    const t = new Trafik(ag, AYARLAR[b.secici.basamak].trafik, Math.floor(Math.random() * 1e9)),
+      kesit = new THREE.Frustum(),
+      mt = new THREE.Matrix4(),
+      kure = new THREE.Sphere(new THREE.Vector3(), 6);
+    t.gizli = (x, z, u) => {
+      if (u > 260) return true;
+      kesit.setFromProjectionMatrix(mt.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse));
+      kure.center.set(x, 1, z);
+      return !kesit.intersectsSphere(kure);
+    };
+    b.trafik = new TrafikAraclari(t, b.f, b.cevre);
+    b.direkler = new IsikDirekleri(t, b.cevre, b.f);
+    b.s.add(b.direkler.grup);
+  }
+
+  /** Yayalar gecitteki trafik isigini gorur; bag bir kez kurulur. */
+  private isikBagla() {
+    const y = this.b.insanlar?.yuruyus,
+      t = this.b.trafik!.t;
+    if (!y || y.isikli) return;
+    const yer = new Map<object, number>();
+    y.isikli = true;
+    y.isik = (g) => {
+      let i = yer.get(g);
+      if (i === undefined) {
+        i = t.ag.c.findIndex((c) => Math.hypot(c.p[0] / 100 - g.p[0], c.p[1] / 100 - g.p[1]) < 0.6);
+        yer.set(g, i);
+      }
+      return i < 0 ? undefined : t.yayaIsigi(i);
+    };
+  }
+
+  /** Trafik oyuncuyu, asfalttaki yayalari ve yolda kalmis tasitlari gorur. */
+  trafikAdimi = (dt: number, oyuncu = this.oyuncuDurumu()) => {
+    const { trafik, cevre, oy, insanlar, secici, zaman, park } = this.b;
+    if (!trafik) return;
+    const { ag } = cevre,
+      K = oy.konum,
+      o = oyuncu;
+    const engel: Engel[] = o ? [{ x: o.x, z: o.z, y: K.y, yon: o.yon, boy: o.boy, en: o.en, vx: o.hiz[0], vz: o.hiz[1] }] : [];
+    trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * (0.35 + 0.65 * kalabalik(zaman.saat)));
+    if (this.b.sayac % 15 === 0) trafik.t.ekEngel = park.engeller(K.x, K.z);
+    this.isikBagla();
+    const yayalar: YolYayasi[] = [];
+    for (const y of insanlar?.yuruyus.liste ?? [])
+      if (!y.uyku) yayalar.push({ x: y.x, z: y.z, y: y.y, yolda: ag.asfaltta(y.x, y.z), bekliyor: y.bekliyor });
+    if (!o) yayalar.push({ x: K.x, z: K.z, y: K.y, yolda: ag.asfaltta(K.x, K.z) });
+    trafik.adim(dt, K, engel, yayalar);
+  };
+
+  private oyuncuDurumu(): AracDurumu | undefined {
+    return this.b.oy.arac ? aracDurumu(this.b.oy.arac) : undefined;
+  }
+
+  guncelle(dt: number) {
+    const { b } = this,
+      { oy, k, insanlar, yasam, kisi, trafik } = b,
+      ayar = AYARLAR[b.secici.basamak],
+      o = this.oyuncuDurumu();
+    this.trafikAdimi(dt, o);
+    b.direkler?.guncelle(k.position);
+    const araclar = [...(o ? [o] : []), ...(trafik?.durumlar(oy.konum) ?? [])];
+    insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * kalabalik(b.zaman.saat)));
+    const h = oy.hizi(this.hiz);
+    yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
+    if (!kisi) return;
+    const y = oy.yuruyen;
+    kisi.grup.visible = !!y && b.takip.gorunum !== 2;
+    if (!y) return;
+    kisi.grup.position.copy(y.araKonum(b.saat.oran));
+    kisi.grup.rotation.y = y.yon;
+    kisi.guncelle(dt, y.gercek, 0);
+  }
+}
