@@ -256,7 +256,7 @@ export class ParkAraclari {
   }
   get sayi() {
     let n = 0;
-    for (const _ of this.hepsi()) n++;
+    for (const q of this.hepsi()) n += q ? 1 : 0;
     return n;
   }
   get govdeSayisi() {

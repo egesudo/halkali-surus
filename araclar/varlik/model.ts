@@ -1,7 +1,7 @@
 // Otomobil, agac ve sokak esyasi.
 import { Document, NodeIO, type Primitive } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTTextureWebP } from "@gltf-transform/extensions";
-import { dedup, flatten, join, meshopt, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
+import { flatten, join, meshopt, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 import { sabitRastgele } from "../../src/ortak/geo";

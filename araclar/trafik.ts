@@ -1,11 +1,8 @@
 // Yol agindan serit agi: kavsaklar, donusler, carpisan donusler, isik evreleri, gecitler ve duraklar.
 import { boy } from "../src/oyun/dunya/serit";
 import {
-  BOS_ARA,
   donusHatti,
-  HAZIR,
   kaydir,
-  SARI,
   seritHatti,
   YANAL,
   yakin,

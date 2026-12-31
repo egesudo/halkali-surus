@@ -1,0 +1,97 @@
+// Sistemlerin paylastigi durum. Her sistem yalniz kendi alanini degistirir; digerlerini okur.
+import type * as THREE from "three";
+import type { Cevre } from "../dunya/cevre";
+import type { Yasam } from "../dunya/yasam";
+import type { Arac } from "../fizik/arac";
+import type { FizikDunya, SabitAdim } from "../fizik/dunya";
+import type { GeceIsiklari } from "../gece";
+import type { GirdiOkuyucu } from "../girdi";
+import type { Isik } from "../isik";
+import type { TakipKamera } from "../kamera";
+import type { KaliteSecici } from "../kalite";
+import type { HaritaResmi } from "../kroki";
+import type { Kimlik, Oyuncu } from "../oyuncu";
+import type { ParkAraclari } from "../park-araclari";
+import type { Ses } from "../ses";
+import type { TasitCizer, TasitCizimi } from "../tasit";
+import type { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
+import type { TrafikAgi } from "../trafik/serit";
+import type { Insan } from "../yaya/insan";
+import type { Insanlar } from "../yaya/insanlar";
+import type { IsikDurumu, Zaman } from "../zaman";
+
+export interface Durum {
+  yukleme: number;
+  hiz: number;
+  sokak: string;
+  vites?: string;
+  hata?: string;
+  bilgi?: string;
+  mod?: "arac" | "yaya";
+  /** Inme/binme onerisi. */
+  oneri?: string;
+  uyari?: string;
+  sessiz?: boolean;
+  saat?: string;
+  /** Yeni acilan pencere; kapaninca bosalir. */
+  pencere?: "harita" | "ayar";
+  /** Harita resmi hazir. */
+  harita?: boolean;
+  /** Ekran karti baglami koptu: oyun yeniden kurulmali. */
+  koptu?: boolean;
+}
+/** Yeniden kurulunca kaldigi yer ve tasit. */
+export interface Devam {
+  x: number;
+  z: number;
+  yon: number;
+  kimlik?: Kimlik;
+}
+export interface HaritaBilgisi {
+  resim: HaritaResmi;
+  /** yon: harita saat yonunde, 0 kuzey. */
+  konum(): { x: number; z: number; yon: number };
+}
+
+export interface Baglam {
+  readonly kok: string;
+  readonly r: THREE.WebGLRenderer;
+  readonly s: THREE.Scene;
+  readonly k: THREE.PerspectiveCamera;
+  readonly isik: Isik;
+  readonly f: FizikDunya;
+  readonly cevre: Cevre;
+  readonly park: ParkAraclari;
+  readonly oy: Oyuncu;
+  readonly yasam: Yasam;
+  readonly gece: GeceIsiklari;
+  readonly zaman: Zaman;
+  readonly ses: Ses;
+  readonly girdi: GirdiOkuyucu;
+  readonly takip: TakipKamera;
+  readonly secici: KaliteSecici;
+  /** Fizik adiminin birikimi; ara konumlar bununla hesaplanir. */
+  readonly saat: SabitAdim;
+  /** Acilistaki doku kalitesi; oyun boyunca degismez. */
+  readonly doku: "yuksek" | "dusuk";
+  readonly bildir: (d: Partial<Durum>) => void;
+  readonly kapatilacak: (() => void)[];
+  kapaliMi(): boolean;
+  /** Gunun o anki isigi. */
+  gun: IsikDurumu;
+  /** Cizilen kare sayisi. */
+  sayac: number;
+  /** Bu karedeki en sert carpma, m/s. */
+  carpma: number;
+  serit: TrafikAgi["s"];
+  /** Sinama araclarinin sahneye ekledigi tasitlar. */
+  readonly ek: TasitCizimi[];
+  harita?: HaritaBilgisi;
+  trafik?: TrafikAraclari;
+  direkler?: IsikDirekleri;
+  insanlar?: Insanlar;
+  /** Araçtan inince gorunen oyuncu. */
+  kisi?: Insan;
+  cizer?: TasitCizer;
+}
+export type AracGovdesi = Arac["a"]["govde"];
