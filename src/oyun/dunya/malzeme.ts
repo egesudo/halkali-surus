@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
 
-export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan";
+export type LevhaTuru = "dur" | "gecit" | "sokak" | "dukkan" | "durak" | "gar" | "kapali";
 export interface Malzemeler {
   asfalt: THREE.Material; bordur: THREE.Material; kaldirim: THREE.Material; yaya: THREE.Material; avlu: THREE.Material; cim: THREE.Material; toprak: THREE.Material; saha: THREE.Material; su: THREE.Material;
   boya: THREE.Material; iz: THREE.Material; yama: THREE.Material; catlak: THREE.Material; rogar: THREE.Material; metal: THREE.Material; hissedilir: THREE.Material;
-  siva: THREE.Material; beton: THREE.Material; kiremit: THREE.Material; parca: THREE.Material; parcaSiva: THREE.Material; cam: THREE.Material; camDukkan: THREE.Material; uzakCephe: THREE.Material;
+  siva: THREE.Material; beton: THREE.Material; kiremit: THREE.Material; parca: THREE.Material; parcaSiva: THREE.Material; cam: THREE.Material; camDukkan: THREE.Material; uzakCephe: THREE.Material; saydam: THREE.Material;
   levha(tur: LevhaTuru, metin?: string, renk?: number): THREE.Material;
 }
 
@@ -18,7 +18,7 @@ export function bosMalzemeler(): Malzemeler {
     asfalt: d(0x55565a), bordur: d(0xa8a59c), kaldirim: d(0x98948b), yaya: d(0x9c9488), avlu: d(0x8f8c85), cim: d(0x6d7348), toprak: d(0x8d7a5f), saha: d(0x4f7f56), su: d(0x35525a, 0.1),
     boya: d(0xe4e2d8, 0.7, cik), iz: d(0x1b1b1d, 0.8, { ...cik, opacity: 0.25 }), yama: d(0x3f4043, 0.95, { ...cik, transparent: false, depthWrite: true }), catlak: d(0x1c1c1c, 1, { ...cik, opacity: 0.6 }), rogar: d(0x4b4a48, 0.55, { ...cik, metalness: 0.6 }),
     metal: d(0x9a9da0, 0.42, { metalness: 0.85 }), hissedilir: d(0xc9a63a, 0.8), siva: d(0xffffff, 0.92, { vertexColors: true }), beton: d(0xa3a19b), kiremit: d(0xa4553a, 0.9, { vertexColors: true }), parca: d(0xffffff, 0.55, { vertexColors: true, side: THREE.DoubleSide }), parcaSiva: d(0xffffff, 0.9, { vertexColors: true }),
-    cam: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.06, ior: 2.2 }), camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }), uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
+    cam: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.06, ior: 2.2 }), camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }), uzakCephe: d(0xffffff, 0.85, { vertexColors: true }), saydam: d(0xa9c4c9, 0.08, { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
     levha: () => levha,
   };
 }
@@ -128,6 +128,9 @@ diffuseColor.rgb=r;}`;
     const d = tur === "sokak" ? tuval(512, 176, (c, w, h) => { c.fillStyle = "#f2f2f0"; c.fillRect(0, 0, w, h); c.fillStyle = "#1b3f8f"; c.fillRect(7, 7, w - 14, h - 14); c.fillStyle = "#b8232c"; c.fillRect(7, h - 46, w - 14, 39); yazi(c, metin.toLocaleUpperCase("tr"), w / 2, 68, w - 40, 62, "#fff"); yazi(c, "HALKALI", w / 2, h - 26, w - 60, 28, "#fff"); })
       : tur === "dur" ? tuval(256, 256, (c, w) => { const s8 = (r: number, f: string) => { c.fillStyle = f; c.beginPath(); for (let i = 0; i < 8; i++) c.lineTo(w / 2 + r * Math.cos((i + 0.5) * (Math.PI / 4)), w / 2 + r * Math.sin((i + 0.5) * (Math.PI / 4))); c.fill(); }; c.fillStyle = "#c21722"; c.fillRect(0, 0, w, w); s8(w * 0.54, "#f4f4f2"); s8(w * 0.505, "#c21722"); yazi(c, "DUR", w / 2, w / 2 + 6, w * 0.8, 104, "#f4f4f2"); })
       : tur === "gecit" ? tuval(256, 256, (c, w) => { c.fillStyle = "#1c4fa8"; c.fillRect(0, 0, w, w); c.strokeStyle = "#f4f4f2"; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, w - 16); c.fillStyle = "#f4f4f2"; c.beginPath(); c.moveTo(w / 2, 34); c.lineTo(w - 32, w - 44); c.lineTo(32, w - 44); c.fill(); c.strokeStyle = c.fillStyle = "#111"; c.beginPath(); c.arc(w / 2 + 2, 92, 11, 0, 7); c.fill(); c.lineWidth = 13; c.lineCap = "round"; const f = (...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); }; f(128, 112, 126, 146); f(126, 146, 144, 168, 148, 194); f(126, 146, 116, 170, 100, 194); c.lineWidth = 8; f(128, 118, 150, 138); f(128, 118, 108, 138); })
+      : tur === "durak" ? tuval(512, 256, (c, w, h) => { c.fillStyle = "#17478c"; c.fillRect(0, 0, w, h); c.fillStyle = "#f3f4f2"; c.fillRect(0, 0, 128, h); yazi(c, "D", 64, h / 2 + 8, 120, 170, "#17478c"); yazi(c, "OTOBÜS DURAĞI", 320, 62, 350, 40, "#cfe0f5"); yazi(c, metin.toLocaleUpperCase("tr"), 320, 150, 350, 62, "#ffffff"); })
+      : tur === "gar" ? tuval(1024, 192, (c, w, h) => { c.fillStyle = "#f4f5f4"; c.fillRect(0, 0, w, h); c.fillStyle = "#1d3f86"; c.fillRect(0, 0, w, 26); c.fillRect(0, h - 26, w, 26); yazi(c, metin.toLocaleUpperCase("tr"), w / 2, h / 2 + 4, w - 80, 118, "#1d3f86"); })
+      : tur === "kapali" ? tuval(1024, 192, (c, w, h) => { for (let i = -2; i < 12; i++) { c.fillStyle = i % 2 ? "#c21f26" : "#f3f2ee"; c.beginPath(); c.moveTo(i * 100, h); c.lineTo(i * 100 + 100, h); c.lineTo(i * 100 + 200, 0); c.lineTo(i * 100 + 100, 0); c.fill(); } c.fillStyle = "#f3f2ee"; c.fillRect(262, 40, 500, h - 80); yazi(c, "YOL KAPALI", w / 2, h / 2 + 4, 460, 88, "#1b1b1b"); })
       : tuval(1024, 160, (c, w, h) => { const r = new THREE.Color(renk), g = c.createLinearGradient(0, 0, 0, h), koyu = r.clone().multiplyScalar(0.72); g.addColorStop(0, `#${r.getHexString()}`); g.addColorStop(1, `#${koyu.getHexString()}`); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 6, w, 6); const [a, b] = metin.split("|"); yazi(c, a, w / 2, b ? 64 : h / 2, w - 90, 92, r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? "#1c1c1c" : "#fbfaf5"); if (b) yazi(c, b, w / 2, 130, w - 160, 30, r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6 ? "#333" : "#f3e9c8"); });
     l = new THREE.MeshStandardMaterial({ map: d, roughness: tur === "dukkan" ? 0.5 : 0.35, metalness: 0.05, side: THREE.FrontSide }); dokular.push(d); levhalar.set(k, l); return l;
   };

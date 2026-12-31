@@ -77,5 +77,25 @@ export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
   };
   kotla(EGIM);
   if (caprazlar(yollar).some((c) => c.kotFarkli && c.fark < ACIKLIK)) kotla(EGIM_DAR);
+  yanasikEsitle(yollar);
   return yollar;
+}
+
+/** Birbirinin ustune binen kotlu yollar (katilma, ayrilma) ayni yukseklikte olsun: kucuk yol buyugune uyar, egim yumusak kalir. */
+export function yanasikEsitle(yollar: Yol[]): number[] {
+  const atlanan: number[] = [], kotlu = yollar.filter((y) => y.sinif <= SURULEBILIR && y.kot >= 0 && y.y.some((h) => Math.abs(h) > 0.05)), say = new Map<number, number>(); let yeni = -1;
+  for (const y of yollar) if (y.sinif <= SURULEBILIR) for (const d of y.dugum) say.set(d, (say.get(d) ?? 0) + 1);
+  const sik = (y: Yol): Yol => { const d: number[] = [], p: Nokta[] = [], h: number[] = []; y.p.forEach((b, i) => { if (i) { const a = y.p[i - 1], n = Math.ceil(uzaklik(a, b) / 4); for (let j = 1; j < n; j++) { const t = j / n; d.push(yeni--); p.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); h.push(y.y[i - 1] + (y.y[i] - y.y[i - 1]) * t); } } d.push(y.dugum[i]); p.push(b); h.push(y.y[i]); }); return { ...y, dugum: d, p, y: h }; };
+  const degisen: { y: Yol; eski: Pick<Yol, "dugum" | "p" | "y"> }[] = [], dar = () => new Set(caprazlar(yollar).filter((c) => c.kotFarkli && c.fark < ACIKLIK - 0.15).flatMap((c) => [c.a, c.b])), onceDar = dar();
+  const once = (a: Yol, b: Yol) => a.sinif - b.sinif || b.g - a.g || a.kimlik - b.kimlik, sirali = [...kotlu].sort(once);
+  sirali.forEach((asil, no) => { const y = sik(asil);
+    const sabit = new Map<number, number>(), uc = new Set(y.dugum.filter((d) => d > 0)); let oynadi = false; y.dugum.forEach((d, i) => { if (i === 0 || i === y.dugum.length - 1 || (say.get(d) ?? 0) > 1) sabit.set(i, y.y[i]); });
+    y.p.forEach((q, i) => { if (sabit.has(i)) return; for (const o of sirali.slice(0, no)) for (let j = 1; j < o.p.length; j++) { const a = o.p[j - 1], b = o.p[j]; if (Math.abs(a[0] - q[0]) + Math.abs(a[1] - q[1]) > 40) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1); if (t < 0 || t > 1 || Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]) > (o.g + y.g) / 2 + 0.2) continue; const h = o.y[j - 1] + (o.y[j] - o.y[j - 1]) * t; if (Math.abs(h - y.y[i]) < (o.dugum.some((d) => uc.has(d)) ? 4.4 : 1.8)) { if (Math.abs(h - y.y[i]) > 0.03) oynadi = true; sabit.set(i, h); return; } } });
+    if (!oynadi) return; const u = [0]; for (let i = 1; i < y.p.length; i++) u.push(u[i - 1] + uzaklik(y.p[i - 1], y.p[i]));
+    const h2 = y.y.map((h, i) => { if (sabit.has(i)) return sabit.get(i)!; let alt = -99, ust = 99; for (const [j, v] of sabit) { const e = 0.08 * Math.abs(u[i] - u[j]); alt = Math.max(alt, v - e); ust = Math.min(ust, v + e); } return alt > ust ? (alt + ust) / 2 : Math.max(alt, Math.min(ust, h)); });
+    // Duzeltme yolu dikey bir basamaga ceviriyorsa eski kot kalir
+    if (h2.every((h, i) => !i || Math.abs(h - h2[i - 1]) <= 0.1199 * (u[i] - u[i - 1]) + 1e-6)) { degisen.push({ y: asil, eski: { dugum: asil.dugum, p: asil.p, y: asil.y } }); Object.assign(asil, { dugum: y.dugum, p: y.p, y: h2 }); } else atlanan.push(y.kimlik);
+  });
+  if (degisen.length) { const d = dar(); for (const { y, eski } of degisen) if (d.has(y.kimlik) && !onceDar.has(y.kimlik)) { Object.assign(y, eski); atlanan.push(y.kimlik); } }
+  return atlanan;
 }

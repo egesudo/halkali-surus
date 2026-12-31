@@ -3,12 +3,13 @@ import * as THREE from "three";
 import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { FizikDunya } from "../fizik/dunya";
-import { dene, json } from "../yukle";
+import { dene, ikili, json } from "../yukle";
 import { CanliAg, doluluk } from "../yaya/yuruyus";
 import { Esyalar } from "./esya";
 import { BinaKatmani } from "./katman";
 import type { Malzemeler } from "./malzeme";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
+import { Silusya, type SilusyaVerisi } from "./silusya";
 import { kotOku } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
@@ -39,7 +40,7 @@ const FIZIK = 90, FIZIK_BIRAK = 150;
 const uzak = (ad: string, x: number, z: number) => { const [u, v] = ad.split("_").map(Number); return Math.hypot(Math.max(u * PARCA - x, 0, x - (u + 1) * PARCA), Math.max(v * PARCA - z, 0, z - (v + 1) * PARCA)); };
 
 export class Cevre {
-  readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; readonly esya: Esyalar; readonly ag: CanliAg; readonly parcalar = new Map<string, Yuklu>(); private yolda = new Map<string, number>(); private isler: { ad: string; f: () => void }[] = []; private kapali = false; private sayac = 0;
+  readonly grup = new THREE.Group(); readonly binalar: BinaKatmani; readonly esya: Esyalar; readonly ag: CanliAg; readonly parcalar = new Map<string, Yuklu>(); private yolda = new Map<string, number>(); private isler: { ad: string; f: () => void }[] = []; private kapali = false; private sayac = 0; private silusya?: Silusya;
   constructor(readonly temel: Temel, private m: Malzemeler, private uretici: Uretici, private fizik: FizikDunya | null, public yaricap: number, private saat = () => performance.now()) {
     this.binalar = new BinaKatmani(m); this.esya = new Esyalar(m); this.grup.add(this.binalar.grup, this.esya.grup);
     this.ag = new CanliAg(new Map(temel.parcalar.map((ad, i) => [ad, i])), (x, z) => this.asfaltta(x, z), (x, z, r) => this.dolu(x, z, r));
@@ -48,7 +49,10 @@ export class Cevre {
   static async kur(kok: string, m: Malzemeler, s: AbortSignal, ilerle: (o: number) => void, fizik: FizikDunya, yaricap: number, yer: { x: number; z: number }): Promise<Cevre> {
     const temel = await json<Temel>(`${kok}harita/temel.json`, s), c = new Cevre(temel, m, isciUretici(kok, temel, s), fizik, yaricap), ilk = temel.parcalar.filter((ad) => uzak(ad, yer.x, yer.z) < 130); ilerle(0.1);
     let hata = 0; while (ilk.some((ad) => !c.parcalar.has(ad))) { s.throwIfAborted(); c.akit(yer.x, yer.z, 30); hata = ilk.some((ad) => (c.yolda.get(ad) ?? 0) < 0) ? hata + 1 : 0; if (hata > 3) { c.kapat(); throw new Error("harita parcasi inmedi"); } ilerle(0.1 + (0.9 * ilk.filter((ad) => c.parcalar.has(ad)).length) / ilk.length); await new Promise((r) => setTimeout(r, 8)); }
-    c.fizikAyarla(yer.x, yer.z); return c;
+    c.fizikAyarla(yer.x, yer.z);
+    // Uzak sehir: inmezse oyun yine acilir
+    try { const [v, r] = await Promise.all([dene(() => json<SilusyaVerisi>(`${kok}harita/silusya.json`, s), s, 3), dene(() => ikili(`${kok}harita/zemin.webp`, (a) => new THREE.TextureLoader().loadAsync(a)), s, 3)]); r.colorSpace = THREE.SRGBColorSpace; r.anisotropy = 4; c.silusya = new Silusya(v, m.uzakCephe, r, yaricap + 650); c.grup.add(c.silusya.grup); c.silusya.guncelle(yer.x, yer.z, (ad) => c.parcalar.has(ad), (ad) => c.ag.var(ad)); } catch (e) { s.throwIfAborted(); console.warn("uzak görünüm inmedi", e); }
+    return c;
   }
   /** Her karede cagrilir: eksik parcayi ister, gelenin islerini sureye bolerek yapar. */
   akit(x: number, z: number, sure = 5) {
@@ -57,6 +61,7 @@ export class Cevre {
       for (const [, ad] of istenen) { if (acik >= 3) break; const t = this.yolda.get(ad) ?? 0; if (this.parcalar.has(ad) || t > 0 || (t < 0 && this.saat() < -t)) continue; acik++; this.yolda.set(ad, 1); this.uretici.iste(ad).then((v) => this.geldi(v), () => this.yolda.set(ad, -(this.saat() + 4000))); }
       for (const ad of this.parcalar.keys()) if (uzak(ad, x, z) > this.yaricap + 110) this.sil(ad);
       if (this.fizik) this.fizikAyarla(x, z);
+      this.silusya?.guncelle(x, z, (ad) => this.parcalar.has(ad), (ad) => this.ag.var(ad));
     }
     const son = this.saat() + sure; while (this.isler.length && this.saat() < son) this.isler.shift()!.f();
   }
@@ -93,5 +98,5 @@ export class Cevre {
   }
   /** En yakin sokakta sag serit: yer ve yon (yone en yakin gidis). */
   seritYeri(x: number, z: number, yon: number) { return seritYeri(this.sokaklar(x, z, 120), this.yukseklik, x, z, yon); }
-  kapat() { if (this.kapali) return; this.kapali = true; this.uretici.kapat(); this.isler = []; this.yolda.clear(); for (const ad of [...this.parcalar.keys()]) this.sil(ad); this.esya.kapat(); this.binalar.kapat(); this.grup.removeFromParent(); }
+  kapat() { if (this.kapali) return; this.kapali = true; this.uretici.kapat(); this.isler = []; this.yolda.clear(); for (const ad of [...this.parcalar.keys()]) this.sil(ad); this.esya.kapat(); this.binalar.kapat(); this.silusya?.kapat(); this.grup.removeFromParent(); }
 }

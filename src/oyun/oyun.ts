@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { PARCA } from "../ortak/bicim";
+import { YARIM_X, YARIM_Z } from "../ortak/geo";
 import { Cevre } from "./dunya/cevre";
 import { malzemeleriKur } from "./dunya/malzeme";
 import { Arac, OTOMOBIL, type Girdi } from "./fizik/arac";
@@ -32,7 +32,7 @@ export async function oyunBaslat(tuval: HTMLCanvasElement, bildir: (d: Partial<D
   const boyutla = () => { const w = tuval.clientWidth || 1, h = tuval.clientHeight || 1; k.aspect = w / h; k.updateProjectionMatrix(); r.setSize(w, h, false); isik.boyutla(w, h); };
   const uygula = (b: Basamak) => { r.setPixelRatio(Math.min(devicePixelRatio, AYARLAR[b].oran)); boyutla(); isik.kur(AYARLAR[b]); }; uygula(ilk); const goz = new ResizeObserver(boyutla); goz.observe(tuval); kapatilacak.push(() => goz.disconnect());
 
-  const saat = new SabitAdim(), kareler_ = cevre.temel.parcalar.map((ad) => ad.split("_").map(Number)), uc = (i: 0 | 1, g: (...v: number[]) => number) => g(...kareler_.map((q) => q[i])), x0 = uc(0, Math.min) * PARCA + 1, x1 = (uc(0, Math.max) + 1) * PARCA - 1, z0 = uc(1, Math.min) * PARCA + 1, z1 = (uc(1, Math.max) + 1) * PARCA - 1, gx = x1 - x0, gz = z1 - z0;
+  const saat = new SabitAdim(), x0 = -YARIM_X, x1 = YARIM_X, z0 = -YARIM_Z, z1 = YARIM_Z, gx = x1 - x0, gz = z1 - z0;
   for (const [x, z, w, d] of [[x0, (z0 + z1) / 2, 2, gz], [x1, (z0 + z1) / 2, 2, gz], [(x0 + x1) / 2, z0, gx, 2], [(x0 + x1) / 2, z1, gx, 2]]) f.kutu(x, 10, z, w, 40, d);
   const yer = (x: number, z: number, yon: number) => { const q = cevre.seritYeri(x, z, yon); return { k: new THREE.Vector3(q.x, cevre.yukseklik(q.x, q.z), q.z), yon: q.yon }; }, ilkYer = yer(BASLANGIC.x, BASLANGIC.z, BASLANGIC.yon), arac = new Arac(f, OTOMOBIL, ilkYer.k, ilkYer.yon); f.adim();
   const takip = new TakipKamera(k, (a, b, c) => f.isin(a, b, c)?.u ?? null), hedef = () => ({ konum: arac.araKonum(saat.oran), donus: arac.araDonus(saat.oran), hiz: arac.ileriHiz });

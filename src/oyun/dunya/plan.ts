@@ -13,6 +13,7 @@ export interface BinaPlani { i: number; tur: BinaTuru; orta: Nokta; renk: number
 
 const RENKLER = [0xe9dfc8, 0xe3bfa6, 0xe8d9a8, 0xe8e5dd, 0xd6c8ad, 0xc9d3c0, 0xc3ced6, 0xcdcbc5, 0xcf9d80, 0xdccbb8, 0xe6d3bd, 0xb9b2a4];
 const VURGU = [0x9b5f45, 0x8a7a63, 0xb98a4f, 0x7c8790, 0xf0ece2, 0x6f7f6a, 0xa8483a, 0xe9e4d8];
+export const CAMI_RENGI = 0xd8ceb8, binaRengi = (i: number) => RENKLER[Math.floor(sabitRastgele(i, 5) * RENKLER.length)];
 const CIKMA = 1, BALKON = 1.15, H = 24;
 
 export function binaPlani(b: BinaKaydi[], kot: (x: number, z: number) => number, komsular: BinaKaydi[] = b): BinaPlani[] {
@@ -64,7 +65,8 @@ export function binaPlani(b: BinaKaydi[], kot: (x: number, z: number) => number,
         }
       }
     });
-    return { i: k.i, tur: k.t, orta: ortalama(ust), renk: RENKLER[Math.floor(r(5) * RENKLER.length)], vurgu: VURGU[Math.floor(r(6) * VURGU.length)], taban, h, kat, zeminH, katH, ust, zemin, cepheler, dukkan, cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras" } satisfies BinaPlani;
+    if (k.t === "cami") cepheler.forEach((c) => { c.n = 0; c.acikliklar = []; c.balkonlar = []; });
+    return { i: k.i, tur: k.t, orta: ortalama(ust), renk: k.t === "cami" ? CAMI_RENGI : binaRengi(k.i), vurgu: VURGU[Math.floor(r(6) * VURGU.length)], taban, h, kat, zeminH, katH, ust, zemin, cepheler, dukkan, cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras" } satisfies BinaPlani;
   });
 }
 const puan = (c: Cephe) => (c.tur === "sokak" ? 100 : 0) + c.L;

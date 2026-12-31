@@ -28,6 +28,8 @@ function ote(a: Yollar, m: number, acik = false): Yollar {
   const c = new C.ClipperOffset(2, 0.015 * O), s: Yollar = [];
   c.AddPaths(a as never, C.JoinType.jtRound, acik ? C.EndType.etOpenRound : C.EndType.etClosedPolygon); c.Execute(s as never, m * O); return s;
 }
+/** Acik cizgiyi ucu duz kesilmis seride cevirir. */
+function duzSerit(p: Y, m: number): Yollar { const c = new C.ClipperOffset(2, 0.015 * O), s: Yollar = []; c.AddPaths([p] as never, C.JoinType.jtRound, C.EndType.etOpenButt); c.Execute(s as never, m * O); return s; }
 const buyuk = (a: Yollar, m2: number) => a.filter((p) => Math.abs(C.Clipper.Area(p as never)) > m2 * O * O);
 
 /** Bir noktanin cizgilere en yakin uzakligi ve en yakin nokta. */
@@ -108,6 +110,13 @@ export function zeminKur(yollar: Yol[], binalar: Bina[], alanlar: Yuzey[], isare
   const kutu = (p: Nokta[]) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [a, b, c, d]; };
   const yb = bolum.map((b) => ({ ...b, k: kutu(b.p) })), bb = binalar.filter((b) => !b.taban).map((b) => ({ p: b.p, k: kutu(b.p) })), ab = alanlar.map((a) => ({ ...a, k: kutu(a.p) }));
 
+  // Kopru ve alt gecit rampalarinin zemine degen ya da zemini delen bolumu; ustu kapali tunel (kot -1) delmez
+  type Agiz = { p: Nokta[]; g: number; k: number[] }; const agiz: Agiz[] = [], sig: Agiz[] = [];
+  const topla = (y: Yol, l: Agiz[], tut: (h: number, duz: boolean) => boolean) => { let s: Nokta[] = []; const kapat = () => { if (s.length > 1) l.push({ p: s, g: y.g, k: kutu(s) }); s = []; };
+    for (let i = 1; i < y.p.length; i++) { const L = uzaklik(y.p[i - 1], y.p[i]), n = Math.max(1, Math.ceil(L)); for (let j = 0; j <= n; j++) { const t = j / n; if (tut(y.y[i - 1] + (y.y[i] - y.y[i - 1]) * t, y.y[i - 1] === 0 && y.y[i] === 0)) { const q: Nokta = [y.p[i - 1][0] + (y.p[i][0] - y.p[i - 1][0]) * t, y.p[i - 1][1] + (y.p[i][1] - y.p[i - 1][1]) * t]; if (!s.length || uzaklik(s.at(-1)!, q) > 0.01) s.push(q); } else kapat(); } } kapat(); };
+  // sig: rampanin basi; oradaki zemin asfalti da kesilir ki basamak olmasin
+  for (const y of yollar) if (y.sinif <= SURULEBILIR && y.y.some((h) => Math.abs(h) > 0.05) && y.kot >= 0) { topla(y, agiz, (h, duz) => h < 0.4 && !duz); topla(y, sig, (h, duz) => h > -3.5 && Math.abs(h) > 0.03 && h < 0.9 && !duz); }
+
   for (let u = Math.floor(-YARIM_X / PARCA); u <= Math.floor(YARIM_X / PARCA); u++) for (let v = Math.floor(-YARIM_Z / PARCA); v <= Math.floor(YARIM_Z / PARCA); v++) {
     if (!sec(u, v)) continue;
     const X = u * PARCA, Z = v * PARCA, yk = (k: number[]) => k[0] < X + PARCA + PAY && k[2] > X - PAY && k[1] < Z + PARCA + PAY && k[3] > Z - PAY;
@@ -119,8 +128,10 @@ export function zeminKur(yollar: Yol[], binalar: Bina[], alanlar: Yuzey[], isare
     const daire = kavsak.filter((k) => yk([k.p[0], k.p[1], k.p[0], k.p[1]])).map((k) => { const r = k.r + 7; return cev(Array.from({ length: 24 }, (_, i): Nokta => [k.p[0] + r * Math.cos((i * Math.PI) / 12), k.p[1] + r * Math.sin((i * Math.PI) / 12)])); });
     if (daire.length) A = birlestir(A, kes(ote(ote(A, 3.5), -3.5), birlestir(daire)));
     if (bina.length) A = cikar(A, ote(bina, 0.35));
+    const serit = (l: Agiz[], pay: number) => birlestir(l.filter((q) => yk(q.k)).flatMap((q) => duzSerit(cev(q.p), q.g / 2 + pay))), sigD = serit(sig, 0.05); if (sigD.length) A = cikar(A, sigD);
     A = buyuk(birlestir(A), 3);
     const c = gec.filter((g) => yk([g.p[0], g.p[1], g.p[0], g.p[1]])), kenar = new Kenarlar(A), tas = ote(A, BORDUR_TASI), rampa = ote(A, RAMPA), kose = daire.length ? ote(kes(A, birlestir(daire)), 1.8) : [];
+    const delik = serit(agiz, 0.25);
     const K = birlestir(tas, seritler(arac, (y) => (KALDIRIM[y.sinif] ? y.g / 2 + KALDIRIM[y.sinif] : 0)), kose), yaya = cikar(seritler(yol.filter((b) => b.y.sinif > SURULEBILIR), (y) => y.g / 2), K);
     const dolu = birlestir(K, yaya), tur = (...t: AlanTuru[]) => al.filter((a) => t.includes(a.t)).flatMap((a) => birlestir([cev(a.p)]));
     let kalan = cikar(kare(0), dolu); const alt: [ZeminTuru, Yollar][] = [];
@@ -142,15 +153,16 @@ export function zeminKur(yollar: Yol[], binalar: Bina[], alanlar: Yuzey[], isare
     };
     const ic = kes(A, kare(0)); let once = ic;
     for (const h of HALKA.slice(1)) { const s = kes(ote(A, -h), kare(0)); yaz("asfalt", cikar(once, s)); once = s; }
-    yaz("asfalt", once); yaz("bordur", kes(cikar(tas, A), kare(0)));
-    for (const [m, p] of alt) { yaz(m, kes(p, rampa)); yaz(m, cikar(p, rampa)); }
+    yaz("asfalt", once); yaz("bordur", kes(cikar(cikar(tas, A), delik), kare(0)));
+    for (const [m, q] of alt) { const p = cikar(q, delik); yaz(m, kes(p, rampa)); yaz(m, cikar(p, rampa)); }
 
     // Bordur cizgileri: asfalt kenarinin kare icinde kalan bolumleri
     const k: number[][] = [];
     if (A.length) {
       const cl = new C.Clipper(), agac = new C.PolyTree();
       cl.AddPaths(A.map((p) => [...p, p[0]]) as never, C.PolyType.ptSubject, false); cl.AddPaths(kare(0) as never, C.PolyType.ptClip, true); cl.Execute(C.ClipType.ctIntersection, agac, NZ, NZ);
-      const acik = (C.Clipper.OpenPathsFromPolyTree as unknown as (a: unknown) => Yollar)(agac);
+      let acik = (C.Clipper.OpenPathsFromPolyTree as unknown as (a: unknown) => Yollar)(agac);
+      if (delik.length) { const c2 = new C.Clipper(), t2 = new C.PolyTree(); c2.AddPaths(acik as never, C.PolyType.ptSubject, false); c2.AddPaths(delik as never, C.PolyType.ptClip, true); c2.Execute(C.ClipType.ctDifference, t2, NZ, NZ); acik = (C.Clipper.OpenPathsFromPolyTree as unknown as (a: unknown) => Yollar)(t2); }
       // Yol, asfalt hep solda kalacak yonde tutulur (oyunda bordurun yuzu asfalta bakar).
       for (const p of acik) { const o = p.length >> 1, a = p[Math.max(0, o - 1)], b = p[Math.max(1, o)], L = Math.hypot(b.X - a.X, b.Y - a.Y) || 1, q = { X: Math.round((a.X + b.X) / 2 + ((b.Y - a.Y) / L) * 30), Y: Math.round((a.Y + b.Y) / 2 - ((b.X - a.X) / L) * 30) };
         const ics = A.reduce((n, r) => n + (C.Clipper.PointInPolygon(q as never, r as never) ? 1 : 0), 0) % 2 === 1; k.push(uclu(sik(ics ? p : p.reverse(), false), false)); }

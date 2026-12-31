@@ -8,11 +8,12 @@ import { uzaklik } from "../src/ortak/geo";
 import { zeminGirdisi } from "./girdi";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
+import { silusya, zeminResmi } from "./silusya";
 import { SURULEBILIR } from "./yollar";
 import type { ZeminParcasi } from "./zemin";
 
 const kos = promisify(execFile), CIKTI = "public/harita";
-const { h, binalar: b, yollar: y } = zeminGirdisi();
+const { h, binalar: b, yollar: y, yuzey } = zeminGirdisi();
 const { temel, parcalar } = parcala(b, y, h);
 const n = Math.min(8, availableParallelism());
 const zemin = new Map((await Promise.all(Array.from({ length: n }, (_, i) => kos(process.execPath, [...process.execArgv, "araclar/zemin-isci.ts", `${i}`, `${n}`], { maxBuffer: 2 ** 30 })))).flatMap((s) => JSON.parse(s.stdout) as [string, ZeminParcasi][]));
@@ -24,6 +25,7 @@ let boyut = 0;
 const yaz = (ad: string, v: unknown) => { const s = JSON.stringify(v); boyut += gzipSync(s).length; writeFileSync(`${CIKTI}/${ad}.json`, s); };
 yaz("temel", temel);
 for (const [ad, p] of parcalar) yaz(ad, p);
+const sil = silusya(b, y); yaz("silusya", sil); const resim = await zeminResmi(y, yuzey, sil); writeFileSync(`${CIKTI}/zemin.webp`, resim); console.log(`siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`);
 
 let km = 0, dik = 0;
 for (const q of y) if (q.sinif <= SURULEBILIR) for (let i = 1; i < q.p.length; i++) {

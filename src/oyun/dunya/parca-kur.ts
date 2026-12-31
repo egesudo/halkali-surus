@@ -1,12 +1,13 @@
 // Tek harita parcasinin butun hesabi: iscide (Web Worker) ya da sinamada calisir. Sonuc duz veridir, kopyasiz aktarilir.
 import * as THREE from "three";
-import { noktalar, type Parca, type Temel } from "../../ortak/bicim";
+import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
 import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
+import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
 
 type LevhaTuru = Parameters<Malzemeler["levha"]>[0];
@@ -33,11 +34,15 @@ export class ParcaKurucu {
     const [u, v] = ad.split("_").map(Number), yan = YAN.map(([a, b]) => `${u + a}_${v + b}`).filter((k) => this.varOlan.has(k)), [p, ...komsu] = await Promise.all([ad, ...yan].map((k) => this.getir(k)));
     const kotlar = komsu.map((k) => { let q = this.kotlar.get(k.ad); if (!q) { q = yolKur([k], this.m, this.temel.adlar, undefined, true).kot; this.kotlar.set(k.ad, q); this.buda(this.kotlar); } return q; });
     const yol = yolKur([p], this.m, this.temel.adlar, { parcalar: komsu, kotlar }), planlar = binaPlani(p.b, yol.yukseklik, [p, ...komsu].flatMap((k) => k.b)), yanBina = komsu.flatMap((k) => k.b.filter((b) => !b.a).map((b) => ({ zemin: noktalar(b.p) })));
+    // Ray, peron, rampa ve kopru altinda agac olmaz
+    const hat = [...this.temel.raylar.map((r) => ({ l: noktalar(r), g: 3.6 })), ...[p, ...komsu].flatMap((k) => k.y).filter((y) => y.y && y.s <= 5).map((y) => ({ l: noktalar(y.p), g: y.g / 20 + 2.6 }))].flatMap(({ l, g }) => l.slice(1).map((b, i) => [l[i], b, g] as const)).filter(([a, b]) => Math.max(a[0], b[0]) > u * PARCA - 9 && Math.min(a[0], b[0]) < (u + 1) * PARCA + 9 && Math.max(a[1], b[1]) > v * PARCA - 9 && Math.min(a[1], b[1]) < (v + 1) * PARCA + 9), peron = this.temel.alanlar.filter((a) => a.t === "peron").map((a) => noktalar(a.p)), agacsiz = (q: Nokta) => hat.some(([a, b, g]) => cizgiye(q, a, b) < g) || peron.some((r) => icinde(q, r));
     const esya = esyaPlani([p], planlar, yol.yukseklik, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]));
+    esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z])); esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
+    const simge = simgeKur(p, this.temel, planlar, yol, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), this.m); esya.engeller.push(...simge.engeller); for (const o of simge.mesh) yol.gorsel.add(o);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }), mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
     const kot = { ...yol.kot, kose: yol.kot.kose.slice(), sira: yol.kot.sira.slice(), asfalt: yol.kot.asfalt.slice(), bas: yol.kot.bas.slice(), oge: yol.kot.oge.slice() }; this.kotlar.set(ad, yol.kot); this.buda(this.kotlar);
-    return { ad, mesh, kot, planlar, duvar: binaCarpisma(planlar), esya, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
+    return { ad, mesh, kot, planlar, duvar: duvarEkle(binaCarpisma(planlar), simge.duvar), esya, sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })), yaya: { dugum: ag.dugum, gecit: ag.gecit } };
   }
   private duzle(o: THREE.Mesh): MeshVerisi {
     const g = o.geometry, i = o as THREE.InstancedMesh, nitelik: MeshVerisi["nitelik"] = {}; for (const [k, a] of Object.entries(g.attributes)) nitelik[k] = { d: a.array instanceof Float32Array ? a.array : Float32Array.from(a.array), b: a.itemSize };

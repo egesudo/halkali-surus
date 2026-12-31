@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { noktalar, PARCA, parcaAdi, type Kavsak, type Parca, type YolParcasi, type ZeminTuru } from "../../ortak/bicim";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { BOMBE, GECIT_BOYU } from "../../ortak/zemin";
+import { kotluYol } from "./kat";
 import type { Malzemeler } from "./malzeme";
 import { boy, kenar, ornekle } from "./serit";
 
@@ -13,9 +14,9 @@ export interface KotVerisi { kose: Float32Array; sira: Uint32Array; asfalt: Uint
 export interface YolBaglami { parcalar: AdliParca[]; kotlar: KotVerisi[] }
 /** Bir doku karesinin metre karsiligi. */
 const KARE: Record<ZeminTuru, number> = { asfalt: 3, bordur: 1.6, kaldirim: 1.8, yaya: 1.6, avlu: 2.6, cim: 3, toprak: 3, saha: 3, su: 8 };
-const YUKARI = 0.008;
+export const YUKARI = 0.008;
 
-class Yigin {
+export class Yigin {
   k: number[] = []; n: number[] = []; uv: number[] = []; ek: number[] = []; s: number[] = [];
   kose(x: number, y: number, z: number, u: number, v: number, ek: number[] = [], n: number[] = [0, 1, 0]) { this.k.push(x, y, z); this.n.push(...n); this.uv.push(u, v); this.ek.push(...ek); return this.k.length / 3 - 1; }
   /** Yukari bakan ucgen; yonu gerekirse cevirir. */
@@ -87,8 +88,8 @@ export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[], ba
       if (t === "bordur" && !yalnizKot) bordurUstuneYay(y, p, X, Z, buyuk);
       if (!yalnizKot) koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true }); carp(y, t === "asfalt");
     }
-    kotluYol(p, m, koy, carp);
   }
+  if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) { const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt); for (const p of parcalar) kotluYol(p, hepsi, taban, m, koy, carp); }
   const kose = Float32Array.from(ck), sira = Uint32Array.from(cs), kot = kotDizini(kose, sira, asfalt), { yukseklik, asfaltta } = kotCoklu([kot, ...baglam.kotlar]);
   if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, yukseklik, koy, gorsel);
   return { gorsel, carpisma: { kose, sira }, yukseklik, asfaltta, kot };
@@ -106,24 +107,7 @@ function bordurUstuneYay(y: Yigin, p: AdliParca, X: number, Z: number, buyuk: { 
   }
 }
 
-type Koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek?: Record<string, unknown>, sira?: number) => THREE.Mesh;
-/** Kopru ve rampalar: tabliye, yan korkuluk ve alt yuz. */
-function kotluYol(p: AdliParca, m: Malzemeler, koy: Koy, carp: (y: Yigin) => void) {
-  const ust = new Yigin(), yan = new Yigin();
-  for (const y of p.y) {
-    if (!y.y?.some((h) => h > 0) || y.s > 5) continue;
-    const q = noktalar(y.p), o = y.once && ([y.once[0] / 10, y.once[1] / 10] as Nokta), s = y.sonra && ([y.sonra[0] / 10, y.sonra[1] / 10] as Nokta), [sol, sag] = kenar(q, y.g / 10, o, s); let u = 0;
-    q.forEach((a, i) => {
-      if (i) u += uzaklik(q[i - 1], a); const h = y.y![i] / 10;
-      ust.kose(sol[i][0], h, sol[i][1], sol[i][0] / 3, -sol[i][1] / 3, [1]); ust.kose(sag[i][0], h, sag[i][1], sag[i][0] / 3, -sag[i][1] / 3, [1]);
-      if (i) { const e = ust.k.length / 3 - 4; ust.uc(e, e + 1, e + 2); ust.uc(e + 1, e + 3, e + 2); }
-      for (const [k, yn] of [[sol, -1], [sag, 1]] as [Nokta[], number][]) for (const dy of [-0.9, 0.95]) yan.kose(k[i][0], Math.max(0, h + dy), k[i][1], u / 2.6, dy / 2.6, [], [((k[i][0] - a[0]) / (y.g / 20)) * yn * yn, 0, (k[i][1] - a[1]) / (y.g / 20)]);
-      if (i) for (const d of [0, 2]) { const e = yan.k.length / 3 - 8 + d; yan.s.push(e, e + 1, e + 5, e, e + 5, e + 4, e, e + 5, e + 1, e, e + 4, e + 5); }
-    });
-  }
-  if (ust.s.length) { koy(ust.geo("kenar"), m.asfalt, { kotlu: true }); koy(yan.geo(), m.beton, { kotlu: true }); carp(ust); carp(yan); }
-}
-
+export type Koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek?: Record<string, unknown>, sira?: number) => THREE.Mesh;
 function ustuneCiz(parcalar: AdliParca[], hepsi: AdliParca[], kavsaklar: Kavsak[], m: Malzemeler, adlar: string[], kot: (x: number, z: number) => number, koy: Koy, gorsel: THREE.Group) {
   const yeni = () => ({ boya: new Yigin(), iz: new Yigin(), yama: new Yigin(), catlak: new Yigin(), rogar: new Yigin(), hissedilir: new Yigin() }), yiginlar = new Map(parcalar.map((p) => [p.ad, yeni()])); let { boya, iz, yama, catlak, rogar, hissedilir } = yeni();
   const gec_ = (ad: string) => ({ boya, iz, yama, catlak, rogar, hissedilir } = yiginlar.get(ad) ?? [...yiginlar.values()][0]);
