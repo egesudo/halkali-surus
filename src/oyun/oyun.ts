@@ -8,6 +8,8 @@ import { Isik } from "./isik";
 import { TakipKamera } from "./kamera";
 import { TasitGorseli } from "./tasit";
 import { AYARLAR, ilkBasamak, KaliteSecici, type Basamak } from "./kalite";
+import { Insanlar } from "./yaya/insanlar";
+import { aracDurumu, yayaKoru } from "./yaya/yuruyus";
 import { dene, model } from "./yukle";
 
 export interface Durum { yukleme: number; hiz: number; sokak: string; vites?: string; hata?: string; bilgi?: string }
@@ -34,21 +36,21 @@ export async function oyunBaslat(tuval: HTMLCanvasElement, bildir: (d: Partial<D
   const yer = (x: number, z: number, yon: number) => { const q = cevre.seritYeri(x, z, yon); return { k: new THREE.Vector3(q.x, yy.yukseklik(q.x, q.z), q.z), yon: q.yon }; }, ilkYer = yer(BASLANGIC.x, BASLANGIC.z, BASLANGIC.yon), arac = new Arac(f, OTOMOBIL, ilkYer.k, ilkYer.yon); f.adim();
   const takip = new TakipKamera(k, (a, b, c) => f.isin(a, b, c)?.u ?? null), hedef = () => ({ konum: arac.araKonum(saat.oran), donus: arac.araDonus(saat.oran), hiz: arac.ileriHiz });
   const duzelt = () => { const i = new THREE.Vector3(0, 0, 1).applyQuaternion(arac.donus), y = yer(arac.konum.x, arac.konum.z, Math.atan2(i.x, i.z)); arac.yerlestir(y.k, y.yon); takip.sifirla(hedef()); };
-  girdi.olay = (o) => (o === "kamera" ? takip.degistir() : duzelt()); takip.sifirla(hedef()); let gorsel: TasitGorseli | undefined; kapatilacak.push(() => gorsel?.kapat());
-  const d = AYARLAR[ilk].doku, yedek = Promise.allSettled([dene(() => isik.yukle(`${kok}varlik/`, d), sinyal), Promise.all([model(`${kok}varlik/model/agac-${d}.glb`, sinyal), model(`${kok}varlik/model/agac-${d === "yuksek" ? "dusuk" : "uzak"}.glb`, sinyal)]).then(([a, b]) => { if (!kapali) cevre.esya.agacKur(a.scene, b.scene, r); }), m.hazir, model(`${kok}varlik/model/otomobil-${d}.glb`, sinyal).then((g) => { if (!kapali) { gorsel = new TasitGorseli(g.scene, d === "dusuk"); gorsel.guncelle(arac, 0); s.add(gorsel.grup); } })]);
+  girdi.olay = (o) => (o === "kamera" ? takip.degistir() : duzelt()); takip.sifirla(hedef()); let insanlar: Insanlar | undefined; kapatilacak.push(() => insanlar?.kapat()); let gorsel: TasitGorseli | undefined; kapatilacak.push(() => gorsel?.kapat());
+  const d = AYARLAR[ilk].doku, yedek = Promise.allSettled([dene(() => isik.yukle(`${kok}varlik/`, d), sinyal), Promise.all([model(`${kok}varlik/model/agac-${d}.glb`, sinyal), model(`${kok}varlik/model/agac-${d === "yuksek" ? "dusuk" : "uzak"}.glb`, sinyal)]).then(([a, b]) => { if (!kapali) cevre.esya.agacKur(a.scene, b.scene, r); }), m.hazir, Insanlar.yukle(kok, d, sinyal, cevre.yayaAgi(), yy.yukseklik, arac.konum).then((y) => { if (kapali) y.kapat(); else { insanlar = y; s.add(y.grup); } }), model(`${kok}varlik/model/otomobil-${d}.glb`, sinyal).then((g) => { if (!kapali) { gorsel = new TasitGorseli(g.scene, d === "dusuk"); gorsel.guncelle(arac, 0); s.add(gorsel.grup); } })]);
   cevre.guncelle(k, AYARLAR[ilk].yakin, true); bildir({ yukleme: 0.8 });
   await Promise.race([yedek, new Promise((c) => setTimeout(c, 12000))]); if (kapali) return { kapat, girdi };
 
   let disKamera = false, once = performance.now(), sayac = 0, kareler = 0, sure = 0, sonHiz = "";
   const adim = (t: number) => {
     const ms = t - once; once = t; const dt = Math.min(0.1, ms / 1000), y = secici.kare(ms); if (y) uygula(y);
-    if (!disKamera) { const g = girdi.oku(); saat.ilerle(dt, () => { arac.adim(g, ADIM); f.adim(); }); if (arac.konum.y < -12 || (arac.yukari.y < 0.3 && arac.hizKmh < 2)) duzelt(); takip.guncelle(hedef(), dt); }
-    gorsel?.guncelle(arac, saat.oran); const hz = `${Math.round(arac.hizKmh)} ${arac.vites}`; if (hz !== sonHiz && sayac % 4 === 0) { sonHiz = hz; bildir({ hiz: arac.hizKmh, vites: arac.vites }); }
+    if (!disKamera) { const g = girdi.oku(); saat.ilerle(dt, () => { arac.adim(g, ADIM); if (insanlar) yayaKoru(arac, insanlar.yuruyus.liste, ADIM); f.adim(); }); if (arac.konum.y < -12 || (arac.yukari.y < 0.3 && arac.hizKmh < 2)) duzelt(); takip.guncelle(hedef(), dt); }
+    insanlar?.guncelle(dt, [aracDurumu(arac)], arac.konum, k, AYARLAR[secici.basamak].yaya); gorsel?.guncelle(arac, saat.oran); const hz = `${Math.round(arac.hizKmh)} ${arac.vites}`; if (hz !== sonHiz && sayac % 4 === 0) { sonHiz = hz; bildir({ hiz: arac.hizKmh, vites: arac.vites }); }
     if (sayac++ % 6 === 0) cevre.guncelle(k, AYARLAR[secici.basamak].yakin);
     r.info.reset(); isik.ciz(dt); if (sayac > 5) { kareler++; sure += ms; }
     if (sayac % 30 === 1) { bildir({ sokak: cevre.sokakAdi(arac.konum.x, arac.konum.z), ...(hata && { bilgi: `${sure ? Math.round((kareler * 1000) / sure) : "–"} kare/sn • ${secici.basamak} • ${r.info.render.calls} çağrı • ${Math.round(r.info.render.triangles / 1000)} bin üçgen` }) }); kareler = sure = 0; }
   };
   r.setAnimationLoop(adim); acikDongu++; kapatilacak.push(() => { r.setAnimationLoop(null); acikDongu--; });
-  if (hata) Object.assign(window, { __oyun: { dongu: () => acikDongu, k, r, s, cevre, arac, girdi, fizik: f, serbest: (a: boolean) => { disKamera = a; }, ilerlet: (sn: number) => { for (let t = 0; t < sn; t += ADIM) { arac.adim(girdi.oku(), ADIM); f.adim(); if (t % (1 / 60) < ADIM) takip.guncelle(hedef(), 1 / 60); } gorsel?.guncelle(arac, 0); bildir({ hiz: arac.hizKmh, vites: arac.vites }); }, kare: () => adim(performance.now()), ciz: () => { cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true); isik.ciz(0.016); } } });
+  if (hata) Object.assign(window, { __oyun: { dongu: () => acikDongu, k, r, s, cevre, arac, girdi, fizik: f, insanlar: () => insanlar, serbest: (a: boolean) => { disKamera = a; }, ilerlet: (sn: number) => { for (let t = 0; t < sn; t += ADIM) { arac.adim(girdi.oku(), ADIM); if (insanlar) yayaKoru(arac, insanlar.yuruyus.liste, ADIM); f.adim(); if (t % (1 / 60) < ADIM) { takip.guncelle(hedef(), 1 / 60); insanlar?.guncelle(1 / 60, [aracDurumu(arac)], arac.konum, k, AYARLAR[secici.basamak].yaya); } } gorsel?.guncelle(arac, 0); bildir({ hiz: arac.hizKmh, vites: arac.vites }); }, kare: () => adim(performance.now()), ciz: () => { cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true); isik.ciz(0.016); } } });
   bildir({ yukleme: 1 }); return { kapat, girdi };
 }

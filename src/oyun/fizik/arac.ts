@@ -30,6 +30,8 @@ export class Arac {
   }
   get hizKmh() { return Math.hypot(this.hz.x, this.hz.z) * 3.6; }
   get vites() { return this.geri ? "R" : String(this.motor.vites); }
+  /** Yukaridan bakista yon (radyan, 0 = +z). */
+  get yon() { return Math.atan2(this.ileri.x, this.ileri.z); }
   /** Govde yonundeki hiz, m/s; geri giderken eksi. */
   get ileriHiz() { return this.hz.dot(this.ileri); }
   hizVektoru(o: THREE.Vector3) { return o.copy(this.hz); }

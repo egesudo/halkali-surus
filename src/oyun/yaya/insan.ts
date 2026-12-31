@@ -1,0 +1,71 @@
+// Kemikli insan modeli: hareketleri hizla esler, ayak yerde kaymaz.
+import * as THREE from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+import type { YayaTuru } from "./yuruyus";
+
+type Bilgi = Record<string, { hiz: number; sure: number }>;
+const BACAK = ["Bip01_L_Thigh", "Bip01_L_Calf", "Bip01_L_Foot"], CEVRIM = ["m_yuru", "f_yuru", "m_yavas", "m_kos", "f_kos"];
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+const bacakBoyu = (k: THREE.Object3D) => { k.updateMatrixWorld(true); let t = 0; for (let i = 1; i < 3; i++) t += k.getObjectByName(BACAK[i - 1])!.getWorldPosition(v1).distanceTo(k.getObjectByName(BACAK[i])!.getWorldPosition(v2)); return t; };
+
+/** Hareketler ve her birinin sol ayak vurusuna gore baslangic ani. */
+export class Klipler {
+  readonly klip = new Map<string, THREE.AnimationClip>(); readonly ofset: Record<string, number> = {}; readonly bacak: number;
+  constructor(g: GLTF, readonly bilgi: Bilgi) {
+    this.bacak = bacakBoyu(g.scene) / 100; // hareket dosyasi santimetre
+    for (const k of g.animations) this.klip.set(k.name, k);
+    const m = new THREE.AnimationMixer(g.scene), sol = g.scene.getObjectByName("Bip01_L_Foot")!, sag = g.scene.getObjectByName("Bip01_R_Foot")!;
+    for (const ad of CEVRIM) { const a = m.clipAction(this.klip.get(ad)!); a.play(); let en = -Infinity; const s = bilgi[ad].sure; for (let i = 0; i < 48; i++) { a.time = (s * i) / 48; m.update(0); g.scene.updateMatrixWorld(true); const u = sol.getWorldPosition(v1).z - sag.getWorldPosition(v2).z; if (u > en) { en = u; this.ofset[ad] = i / 48; } } a.stop(); }
+    m.uncacheRoot(g.scene);
+  }
+}
+
+/** Siperli kasket: duz tepe, onde kisa siper. */
+function kasket(): THREE.Mesh {
+  const t = new THREE.SphereGeometry(0.112, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2); t.scale(1, 0.56, 1.2); const p = t.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setY(i, p.getY(i) + 0.012 - Math.max(0, z) * 0.18); } t.computeVertexNormals();
+  const s = new THREE.CylinderGeometry(0.1, 0.1, 0.007, 16, 1, false, -Math.PI / 2, Math.PI); s.scale(0.92, 1, 0.75); s.rotateX(0.2); s.translate(0, -0.004, 0.088); const m = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.95 }), o = new THREE.Mesh(t, m); o.add(new THREE.Mesh(s, m)); return o;
+}
+
+export class InsanModeli {
+  readonly boy: number; readonly oran: number; readonly tabanY: number; /** Kok yuksekligi bu bedene gore olceklenmis hareketler. */ readonly hareket = new Map<string, THREE.AnimationClip>(); readonly malzemeler: THREE.Material[] = []; readonly pay: number; /** Basan ayagin bu bedendeki geri gidis hizi, m/s. */ readonly basma: Record<string, number> = {}; readonly don: number; readonly sahne: THREE.Object3D;
+  constructor(g: GLTF, readonly klip: Klipler, readonly cins: "m" | "f", readonly tur: YayaTuru, sapka = false, sade = false) {
+    const s = (this.sahne = g.scene); s.updateMatrixWorld(true); this.oran = bacakBoyu(s) / klip.bacak; const k = new THREE.Box3();
+    for (const [ad, c] of klip.klip) { const y = c.clone(); for (const t of y.tracks) if (t.name === "Bip01.position") t.values = t.values.map((q) => q * this.oran); this.hareket.set(ad, y); }
+    s.traverse((o) => { const q = o as THREE.SkinnedMesh; if (!q.isMesh) return; const m = q.material as THREE.MeshStandardMaterial; this.malzemeler.push(m); const op = /opacity/i.test(m.name); if (op) { m.alphaTest = 0.4; m.transparent = false; m.side = THREE.DoubleSide; } m.metalness = 0; m.roughness = /head/i.test(m.name) ? 0.62 : 0.86; q.castShadow = !op && (!sade || /body/i.test(m.name)); q.receiveShadow = true; if (q.isSkinnedMesh) q.skeleton.update(); k.expandByObject(q, true); });
+    const a = s.getObjectByName("Bip01_L_Foot")!.getWorldPosition(new THREE.Vector3()), t = s.getObjectByName("Bip01_L_Toe0")!.getWorldPosition(new THREE.Vector3()); this.boy = k.max.y - Math.min(0, k.min.y); this.tabanY = t.y - k.min.y; this.don = -Math.atan2(t.x - a.x, t.z - a.z); if (Math.abs(this.don) < 0.5) this.don = 0;
+    if (sapka) { const b = s.getObjectByName("Bip01_Head")!, o = kasket(), kf = b.getWorldPosition(new THREE.Vector3()); o.castShadow = false; o.position.set(kf.x, k.max.y - 0.062, kf.z + 0.012); o.updateMatrix(); o.matrix.premultiply(b.matrixWorld.clone().invert()); o.matrix.decompose(o.position, o.quaternion, o.scale); b.add(o); }
+    this.basmaOlc(s);
+    // Yuruyusun en alt aninda parmak ucu, duran govdedeki yuksekligine otursun
+    const d = new Insan(this, 0, 0); let en = Infinity; for (let i = 0; i < 40; i++) { d.guncelle(1 / 30, tur === "yasli" ? 0.9 : 1.25, 0); d.grup.updateMatrixWorld(true); if (i > 8) for (const y of ["L", "R"]) en = Math.min(en, d.kemik(`Bip01_${y}_Toe0`).getWorldPosition(v1).y); } this.pay = this.tabanY - en; d.kapat();
+  }
+  private basmaOlc(s: THREE.Object3D) {
+    const m = new THREE.AnimationMixer(s), N = 60; for (const ad of [`${this.cins}_yuru`, "m_yavas", `${this.cins}_kos`]) {
+      const a = m.clipAction(this.hareket.get(ad)!), sure = this.klip.bilgi[ad].sure, hiz: number[] = []; a.play(); const iz: THREE.Vector3[][] = [[], []];
+      for (let i = 0; i <= N; i++) { a.time = (sure * (i % N)) / N; m.update(0); s.updateMatrixWorld(true); ["L", "R"].forEach((y, j) => iz[j].push(s.getObjectByName(`Bip01_${y}_Toe0`)!.getWorldPosition(new THREE.Vector3()))); }
+      for (const l of iz) { const alt = Math.min(...l.map((q) => q.y)); for (let i = 1; i <= N; i++) if (l[i].y < alt + 0.012 && l[i - 1].y < alt + 0.012) hiz.push((Math.hypot(l[i - 1].x - l[i].x, l[i - 1].z - l[i].z) * N) / sure); } hiz.sort((x, y) => x - y); const o = hiz[hiz.length >> 1], b = this.klip.bilgi[ad].hiz * this.oran; this.basma[ad] = o > b * 0.8 && o < b * 1.2 ? o : b; a.stop();
+    } m.uncacheRoot(s);
+  }
+}
+
+export class Insan {
+  readonly grup = new THREE.Group(); private ic: THREE.Object3D; private m: THREE.AnimationMixer; private e: Record<string, THREE.AnimationAction> = {}; private w: Record<string, number> = {}; private faz: number; private bos: number; private birikim = 0; private ozel: THREE.Material[] = [];
+  constructor(readonly model: InsanModeli, faz: number, pay = model.pay, renk?: number) {
+    this.ic = clone(model.sahne); this.ic.rotation.y = model.don; this.ic.position.y = pay ?? 0; this.grup.add(this.ic); this.faz = faz; this.bos = faz * 8; this.m = new THREE.AnimationMixer(this.ic);
+    this.ic.traverse((o) => { const q = o as THREE.SkinnedMesh; if (q.isSkinnedMesh) { q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 90, 0), 135); q.frustumCulled = false; if (renk !== undefined && /body/i.test((q.material as THREE.Material).name)) { const y = (q.material as THREE.MeshStandardMaterial).clone(); y.color.setHex(renk); q.material = y; this.ozel.push(y); } } });
+    const c = model.cins; for (const ad of [`${c}_dur`, `${c}_yuru`, "m_yavas", `${c}_kos`]) { const a = this.m.clipAction(model.hareket.get(ad)!); a.play(); a.setEffectiveWeight(0); this.e[ad] = a; this.w[ad] = 0; } this.w[`${c}_yuru`] = 1;
+  }
+  kemik(ad: string) { return this.ic.getObjectByName(ad)!; }
+  /** v: gercek yer degistirme hizi. atla: uzaktakiler icin kac karede bir kemik hesabi. */
+  guncelle(dt: number, v: number, atla: number, sira = 0) {
+    this.birikim += dt; if (atla && sira % (atla + 1)) return; dt = this.birikim; this.birikim = 0;
+    const { klip, oran, cins } = this.model, b = klip.bilgi, y = `${cins}_yuru`, r = `${cins}_kos`, dur = `${cins}_dur`, u = v / oran, hedef: Record<string, number> = { [dur]: 0, [y]: 0, m_yavas: 0, [r]: 0 }, ara = (a: number, c: number) => Math.max(0, Math.min(1, (u - a) / (c - a)));
+    // Hiza gore yavas yuruyus, yuruyus ve kosu karisir; adim boyu da birlikte uzar
+    const k = ara(b[y].hiz * 1.15, b[r].hiz * 0.8), h = ara(b.m_yavas.hiz, b[y].hiz), g = ara(0.02, 0.25); hedef[r] = k * g; hedef[y] = (1 - k) * h * g; hedef.m_yavas = (1 - k) * (1 - h) * g; hedef[dur] = 1 - g;
+    const f = 1 - Math.exp(-dt * 9); let t = 0; for (const ad in hedef) t += this.w[ad] += (hedef[ad] - this.w[ad]) * f;
+    let boyu = 0, tt = 0; for (const ad of [y, "m_yavas", r]) { boyu += this.w[ad] * this.model.basma[ad] * b[ad].sure; tt += this.w[ad]; } if (tt > 0.02) this.faz = (this.faz + (v * dt) / (boyu / tt)) % 1; this.bos = (this.bos + dt) % 8;
+    for (const ad in hedef) { const a = this.e[ad], w = this.w[ad] / t; a.enabled = w > 0.004; a.setEffectiveWeight(w); a.time = ad === dur ? this.bos % b[dur].sure : ((this.faz + klip.ofset[ad]) % 1) * b[ad].sure; }
+    this.m.update(0);
+  }
+  kapat() { this.m.stopAllAction(); this.m.uncacheRoot(this.ic); this.grup.removeFromParent(); this.ozel.forEach((o) => o.dispose()); this.ic.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose(); }); }
+}

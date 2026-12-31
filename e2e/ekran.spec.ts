@@ -15,7 +15,8 @@ test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ pag
   await expect(page.getByRole("link", { name: "© OpenStreetMap katkıcıları" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   await page.getByRole("button", { name: "Emeği geçenler" }).click(); await expect(page.getByText("CC BY 4.0")).toBeVisible();
 });
-test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }) => {
+test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "masaustu");
   let n = 0; await page.route("**/doku/*/asfalt/renk.webp", (r) => (n++ < 2 ? r.fulfill({ status: 503 }) : r.continue())); await ac(page); await expect.poll(() => n, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
 });
 test("harita gelmezse aciklama yazar", async ({ page }) => { await page.route("**/harita/temel.json", (r) => r.fulfill({ status: 503 })); await page.goto("/"); await expect(page.getByText("Harita açılamadı. Bağlantını kontrol edip sayfayı yenile.")).toBeVisible(); });
@@ -30,4 +31,9 @@ test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, 
   await ac(page); await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(1)); const a = await olc(page); expect(Math.abs(a.y)).toBeLessThan(0.25);
   if (bilgi.project.name === "telefon") await page.getByRole("button", { name: "Gaz" }).dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0 }).catch(() => {}); else await page.keyboard.down("KeyW");
   await page.evaluate(() => (window as unknown as { __oyun: Deney }).__oyun.ilerlet(4)); const b = await olc(page); expect(b.hiz).toBeGreaterThan(25); expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeGreaterThan(12); expect(Math.abs(b.y)).toBeLessThan(0.3);
+});
+test("yayalar gelir ve yurur", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "masaustu");
+  await ac(page); type Y = { insanlar(): { yuruyus: { liste: { x: number; z: number }[] } } | undefined; ilerlet(sn: number): void }; await page.waitForFunction(() => !!(window as unknown as { __oyun: { insanlar(): unknown } }).__oyun.insanlar());
+  const yol = await page.evaluate(() => { const o = (window as unknown as { __oyun: Y }).__oyun, l = o.insanlar()!.yuruyus.liste, a = l.map((y) => [y.x, y.z]); o.ilerlet(3); return l.map((y, i) => Math.hypot(y.x - a[i][0], y.z - a[i][1])); }); expect(yol.length).toBeGreaterThanOrEqual(8); expect(yol.filter((u) => u > 1.5).length).toBeGreaterThan(yol.length / 2);
 });

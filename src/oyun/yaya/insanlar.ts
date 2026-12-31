@@ -1,0 +1,32 @@
+// Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
+import * as THREE from "three";
+import { json, model } from "../yukle";
+import { Insan, InsanModeli, Klipler } from "./insan";
+import { Yayalar, type AracDurumu, type YayaAgi, type YayaTuru } from "./yuruyus";
+
+/** Siralama kalabaligin dagilimidir; ilk 8'i dusuk kalitede de gorunur. */
+const KISILER: [ad: string, cins: "m" | "f", tur: YayaTuru][] = [
+  ["esarpli", "f", "yetiskin"], ["montlu", "m", "yetiskin"], ["yelekli", "m", "yasli"], ["genc_kadin", "f", "yetiskin"], ["genc_erkek", "m", "yetiskin"], ["hirkali", "f", "yetiskin"], ["takim_elbiseli", "m", "yasli"], ["ceketli", "f", "yetiskin"], ["erkek_cocuk", "m", "cocuk"], ["esarpli_genc", "f", "cocuk"],
+];
+/** Ayni model ikinci kez gelirse giysisi baska tonda olur. */
+const TON = [undefined, 0xb9c4d6, 0xe0cdb4, 0xa9b0a4], EN_COK = 24;
+
+export class Insanlar {
+  readonly grup = new THREE.Group(); private kisi: Insan[] = []; private kare = 0;
+  private constructor(readonly yuruyus: Yayalar, private modeller: InsanModeli[], private kot: (x: number, z: number) => number) {
+    yuruyus.liste.forEach((y, i) => { const p = new Insan(modeller[i % modeller.length], y.faz, undefined, TON[Math.floor(i / modeller.length) % TON.length]); this.kisi.push(p); this.grup.add(p.grup); });
+  }
+  static async yukle(kok: string, d: "yuksek" | "dusuk", s: AbortSignal, ag: YayaAgi, kot: (x: number, z: number) => number, merkez: { x: number; z: number }): Promise<Insanlar> {
+    const y = `${kok}varlik/model/`, [h, b, ...g] = await Promise.all([model(`${y}hareket.glb`, s), json<Record<string, { hiz: number; sure: number }>>(`${y}hareket.json`, s), ...KISILER.map(([ad]) => model(`${y}${ad}-${d}.glb`, s))]);
+    const k = new Klipler(h, b), m = KISILER.map(([ad, cins, tur], i) => new InsanModeli(g[i], k, cins, tur, ad === "yelekli", d === "dusuk")); return new Insanlar(new Yayalar(ag, d === "yuksek" ? EN_COK : 14, KISILER.map((q) => q[2]), merkez, 11), m, kot);
+  }
+  guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
+    this.kare++; const l = this.yuruyus.liste; if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez); const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)), b = new THREE.Sphere(new THREE.Vector3(), 1.5);
+    l.forEach((y, i) => {
+      const p = this.kisi[i], u = Math.hypot(y.x - k.position.x, y.z - k.position.z); p.grup.position.set(y.x, this.kot(y.x, y.z), y.z); p.grup.rotation.y = y.yon; b.center.set(y.x, p.grup.position.y + 0.9, y.z); const gor = i < sayi && u < 85, icinde = f.intersectsSphere(b);
+      // Arkada kalan yakindakinin yalniz golgesi gorunebilir
+      p.grup.visible = gor && (icinde || u < 7); if (p.grup.visible) p.guncelle(dt, y.gercek, u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i);
+    });
+  }
+  kapat() { this.kisi.forEach((p) => p.kapat()); this.modeller.forEach((m) => m.sahne.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; q.geometry.dispose(); const t = q.material as THREE.MeshStandardMaterial; t.map?.dispose(); t.normalMap?.dispose(); t.dispose(); })); this.grup.removeFromParent(); }
+}

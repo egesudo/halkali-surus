@@ -7,7 +7,7 @@ import type { Malzemeler } from "./malzeme";
 import { boy, kenar, ornekle } from "./serit";
 
 export type AdliParca = Parca & { ad: string };
-export interface YolSonucu { gorsel: THREE.Group; carpisma: { kose: Float32Array; sira: Uint32Array }; yukseklik(x: number, z: number): number }
+export interface YolSonucu { gorsel: THREE.Group; carpisma: { kose: Float32Array; sira: Uint32Array }; yukseklik(x: number, z: number): number; asfaltta(x: number, z: number): boolean }
 /** Bir doku karesinin metre karsiligi. */
 const KARE: Record<ZeminTuru, number> = { asfalt: 3, bordur: 1.6, kaldirim: 1.8, yaya: 1.6, avlu: 2.6, cim: 3, toprak: 3, saha: 3, su: 8 };
 const YUKARI = 0.008;
@@ -27,27 +27,28 @@ class Yigin {
 }
 
 /** Ucgenlerin icinden kot okuyan izgara. */
-function kotOkuyucu(k: Float32Array, s: Uint32Array) {
+function kotOkuyucu(k: Float32Array, s: Uint32Array, asfalt?: Set<number>) {
   const H = 4, g = new Map<number, number[]>(), an = (u: number, v: number) => (u + 4096) * 8192 + v + 4096;
   for (let i = 0; i < s.length; i += 3) {
     const x = [k[s[i] * 3], k[s[i + 1] * 3], k[s[i + 2] * 3]], z = [k[s[i] * 3 + 2], k[s[i + 1] * 3 + 2], k[s[i + 2] * 3 + 2]];
     if (Math.abs((x[1] - x[0]) * (z[2] - z[0]) - (x[2] - x[0]) * (z[1] - z[0])) < 1e-7) continue;
     for (let u = Math.floor(Math.min(...x) / H); u <= Math.floor(Math.max(...x) / H); u++) for (let v = Math.floor(Math.min(...z) / H); v <= Math.floor(Math.max(...z) / H); v++) { const q = an(u, v), l = g.get(q); if (l) l.push(i); else g.set(q, [i]); }
   }
-  return (x: number, z: number) => {
-    let e = -Infinity;
+  const ara = (x: number, z: number): [kot: number, ucgen: number] => {
+    let e = -Infinity, no = -1;
     for (const i of g.get(an(Math.floor(x / H), Math.floor(z / H))) ?? []) {
       const a = s[i] * 3, b = s[i + 1] * 3, c = s[i + 2] * 3, d = (k[b + 2] - k[c + 2]) * (k[a] - k[c]) + (k[c] - k[b]) * (k[a + 2] - k[c + 2]);
       const p = ((k[b + 2] - k[c + 2]) * (x - k[c]) + (k[c] - k[b]) * (z - k[c + 2])) / d, q = ((k[c + 2] - k[a + 2]) * (x - k[c]) + (k[a] - k[c]) * (z - k[c + 2])) / d, r = 1 - p - q;
-      if (p >= -1e-4 && q >= -1e-4 && r >= -1e-4) e = Math.max(e, p * k[a + 1] + q * k[b + 1] + r * k[c + 1]);
+      if (p >= -1e-4 && q >= -1e-4 && r >= -1e-4) { const h = p * k[a + 1] + q * k[b + 1] + r * k[c + 1]; if (h > e) { e = h; no = i; } }
     }
-    return e === -Infinity ? 0 : e;
+    return [e === -Infinity ? 0 : e, no];
   };
+  return { yukseklik: (x: number, z: number) => ara(x, z)[0], asfaltta: (x: number, z: number) => !!asfalt?.has(ara(x, z)[1]) };
 }
 
 export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[]): YolSonucu {
   const gorsel = new THREE.Group(), ck: number[] = [], cs: number[] = [];
-  const carp = (y: Yigin) => { const o = ck.length / 3; for (const v of y.k) ck.push(v); for (const i of y.s) cs.push(o + i); };
+  const asfalt = new Set<number>(), carp = (y: Yigin, yolMu = true) => { const o = ck.length / 3; if (yolMu) for (let i = 0; i < y.s.length; i += 3) asfalt.add(cs.length + i); for (const v of y.k) ck.push(v); for (const i of y.s) cs.push(o + i); };
   const koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek: Record<string, unknown> = {}, sira = 0) => { const o = new THREE.Mesh(g, mt); o.receiveShadow = true; o.renderOrder = sira; Object.assign(o.userData, ek); gorsel.add(o); return o; };
   const kavsaklar = parcalar.flatMap((p) => p.d), buyuk = kavsaklar.filter((k) => k.s <= 2).map((k) => ({ p: [k.p[0] / 10, k.p[1] / 10] as Nokta, r: k.r / 10 }));
 
@@ -73,13 +74,13 @@ export function yolKur(parcalar: AdliParca[], m: Malzemeler, adlar: string[]): Y
     }
     for (const [t, y] of tur) {
       if (t === "bordur") bordurUstuneYay(y, p, X, Z, buyuk);
-      koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true }); carp(y);
+      koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true }); carp(y, t === "asfalt");
     }
     kotluYol(p, m, koy, carp);
   }
-  const kose = Float32Array.from(ck), sira = Uint32Array.from(cs), yukseklik = kotOkuyucu(kose, sira);
+  const kose = Float32Array.from(ck), sira = Uint32Array.from(cs), { yukseklik, asfaltta } = kotOkuyucu(kose, sira, asfalt);
   ustuneCiz(parcalar, kavsaklar, m, adlar, yukseklik, koy, gorsel);
-  return { gorsel, carpisma: { kose, sira }, yukseklik };
+  return { gorsel, carpisma: { kose, sira }, yukseklik, asfaltta };
 }
 
 /** Bordur tasinin ust yuzune, en yakin yuz kosesinin uzunluk ve boya bilgisini tasir. */

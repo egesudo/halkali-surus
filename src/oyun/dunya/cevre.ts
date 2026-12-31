@@ -8,6 +8,7 @@ import { BinaKatmani } from "./katman";
 import { Esyalar, esyaPlani, type EsyaPlani } from "./esya";
 import type { Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
+import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { yolKur, type AdliParca, type YolSonucu } from "./yol";
 
 /** Ornek bolge ortadadir; cevresindeki parcalar ufku doldurur. */
@@ -38,7 +39,9 @@ export class Cevre {
     const c = new Cevre(ps, planlar, yol, es, ep, binaCarpisma(planlar), m, temel.adlar); ilerle(1); return c;
   }
   /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */
-  guncelle(k: THREE.PerspectiveCamera, yakin: number, hepsi = false) { this.binalar.guncelle(k, yakin, hepsi); this.esya.guncelle(k.position, yakin); }
+  guncelle(k: THREE.PerspectiveCamera, yakin: number, hepsi = false) { this.binalar.guncelle(k, yakin, hepsi); // Uzaktaki yol cizgisi ve yama gozle secilmez
+    for (const o of this.yol.gorsel.children) if (!o.userData.zemin) { const b = (o as THREE.Mesh).geometry?.boundingSphere; if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * 3; }
+    this.esya.guncelle(k.position, yakin); }
   private birak(g: THREE.Object3D) { g.traverse((o) => { const n = o as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if ((n as THREE.Mesh).isMesh) (n as THREE.Mesh).geometry.dispose(); }); g.removeFromParent(); }
   sokakAdi(x: number, z: number): string {
     let e = 14, ad = ""; for (const s of this.sokaklar) for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; if (Math.min(a[0], b[0]) - 14 > x || Math.max(a[0], b[0]) + 14 < x || Math.min(a[1], b[1]) - 14 > z || Math.max(a[1], b[1]) + 14 < z) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = uzaklik([a[0] + dx * t, a[1] + dz * t], [x, z]); if (d < e) { e = d; ad = s.ad; } }
@@ -46,5 +49,8 @@ export class Cevre {
   }
   /** En yakin sokakta sag serit: yer ve yon (yone en yakin gidis). */
   seritYeri(x: number, z: number, yon: number) { return seritYeri(this.sokaklar, this.yol.yukseklik, x, z, yon); }
+  /** Yuruyus agi; ilk istekte kurulur. */
+  yayaAgi(): YayaAgi { return (this.ag ??= yayaAgi(this.parcalar, { asfaltta: this.yol.asfaltta, dolu: doluluk(this.planlar, this.esyaPlan.engeller) })); }
+  private ag?: YayaAgi;
   kapat() { this.esya.kapat(); this.binalar.kapat(); this.birak(this.grup); }
 }
