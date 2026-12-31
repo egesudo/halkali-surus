@@ -433,11 +433,14 @@ export class Arac {
     for (const o of [0, 0.24, -0.24]) {
       const b = new THREE.Vector3(t.x, ust, t.z).applyQuaternion(this.donus).add(this.konum).addScaledVector(yon, o),
         h = this.d.isin(b, asagi, ust + YOL);
-      if (!h || h.n.y < 0.35) continue;
-      const u = h.u + (t.r - Math.sqrt(t.r * t.r - o * o));
+      if (!h) continue;
+      const u = h.u + (t.r - Math.sqrt(t.r * t.r - o * o)),
+        dik = h.n.y < 0.35;
+      // Duvara tirmanilmaz; kaldirim tasinin alcak yanagi ise tasir: temas birakilirsa o yan coker ve arac firlar
+      if (dik && u < ust - 0.24) continue;
       if (u < en) {
         en = u;
-        n = new THREE.Vector3(h.n.x, h.n.y, h.n.z);
+        n = dik ? this.yukari.clone() : new THREE.Vector3(h.n.x, h.n.y, h.n.z);
       }
     }
     // boy: teker merkezinin temas noktasina uzakligi degil, suspansiyonun bosalma olcusu

@@ -1,3 +1,4 @@
+import { TASITLAR } from "../src/oyun/tasitlar";
 import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
 import { FizikDunya, SabitAdim } from "../src/oyun/fizik/dunya";
@@ -240,4 +241,39 @@ test("yardimlar kapaliyken teker kilitlenir ve islakta arac daha cok savrulur", 
   expect(en(true)).toBe(0);
   expect(en(false)).toBeGreaterThan(10);
   expect(sav(true)).toBeLessThanOrEqual(sav(false));
+});
+test("kaldirim tasinin yanagina binen tekerler yere tutunur: arac cokmez, firlamaz", () => {
+  for (const ad of ["sedan", "kamyonet", "otobus"] as const)
+    for (const taraf of [1, -1]) {
+      const f = new FizikDunya(),
+        { ayar } = TASITLAR[ad],
+        // Dik yanak 5 cm genisliginde, 15 cm yuksekliginde; tekerler boylu boyunca ustunde
+        X = Math.max(...ayar.tekerler.map((t) => t.x)),
+        en = [-60, X - 0.025, X + 0.025, 60],
+        yuk = [0, 0, 0.15, 0.15],
+        k: number[] = [],
+        u: number[] = [];
+      en.forEach((x, i) => k.push(x * taraf, yuk[i], -20, x * taraf, yuk[i], 200));
+      for (let i = 0; i < 3; i++) {
+        const [a, b, c, d] = [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3];
+        u.push(...(taraf > 0 ? [a, b, c, c, b, d] : [a, c, b, c, d, b]));
+      }
+      f.yuzey(new Float32Array(k), new Uint32Array(u));
+      const a = new Arac(f, ayar, new THREE.Vector3(0, 0.1, 0), 0);
+      let yatis = 1,
+        alt = 9,
+        ust = -9;
+      for (let i = 0; i < 120 * 5; i++) {
+        if (i === 60) a.hizVer(12);
+        a.adim({ gaz: 0.3, fren: 0, direksiyon: 0, elFreni: false }, 1 / 120);
+        f.adim();
+        if (i < 60) continue;
+        yatis = Math.min(yatis, a.yukari.y);
+        alt = Math.min(alt, a.konum.y);
+        ust = Math.max(ust, a.konum.y);
+      }
+      expect(yatis, `${ad} ${taraf}`).toBeGreaterThan(0.985);
+      expect(alt, `${ad} ${taraf}`).toBeGreaterThan(-0.1);
+      expect(ust, `${ad} ${taraf}`).toBeLessThan(0.25);
+    }
 });
