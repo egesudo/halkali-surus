@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, test } from "vitest";
-import { noktalar, type BinaKaydi, type Parca } from "../src/ortak/bicim";
+import { Arazi } from "../src/ortak/arazi";
+import { noktalar, type BinaKaydi, type Parca, type Temel } from "../src/ortak/bicim";
 import { icinde, uzaklik } from "../src/ortak/geo";
 import { binaCarpisma } from "../src/oyun/dunya/bina";
 import { BinaKatmani, binaGorseli } from "../src/oyun/dunya/katman";
-import { binaPlani } from "../src/oyun/dunya/plan";
+import { binaPlani, bodrumSayisi } from "../src/oyun/dunya/plan";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 const kare = (i: number, x: number, z: number, w: number, d: number, ek: Partial<BinaKaydi> = {}): BinaKaydi => ({
   i,
@@ -179,4 +180,55 @@ test("katman: yakindaki bina ayrintili, uzaktaki sade; geri donunce temizlenir",
   k.guncelle(kam, 42, true);
   expect(planlar.some((p) => k.yakinMi(p.i))).toBe(false);
   k.kapat();
+});
+test("bodrum sayisi: aciga cikan her 3 m bir kat, en cok 4", () => {
+  expect([0, 2.3, 2.4, 5.4, 15, 40].map(bodrumSayisi)).toEqual([0, 0, 1, 2, 4, 4]);
+});
+test("yamac: gomulme en cok 1,2 m, alt boslugu kapali, basamak sayisi dogru; duz arazide plan degismez", () => {
+  const b = ["3_-5", "5_-5", "2_-4", "-2_-2"].flatMap((ad) => {
+      const p = JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as Parca;
+      return p.b;
+    }),
+    temel = JSON.parse(readFileSync("public/harita/temel.json", "utf8")) as Temel,
+    A = new Arazi(temel.kaba);
+  for (const ad of temel.parcalar) A.ekle(ad, (JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as Parca).e);
+  const kot = () => 0,
+    duz = binaPlani(b, kot),
+    P = binaPlani(b, kot, b, A.oku);
+  expect(binaPlani(b, kot, b, () => 0)).toEqual(duz);
+  expect(duz.every((p) => p.kot0 === 0 && !p.basamak && p.cepheler.every((c) => !c.alt.bodrum))).toBe(true);
+  let bodrum = 0,
+    basamak = 0,
+    n = 0;
+  for (const p of P) {
+    if (p.taban) continue;
+    n++;
+    p.cepheler.forEach((c, i) => {
+      const a = p.zemin[i],
+        e = p.zemin[(i + 1) % p.zemin.length];
+      for (let t = 0; t <= 1; t += 0.1) {
+        const y = A.oku(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t);
+        expect(y - p.kot0).toBeLessThan(1.35);
+        expect(p.kot0 - c.alt.bosluk - 0.4).toBeLessThan(y);
+      }
+      bodrum += c.acikliklar.filter((q) => q.t === "bodrum").length;
+      // Hicbir aciklik yerin altinda baslamaz
+      for (const q of c.acikliklar) {
+        const x = (q.x0 + q.x1) / 2;
+        if (q.t !== "giris" && q.t !== "vitrin")
+          expect(p.kot0 + q.y0 - A.oku(c.a[0] + c.u[0] * x + c.d[0] * 0.5, c.a[1] + c.u[1] * x + c.d[1] * 0.5)).toBeGreaterThan(
+            0.05,
+          );
+      }
+    });
+    if (p.basamak) {
+      basamak++;
+      expect(p.basamak.fark).toBeGreaterThan(0.2);
+      if (p.basamak.y > -11) expect(p.basamak.n).toBeLessThan(18);
+      expect(p.basamak.n).toBe(Math.ceil(p.basamak.fark / 0.17));
+    }
+  }
+  console.log({ n, bodrum, basamak });
+  expect(bodrum).toBeGreaterThan(100);
+  expect(basamak).toBeGreaterThan(20);
 });

@@ -5,6 +5,7 @@ import { availableParallelism } from "node:os";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { uzaklik } from "../src/ortak/geo";
+import { kabaArazi, parcaArazi } from "./arazi";
 import { zeminGirdisi } from "./girdi";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
@@ -16,7 +17,7 @@ import type { ZeminParcasi } from "./zemin";
 
 const kos = promisify(execFile),
   CIKTI = "public/harita";
-const { h, binalar: b, yollar: y, yuzey } = zeminGirdisi();
+const { h, binalar: b, yollar: y, yuzey, arazi } = zeminGirdisi();
 const { temel, parcalar } = parcala(b, y, h);
 const n = Math.min(8, availableParallelism());
 const zemin = new Map(
@@ -33,6 +34,12 @@ for (const [ad, z] of zemin) {
   parcalar.set(ad, { ...p, ...z });
 }
 temel.parcalar = [...parcalar.keys()].sort();
+temel.kaba = kabaArazi(arazi.alan);
+let enBuyukE = 0;
+for (const [ad, p] of parcalar) {
+  p.e = parcaArazi(arazi.alan, ad);
+  enBuyukE = Math.max(enBuyukE, gzipSync(JSON.stringify(p.e)).length);
+}
 rmSync(CIKTI, { recursive: true, force: true });
 mkdirSync(CIKTI, { recursive: true });
 let boyut = 0;
@@ -79,8 +86,8 @@ for (const q of y)
     for (let i = 1; i < q.p.length; i++) {
       const u = uzaklik(q.p[i - 1], q.p[i]);
       if (kutuda(q.p[i])) km += u / 1000;
-      if (u > 0.5) dik = Math.max(dik, Math.abs(q.y[i] - q.y[i - 1]) / u);
+      if (u > 4) dik = Math.max(dik, Math.abs(q.y[i] + arazi.alan(...q.p[i]) - q.y[i - 1] - arazi.alan(...q.p[i - 1])) / u);
     }
 console.log(
-  `bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`,
+  `bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | yukseklik en buyuk ${(enBuyukE / 1e3).toFixed(1)} KB | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`,
 );

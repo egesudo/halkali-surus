@@ -2,10 +2,10 @@ export type Nokta = [x: number, z: number];
 
 /** Oynanan alan. Buyuyebilir; izdusumun baslangici sabit kalir ki kodda ve veride duran konumlar kaymasin. */
 export const KUTU = { guney: 41.0145, kuzey: 41.04, bati: 28.7625, dogu: 28.803 };
-const ENLEM0 = 41.0265,
+export const ENLEM0 = 41.0265,
   BOYLAM0 = 28.7805;
-const KX = 111320 * Math.cos((ENLEM0 * Math.PI) / 180);
-const KZ = 111050;
+export const KX = 111320 * Math.cos((ENLEM0 * Math.PI) / 180);
+export const KZ = 111050;
 
 /** Enlem/boylamdan metreye; x dogu, z guney. */
 export const izdusur = (enlem: number, boylam: number): Nokta => [(boylam - BOYLAM0) * KX, (ENLEM0 - enlem) * KZ];

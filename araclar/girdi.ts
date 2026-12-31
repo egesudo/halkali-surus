@@ -4,7 +4,8 @@ import { ekBinalar, ekOku } from "./ek-bina";
 import { oku } from "./oku";
 import { alanTuru } from "./parcala";
 import odak from "../veri/odak.json";
-import { izdusur } from "../src/ortak/geo";
+import { alan as olcu, izdusur } from "../src/ortak/geo";
+import { araziKur, demOku } from "./arazi";
 import { yolKur } from "./yollar";
 import { daralt, type Yuzey } from "./zemin";
 
@@ -30,10 +31,21 @@ export function zeminGirdisi() {
     d,
     odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
   );
+  const arazi = araziKur(daralt(yol, binalar), {
+    dem: demOku(),
+    raylar: h.raylar
+      .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")
+      .map((r) => r.p),
+    duzler: [
+      ...yuzey.filter((q) => q.t === "su" || q.t === "saha" || q.t === "peron").map((q) => ({ p: q.p, su: q.t === "su" })),
+      ...binalar.filter((b) => !b.taban && Math.abs(olcu(b.p)) > 1500).map((b) => ({ p: b.p })),
+    ],
+  });
   return {
     h,
     binalar,
-    yollar: daralt(yol, binalar),
+    arazi,
+    yollar: arazi.yollar,
     yuzey,
     gecit: h.noktalar.filter((n) => n.etiket.highway === "crossing").map((n) => n.p[0]),
   };

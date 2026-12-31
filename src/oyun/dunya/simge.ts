@@ -313,7 +313,7 @@ export function simgeKur(
   p: AdliParca,
   temel: Temel,
   planlar: BinaPlani[],
-  yol: Pick<YolSonucu, "yukseklik" | "asfaltta">,
+  yol: Pick<YolSonucu, "yukseklik" | "kot" | "asfaltta" | "arazi">,
   icerde: (q: Nokta) => boolean,
   m: Malzemeler,
 ): SimgeSonucu {
@@ -332,8 +332,7 @@ export function simgeKur(
         [0, r],
         [0, -r],
       ].every(
-        ([a, b]) =>
-          !icerde([q[0] + a, q[1] + b]) && !yol.asfaltta(q[0] + a, q[1] + b) && yol.yukseklik(q[0] + a, q[1] + b) > -0.3,
+        ([a, b]) => !icerde([q[0] + a, q[1] + b]) && !yol.asfaltta(q[0] + a, q[1] + b) && yol.kot(q[0] + a, q[1] + b) > -0.3,
       ),
     burada = (q: Nokta) => parcaAdi(q[0], q[1]) === p.ad;
   const levha = (mt: THREE.Material, w: number, h: number, x: number, y: number, z: number, a: number) => {
@@ -349,6 +348,7 @@ export function simgeKur(
       !camiler.some((c) => c !== b && uzaklik(c.orta, b.orta) < 45 && Math.abs(alan(c.ust)) > Math.abs(alan(b.ust)))
     ) {
       const g = cami(b, bos, engeller);
+      for (const x of [...g.tas, ...g.parlak]) x.translate(0, b.kot0, 0);
       tas.push(...g.tas);
       parlak.push(...g.parlak);
     }
@@ -389,9 +389,7 @@ export function simgeKur(
               [0, 0],
             ].every(([i, j]) => {
               const r: Nokta = [c[0] + u[0] * i - u[1] * j * -yn, c[1] + u[1] * i + u[0] * j * -yn];
-              return (
-                yol.yukseklik(r[0], r[1]) > 0.121 && yol.yukseklik(r[0], r[1]) < 0.4 && !yol.asfaltta(r[0], r[1]) && !icerde(r)
-              );
+              return yol.kot(r[0], r[1]) > 0.121 && yol.kot(r[0], r[1]) < 0.4 && !yol.asfaltta(r[0], r[1]) && !icerde(r);
             }) &&
             !yerler.some((r) => uzaklik(r, c) < 6)
           )
@@ -404,6 +402,11 @@ export function simgeKur(
         M = new THREE.Matrix4().makeRotationY(aci).setPosition(k[0], h, k[1]),
         yer = (x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(M);
       celik.push(...durakG().map((x) => x.applyMatrix4(M)));
+      // Yokusta durak duz durur: altina beton taban gelir
+      const alcak = Math.min(
+        ...[-1.9, 1.9].flatMap((x) => [-0.7, 0.6].map((z) => yer(x, z))).map((q) => yol.yukseklik(q.x, q.z)),
+      );
+      if (h - alcak > 0.06) tas.push(kutu(4.3, h - alcak + 0.1, 1.6, 0, alcak - h - 0.08, -0.05, 0xa9a59c).applyMatrix4(M));
       saydam.push(...durakCam().map((x) => x.applyMatrix4(M)));
       const l = yer(2.35, 0.6),
         mt = m.levha("durak", (n.ad ?? "Halkalı").slice(0, 26));
@@ -415,7 +418,7 @@ export function simgeKur(
     }
 
   const [X, Z] = p.ad.split("_").map((v) => Number(v) * PARCA),
-    cz = cizgiKur(p.w ?? [], X, Z, yol.yukseklik),
+    cz = cizgiKur(p.w ?? [], X, Z, yol.kot, yol.arazi.oku),
     agac: EsyaPlani["agac"] = [];
   tas.push(...cz.tas);
   D.k.push(...cz.duvar.k);
@@ -472,8 +475,16 @@ export function simgeKur(
     );
     for (const t of [-1.2, 1.2]) celik.push(kutu(0.08, 1.62, 0.08, ic[0] + u[0] * t, h, ic[1] + u[1] * t, CELIK));
   }
-  ray(p, temel, yol, celik, tas, burada, engeller);
-  peron(p, temel, celik, tas, levha, m, D, burada);
+  const hat: G[] = [],
+    balast: G[] = [];
+  ray(p, temel, yol, hat, balast, burada, engeller);
+  for (const g of [...hat, ...balast]) {
+    const k = g.attributes.position;
+    for (let i = 0; i < k.count; i++) k.setY(i, k.getY(i) + yol.arazi.oku(k.getX(i), k.getZ(i)));
+  }
+  celik.push(...hat);
+  tas.push(...balast);
+  peron(p, temel, celik, tas, levha, m, D, burada, yol.arazi.oku);
   const birlestir = (l: G[], mt: THREE.Material, ad: string) => {
     if (!l.length) return;
     const g = mergeGeometries(
@@ -499,7 +510,7 @@ export function simgeKur(
 function ray(
   p: AdliParca,
   temel: Temel,
-  yol: Pick<YolSonucu, "asfaltta" | "yukseklik">,
+  yol: Pick<YolSonucu, "asfaltta" | "kot">,
   celik: G[],
   tas: G[],
   burada: (q: Nokta) => boolean,
@@ -537,7 +548,7 @@ function ray(
           o: Nokta = [a[0] + (d[0] * (s0 + s1)) / 2, a[1] + (d[1] * (s0 + s1)) / 2];
         if (!burada(o)) continue;
         const as = yol.asfaltta(o[0], o[1]),
-          zemin = yol.yukseklik(o[0], o[1]);
+          zemin = yol.kot(o[0], o[1]);
         if (zemin < -0.6) continue;
         const h = as ? zemin - 0.14 : 0.3,
           P = (s: number, y: number, t: number) => [a[0] + d[0] * s - d[1] * t, y, a[1] + d[1] * s + d[0] * t],
@@ -589,7 +600,7 @@ function ray(
           if (
             !burada(q) ||
             yol.asfaltta(q[0], q[1]) ||
-            yol.yukseklik(q[0], q[1]) < -0.3 ||
+            yol.kot(q[0], q[1]) < -0.3 ||
             yakin.some((o, n2) => n2 !== no && o.some((v, w) => w && cizgiye(q, o[w - 1], v) < 2.3)) ||
             engeller.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < 2)
           )
@@ -607,7 +618,7 @@ function ray(
         }
       {
         const o: Nokta = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if (burada(o) && yol.yukseklik(o[0], o[1]) > -0.6)
+        if (burada(o) && yol.kot(o[0], o[1]) > -0.6)
           for (const y of [5.5, 6.6])
             celik.push(
               boyali(
@@ -655,14 +666,16 @@ function peron(
   m: Malzemeler,
   D: { k: number[]; s: number[] },
   burada: (q: Nokta) => boolean,
+  arazi: (x: number, z: number) => number,
 ) {
-  const PH = 1;
   for (const al of temel.alanlar)
     if (al.t === "peron") {
       let q = noktalar(al.p);
       if (!burada(ortalama(q))) continue;
       if (alan(q) < 0) q = q.reverse();
-      const o = kutuYon(q),
+      const yer = arazi(...ortalama(q)),
+        PH = yer + 1,
+        o = kutuYon(q),
         govde = (l: Nokta[], y0: number, y1: number, r: number) => {
           const s = new THREE.Shape(l.map((v) => new THREE.Vector2(v[0], -v[1])));
           return boyali(
@@ -670,11 +683,11 @@ function peron(
             r,
           );
         };
-      tas.push(govde(q, -0.1, PH, 0xa9a59b));
+      tas.push(govde(q, yer - 0.4, PH, 0xa9a59b));
       q.forEach((a, i) => {
         const b = q[(i + 1) % q.length],
           e = D.k.length / 3;
-        D.k.push(a[0], -0.3, a[1], b[0], -0.3, b[1], b[0], PH, b[1], a[0], PH, a[1]);
+        D.k.push(a[0], yer - 0.3, a[1], b[0], yer - 0.3, b[1], b[0], PH, b[1], a[0], PH, a[1]);
         D.s.push(e, e + 1, e + 2, e, e + 2, e + 3);
       });
       // Sari uyari seridi: uzun kenarlarin 0.8 m icinde

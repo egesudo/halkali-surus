@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { beforeAll, expect, test } from "vitest";
 import { PARCA, type Parca, type Temel } from "../src/ortak/bicim";
-import { Cevre } from "../src/oyun/dunya/cevre";
+import { Cevre, dilim } from "../src/oyun/dunya/cevre";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 import { aktarilan, meshKur, ParcaKurucu, type ParcaVerisi } from "../src/oyun/dunya/parca-kur";
 import { kotOku } from "../src/oyun/dunya/yol";
@@ -34,7 +34,7 @@ test("parca verisi aktarilabilir ve sahneye cevrilir", async () => {
     t = aktarilan(v),
     k = structuredClone(v, { transfer: t });
   expect(t.length).toBeGreaterThan(20);
-  expect(v.kot.kose.byteLength).toBe(0);
+  expect(v.yuzey.kose.byteLength).toBe(0);
   const o = k.mesh.map((q) => meshKur(q, m));
   expect(o.some((q) => q.material === m.asfalt)).toBe(true);
   expect(o.some((q) => q.name === "levha-dur" && (q as THREE.InstancedMesh).count > 0)).toBe(true);
@@ -54,14 +54,15 @@ test("komsu parcalarin ortak kenarinda zemin kesintisiz", async () => {
       const x = yatay ? u * PARCA : u * PARCA + t,
         z = yatay ? v * PARCA + t : v * PARCA,
         e = 0.01,
-        [ha, ia] = kotOku(A.kot, yatay ? x - e : x, yatay ? z : z - e),
-        [hb, ib] = kotOku(B.kot, yatay ? x + e : x, yatay ? z : z + e);
+        [ha, ia] = kotOku(A.yuzey, yatay ? x - e : x, yatay ? z : z - e),
+        [hb, ib] = kotOku(B.yuzey, yatay ? x + e : x, yatay ? z : z + e);
       if (ia < 0 || ib < 0) {
         kotu++;
         continue;
       }
       olculen++;
-      if (Math.abs(ha - hb) > 0.01) kotu++;
+      // Kenar koseleri iki parcada ayri olabilir: bolme payi kadar fark
+      if (Math.abs(ha - hb) > 0.06) kotu++;
     }
     expect(kotu, `${a} ${b}`).toBeLessThan(4);
   }
@@ -143,8 +144,8 @@ test("her parca kurulur; tek is ana parcacigi uzun tutmaz", async () => {
     const v = await kurucu.kur(ad);
     const ham = JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as { z?: { m: string }[] };
     // Yalniz cimden olusan kenar parcasinda yukselen yuzey yoktur
-    if (!v.kot.sira.length && ham.z?.some((z) => z.m !== "cim" && z.m !== "su")) bos++;
-    expect(v.kot.kose.every(Number.isFinite), ad).toBe(true);
+    if (!v.yuzey.sira.length && ham.z?.some((z) => z.m !== "cim" && z.m !== "su")) bos++;
+    expect(v.yuzey.kose.every(Number.isFinite), ad).toBe(true);
   }
   expect(bos).toBe(0);
   let en = 0;
@@ -162,3 +163,28 @@ test("her parca kurulur; tek is ana parcacigi uzun tutmaz", async () => {
   console.log("en uzun is", en.toFixed(1), "ms");
   expect(en).toBeLessThan(60);
 }, 60_000);
+test("carpisma dilimleri butun ucgenleri bir kez tasir", async () => {
+  const { yuzey: g } = await iste("-2_-2"),
+    alan = (k: Float32Array, s: Uint32Array) => {
+      let t = 0;
+      const [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3());
+      for (let i = 0; i < s.length; i += 3) {
+        [a, b, c].forEach((v, j) => v.fromArray(k, s[i + j] * 3));
+        t += b.sub(a).cross(c.sub(a)).length() / 2;
+      }
+      return t;
+    };
+  let n = 0,
+    t = 0,
+    en = 0;
+  for (let i = 0; i < 9; i++) {
+    const p = dilim(g.kose, g.sira, -2 * PARCA, -2 * PARCA, i);
+    if (!p) continue;
+    n += p[1].length;
+    t += alan(...p);
+    en = Math.max(en, p[1].length);
+  }
+  expect(n).toBe(g.sira.length);
+  expect(en).toBeLessThan(n / 2);
+  expect(t).toBeCloseTo(alan(g.kose, g.sira), 0);
+});

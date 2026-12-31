@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { noktalar, PARCA, parcaAdi, type Kavsak, type Parca, type YolParcasi, type ZeminTuru } from "../../ortak/bicim";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { BOMBE, GECIT_BOYU } from "../../ortak/zemin";
+import { Arazi } from "../../ortak/arazi";
+import { bol, yasla } from "./bol";
 import { kotluYol } from "./kat";
 import type { Malzemeler } from "./malzeme";
 import { boy, kenar, ornekle } from "./serit";
@@ -11,13 +13,18 @@ export type AdliParca = Parca & { ad: string };
 export interface YolSonucu {
   gorsel: THREE.Group;
   carpisma: { kose: Float32Array; sira: Uint32Array };
+  /** Mutlak yukseklik; ust verilmezse yerden 3 m'ye kadarki yuzeyler. */
   yukseklik(x: number, z: number, ust?: number): number;
+  /** Araziye goreli kot: asfalt 0-0,1, kaldirim 0,15, kopru 6. ust da goreli. */
+  kot(x: number, z: number, ust?: number): number;
   asfaltta(x: number, z: number): boolean;
-  kot: KotVerisi;
+  yuzey: KotVerisi;
+  arazi: Arazi;
 }
 /** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim ya da toprak, 0 oteki. */
 export interface KotVerisi {
-  kose: Float32Array;
+  /** Mutlak konum. */ kose: Float32Array;
+  /** Kose basina araziye goreli kot. */ gore: Float32Array;
   sira: Uint32Array;
   asfalt: Uint8Array;
   u0: number;
@@ -30,6 +37,7 @@ export interface KotVerisi {
 export interface YolBaglami {
   parcalar: AdliParca[];
   kotlar: KotVerisi[];
+  /** Komsulari da bilen arazi; yoksa parcalardan kurulur. */ arazi?: Arazi;
 }
 /** Bir doku karesinin metre karsiligi. */
 const KARE: Record<ZeminTuru, number> = {
@@ -80,7 +88,7 @@ export class Yigin {
 
 const H = 4;
 /** Ucgenlerin icinden kot okuyan izgara. */
-export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Map<number, number>): KotVerisi {
+export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Map<number, number>, gore: Float32Array): KotVerisi {
   let x0 = Infinity,
     z0 = Infinity,
     x1 = -Infinity,
@@ -95,7 +103,18 @@ export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Map<number, n
     bayrak = new Uint8Array(n);
   asfalt.forEach((s, i) => (bayrak[i / 3] = s));
   if (!n)
-    return { kose: k, sira: s, asfalt: bayrak, u0: 0, v0: 0, nu: 0, nv: 0, bas: new Uint32Array(1), oge: new Uint32Array(0) };
+    return {
+      kose: k,
+      gore,
+      sira: s,
+      asfalt: bayrak,
+      u0: 0,
+      v0: 0,
+      nu: 0,
+      nv: 0,
+      bas: new Uint32Array(1),
+      oge: new Uint32Array(0),
+    };
   const u0 = Math.floor(x0 / H),
     v0 = Math.floor(z0 / H),
     nu = Math.floor(x1 / H) - u0 + 1,
@@ -119,20 +138,21 @@ export function kotDizini(k: Float32Array, s: Uint32Array, asfalt: Map<number, n
   const bas = say.slice(),
     oge = new Uint32Array(say[say.length - 1]);
   gez((h, i) => (oge[say[h]++] = i));
-  return { kose: k, sira: s, asfalt: bayrak, u0, v0, nu, nv, bas, oge };
+  return { kose: k, gore, sira: s, asfalt: bayrak, u0, v0, nu, nv, bas, oge };
 }
-/** ust: bu kotun ustundeki yuzeyler (kopru) sayilmaz. Yuzey yoksa ucgen -1, kot 0. */
+/** ust: bu mutlak yuksekligin ustundeki yuzeyler (kopru) sayilmaz. Yuzey yoksa ucgen -1. */
 export function kotOku(
-  { kose: k, sira: s, u0, v0, nu, nv, bas, oge }: KotVerisi,
+  { kose: k, gore, sira: s, u0, v0, nu, nv, bas, oge }: KotVerisi,
   x: number,
   z: number,
-  ust = 3,
-): [kot: number, ucgen: number] {
+  ust = Infinity,
+): [yukseklik: number, ucgen: number, kot: number] {
   const u = Math.floor(x / H) - u0,
     v = Math.floor(z / H) - v0;
   let e = -Infinity,
-    no = -1;
-  if (u < 0 || v < 0 || u >= nu || v >= nv) return [0, -1];
+    no = -1,
+    g = 0;
+  if (u < 0 || v < 0 || u >= nu || v >= nv) return [0, -1, 0];
   for (let j = bas[u * nv + v]; j < bas[u * nv + v + 1]; j++) {
     const i = oge[j],
       a = s[i] * 3,
@@ -147,31 +167,36 @@ export function kotOku(
       if (h > e && h <= ust) {
         e = h;
         no = i;
+        g = p * gore[s[i]] + q * gore[s[i + 1]] + r * gore[s[i + 2]];
       }
     }
   }
-  return [no < 0 ? 0 : e, no];
+  return [no < 0 ? 0 : e, no, g];
 }
 /** Birkac parcanin en ustteki yuzeyi. */
-export function kotCoklu(l: KotVerisi[]) {
-  const ara = (x: number, z: number, ust?: number) => {
+export function kotCoklu(l: KotVerisi[], arazi: Arazi) {
+  const ara = (x: number, z: number, ust: number) => {
     let e = -Infinity,
+      g = 0,
       as = false;
     for (const v of l) {
-      const [h, i] = kotOku(v, x, z, ust);
+      const [h, i, k] = kotOku(v, x, z, ust);
       if (i >= 0 && h > e) {
         e = h;
+        g = k;
         as = v.asfalt[i / 3] === 1;
       }
     }
-    return [e, as] as const;
+    return [e, as, g] as const;
   };
   return {
     yukseklik: (x: number, z: number, ust?: number) => {
-      const e = ara(x, z, ust)[0];
-      return e === -Infinity ? 0 : e;
+      const h = arazi.oku(x, z),
+        e = ara(x, z, ust ?? h + 3)[0];
+      return e === -Infinity ? h : e;
     },
-    asfaltta: (x: number, z: number) => ara(x, z)[1],
+    kot: (x: number, z: number, ust = 3) => ara(x, z, arazi.oku(x, z) + ust)[2],
+    asfaltta: (x: number, z: number) => ara(x, z, arazi.oku(x, z) + 3)[1],
   };
 }
 
@@ -185,12 +210,16 @@ export function yolKur(
 ): YolSonucu {
   const gorsel = new THREE.Group(),
     ck: number[] = [],
-    cs: number[] = [];
+    cg: number[] = [],
+    cs: number[] = [],
+    arazi = baglam.arazi ?? new Arazi();
+  if (!baglam.arazi) for (const p of [...parcalar, ...baglam.parcalar]) arazi.ekle(p.ad, p.e);
   const asfalt = new Map<number, number>(),
     carp = (y: Yigin, sinif = 1) => {
       const o = ck.length / 3;
       if (sinif) for (let i = 0; i < y.s.length; i += 3) asfalt.set(cs.length + i, sinif);
       for (const v of y.k) ck.push(v);
+      for (let i = 0; i < y.k.length; i += 3) cg.push(y.k[i + 1] - arazi.oku(y.k[i], y.k[i + 2]));
       for (const i of y.s) cs.push(o + i);
     };
   const koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek: Record<string, unknown> = {}, sira = 0) => {
@@ -255,22 +284,24 @@ export function yolKur(
       });
     }
     for (const [t, y] of tur) {
+      bol(y, arazi.oku);
       if (t === "bordur" && !yalnizKot) bordurUstuneYay(y, p, X, Z, buyuk);
+      yasla(y, arazi);
       if (!yalnizKot)
         koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true });
       carp(y, t === "asfalt" ? 1 : t === "cim" || t === "toprak" ? 2 : 0);
     }
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
-    const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt);
-    for (const p of parcalar) kotluYol(p, hepsi, taban, m, koy, carp);
+    const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt, Float32Array.from(cg));
+    for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp);
   }
   const kose = Float32Array.from(ck),
     sira = Uint32Array.from(cs),
-    kot = kotDizini(kose, sira, asfalt),
-    { yukseklik, asfaltta } = kotCoklu([kot, ...baglam.kotlar]);
-  if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, yukseklik, koy, gorsel);
-  return { gorsel, carpisma: { kose, sira }, yukseklik, asfaltta, kot };
+    yuzey = kotDizini(kose, sira, asfalt, Float32Array.from(cg)),
+    { yukseklik, kot, asfaltta } = kotCoklu([yuzey, ...baglam.kotlar], arazi);
+  if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, { kot, yukseklik, arazi }, koy, gorsel);
+  return { gorsel, carpisma: { kose, sira }, yukseklik, kot, asfaltta, yuzey, arazi };
 }
 
 /** Bordur tasinin ust yuzune, en yakin yuz kosesinin uzunluk ve boya bilgisini tasir. */
@@ -324,7 +355,7 @@ function ustuneCiz(
   kavsaklar: Kavsak[],
   m: Malzemeler,
   adlar: string[],
-  kot: (x: number, z: number) => number,
+  { kot, yukseklik, arazi }: Pick<YolSonucu, "kot" | "yukseklik" | "arazi">,
   koy: Koy,
   gorsel: THREE.Group,
 ) {
@@ -387,13 +418,13 @@ function ustuneCiz(
         const o = yan + en * (j / bol - 0.5),
           x = q.p[0] - q.y[1] * o,
           z = q.p[1] + q.y[0] * o;
-        y.kose(x, kot(x, z) + YUKARI, z, j / bol, q.m / vOlcu);
+        y.kose(x, yukseklik(x, z) + YUKARI, z, j / bol, q.m / vOlcu, [kot(x, z)]);
       }
       if (i)
         for (let j = 0; j < bol; j++) {
           const e = y.k.length / 3 - 2 * (bol + 1) + j,
             d = [e, e + 1, e + bol + 1, e + bol + 2];
-          if (y !== hissedilir && d.some((q) => y.k[q * 3 + 1] > 0.115)) continue;
+          if (y !== hissedilir && d.some((q) => y.ek[q] > 0.107)) continue;
           y.uc(d[0], d[1], d[2]);
           y.uc(d[1], d[3], d[2]);
         }
@@ -486,10 +517,10 @@ function ustuneCiz(
     direk: THREE.Matrix4[] = [];
   const ayak = (x: number, z: number, h: number) =>
     direk.push(
-      new THREE.Matrix4().compose(new THREE.Vector3(x, kot(x, z), z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)),
+      new THREE.Matrix4().compose(new THREE.Vector3(x, yukseklik(x, z), z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)),
     );
   const levha = (l: THREE.Matrix4[], x: number, z: number, h: number, bak: number) =>
-    l.push(new THREE.Matrix4().makeRotationY(bak).setPosition(x, kot(x, z) + h, z));
+    l.push(new THREE.Matrix4().makeRotationY(bak).setPosition(x, yukseklik(x, z) + h, z));
   for (const k of kollar) {
     gec_(parcaAdi(...k.p));
     const u = k.r + 1.6,
@@ -545,7 +576,7 @@ function ustuneCiz(
           new THREE.Matrix4()
             .makeRotationY(Math.atan2(-u[1] * t, u[0] * t))
             .multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.034))
-            .premultiply(new THREE.Matrix4().makeTranslation(x, kot(x, z) + 2.55, z)),
+            .premultiply(new THREE.Matrix4().makeTranslation(x, yukseklik(x, z) + 2.55, z)),
         );
     }
   for (const g of yiginlar.values())
@@ -557,7 +588,10 @@ function ustuneCiz(
       [g.boya, m.boya, 5],
       [g.hissedilir, m.hissedilir, 1],
     ] as [Yigin, THREE.Material, number][])
-      if (y.s.length) koy(y.geo(), mt, { boya: true }, s);
+      if (y.s.length) {
+        yasla(y, arazi, false);
+        koy(y.geo(), mt, { boya: true }, s);
+      }
   const cok = (g: THREE.BufferGeometry, mt: THREE.Material, l: THREE.Matrix4[], ad: string) => {
     const o = new THREE.InstancedMesh(g, mt, l.length);
     l.forEach((x, i) => o.setMatrixAt(i, x));

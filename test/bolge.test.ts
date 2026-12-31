@@ -25,7 +25,7 @@ test("ornek bolgedeki her sokakta arac yere oturur, bir seyin ustunde veya icind
         const x = (q[0] + r[0]) / 2,
           z = (q[1] + r[1]) / 2;
         if (x < -500 || x > -200 || z < -600 || z > -300) continue;
-        const { yon, ...s } = seritYeri(sokaklar, yol.yukseklik, x, z, n % 2 ? 0 : Math.PI),
+        const { yon, ...s } = seritYeri(sokaklar, yol.kot, x, z, n % 2 ? 0 : Math.PI),
           k = new THREE.Vector3(s.x, 0, s.z);
         k.y = yol.yukseklik(k.x, k.z);
         a.yerlestir(k, yon);

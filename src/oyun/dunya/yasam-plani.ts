@@ -54,7 +54,8 @@ export interface YasamGirdisi {
   /** Tas doseli meydanlar. */ meydan: Nokta[][];
   burada(q: Nokta): boolean;
   asfaltta(x: number, z: number): boolean;
-  kot(x: number, z: number): number;
+  /** Araziye goreli. */ kot(x: number, z: number): number;
+  yukseklik(x: number, z: number): number;
   icerde(q: Nokta): boolean;
 }
 
@@ -207,7 +208,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
       .find((q) => icinde(q, m) && kaldirim(q, 1) && bos(q, 1.2));
     if (k) {
       koy("gonder", k, 0);
-      s.bayrak.push(+k[0].toFixed(2), +(kot(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5);
+      s.bayrak.push(+k[0].toFixed(2), +(g.yukseklik(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5);
       dik(k, 0.12, 7);
     }
   }
@@ -223,7 +224,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
           if (tamam || !cevre(k, 1.1).every((v) => !icerde(v) && !asfaltta(...v)) || !bos(k, 1.4)) continue;
           tamam = true;
           koy("gonder", k, 0);
-          s.bayrak.push(+k[0].toFixed(2), +(kot(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5);
+          s.bayrak.push(+k[0].toFixed(2), +(g.yukseklik(...k) + 6.55).toFixed(2), +k[1].toFixed(2), 0.6, 1.5);
           dik(k, 0.12, 7);
         }
     } else if (b.tur === "konut" && b.kat > 1 && r(0) < 0.11) {
@@ -241,7 +242,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
           o = q.der + 0.07;
         s.bayrak.push(
           +(c.a[0] + c.u[0] * x + c.d[0] * o).toFixed(2),
-          +(q.y + 0.42).toFixed(2),
+          +(b.kot0 + q.y + 0.42).toFixed(2),
           +(c.a[1] + c.u[1] * x + c.d[1] * o).toFixed(2),
           +Math.atan2(c.d[0], c.d[1]).toFixed(3),
           -1,
@@ -264,8 +265,8 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
       if (ust) koy("elektrik", [x, z], a);
       if (!var_[i] || !var_[i + 1]) return;
       const [X, Z, A] = l[i + 1],
-        y0 = kot(x, z),
-        y1 = kot(X, Z),
+        y0 = g.yukseklik(x, z),
+        y1 = g.yukseklik(X, Z),
         u = Math.hypot(X - x, Z - z);
       if (u > 48) return;
       for (const [o, h] of [

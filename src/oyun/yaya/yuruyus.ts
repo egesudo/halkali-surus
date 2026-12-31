@@ -31,7 +31,10 @@ export interface YayaAgi {
   gecit: Gecit[];
   asfaltta(x: number, z: number): boolean;
   dolu(x: number, z: number, r: number): boolean;
+  /** Metre basina yukselme (dogu, guney); verilmezse duz. */ egim?(x: number, z: number): [number, number];
 }
+/** Yurume hizinin yokustaki payi: cikista adim kisalir, iniste yarisi kadar. */
+export const egimHizi = (egim: number) => Math.max(0.5, 1 - (egim > 0 ? 2 : -1) * egim);
 /** Ayni katta mi: kopru ustu ile alti ayridir. */
 const ayniKat = (a?: number, b?: number) => Math.abs((a ?? 0) - (b ?? 0)) < 2;
 export interface Yaya {
@@ -222,6 +225,7 @@ export class CanliAg implements YayaAgi {
     private sira: Map<string, number>,
     readonly asfaltta: YayaAgi["asfaltta"],
     readonly dolu: YayaAgi["dolu"],
+    readonly egim?: YayaAgi["egim"],
   ) {}
   ekle(ad: string, a: Pick<YayaAgi, "dugum" | "gecit">) {
     const bas = this.sira.get(ad)! * 20000,
@@ -596,6 +600,10 @@ export class Yayalar {
         don = (y.hal === "kac" ? 11 : 3.4) * dt;
       if (hedefHiz > 0) y.yon = aci(y.yon + Math.max(-don, Math.min(don, f)));
       if (Math.abs(f) > 1.1 && y.hal !== "kac") hedefHiz = Math.min(hedefHiz, 0.35);
+      if (hedefHiz > 0 && y.hal !== "kac" && ag.egim) {
+        const [ex, ez] = ag.egim(y.x, y.z);
+        hedefHiz *= egimHizi(ex * Math.sin(y.yon) + ez * Math.cos(y.yon));
+      }
       y.hiz += Math.max(-4 * dt, Math.min((y.hal === "kac" ? 14 : 1.8) * dt, hedefHiz - y.hiz));
       if (hedefHiz === 0 && y.hiz < 0.05) y.hiz = 0;
       let nx = y.x + Math.sin(y.yon) * y.hiz * dt,
@@ -677,6 +685,7 @@ export function yayaCarp(
   a: Arac,
   yayalar: { x: number; z: number; y?: number; hal?: Yaya["hal"]; uyku?: boolean }[],
   dt: number,
+  /** Aracin araziye goreli kotu; yayanin y'si de goreli. */ kot = a.konum.y,
 ): { i: number; hiz: THREE.Vector3 }[] {
   const h = a.govde.linvel(),
     w = a.govde.angvel(),
@@ -687,7 +696,7 @@ export function yayaCarp(
   yayalar.forEach((y, i) => {
     const dx = y.x - a.konum.x,
       dz = y.z - a.konum.z;
-    if (y.uyku || y.hal === "dustu" || dx * dx + dz * dz > 100 || (y.y !== undefined && !ayniKat(y.y, a.konum.y))) return;
+    if (y.uyku || y.hal === "dustu" || dx * dx + dz * dz > 100 || (y.y !== undefined && !ayniKat(y.y, kot))) return;
     // Yayaya en yakin govde noktasi ve onun hizi
     const u = dx * s + dz * c,
       q = dx * c - dz * s,

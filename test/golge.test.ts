@@ -26,3 +26,21 @@ test("kutu doku karesine oturur: ayni nokta kaydirmadan sonra ayni kare payina d
   const b = pay();
   for (const i of [0, 1]) expect(Math.min(Math.abs(a[i] - b[i]), 1 - Math.abs(a[i] - b[i]))).toBeLessThan(0.01);
 });
+test("uzak golge 0 ve 129 m kotunda da gozun cevresini orter", () => {
+  for (const kot of [0, 129])
+    for (const d of [12, 50]) {
+      const u = new UzakGolge(2048, 700);
+      u.guncelle(yon(d), new THREE.Vector3(400, kot + 2, -300));
+      for (const [x, z] of [
+        [0, 0],
+        [200, 0],
+        [0, -200],
+      ]) {
+        const q = new THREE.Vector3(400 + x, kot, -300 + z).applyMatrix4(u.matris);
+        for (const v of [q.x, q.y, q.z]) {
+          expect(v).toBeGreaterThan(0.02);
+          expect(v).toBeLessThan(0.98);
+        }
+      }
+    }
+});

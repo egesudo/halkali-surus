@@ -65,6 +65,16 @@ export interface Parca {
   k?: number[][];
   c?: GecitKaydi[];
   w?: CizgiKaydi[];
+  /** Arazi yuksekligi, bkz. arazi.ts */
+  e?: number[];
+}
+/** Seyrek arazi: h dm, satirlar kuzeyden guneye. */
+export interface KabaArazi {
+  x0: number;
+  z0: number;
+  adim: number;
+  en: number;
+  h: number[];
 }
 export type AlanTuru = "meydan" | "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
 export interface AlanKaydi {
@@ -79,6 +89,7 @@ export interface Temel {
   raylar: number[][];
   bariyer: [x: number, z: number, aci: number][];
   sinirlar: { ad: string; p: number[] }[];
+  kaba: KabaArazi;
 }
 
 /** Oyun ici harita: y = [sinif, ad ya da -1, x, z...] metre; g = duraklar. */

@@ -13,7 +13,8 @@ export interface KameraAyari {
   goz: [y: number, z: number];
 }
 const PAY = 0.3,
-  UST = new THREE.Vector3(0, 1, 0);
+  UST = new THREE.Vector3(0, 1, 0),
+  ASAGI = new THREE.Vector3(0, -1, 0);
 
 /** Aracin arkasindan yumusak takip; duvar araya girerse yaklasir. */
 export class TakipKamera {
@@ -25,6 +26,7 @@ export class TakipKamera {
   private aci = 58;
   private sapma = 0;
   private egim = 0;
+  /** Yolun egimi: bakis bunun yarisini izler. */ private yokus = 0;
   private elde = 0;
   constructor(
     private k: THREE.PerspectiveCamera,
@@ -58,11 +60,15 @@ export class TakipKamera {
     const i = new THREE.Vector3(0, 0, 1).applyQuaternion(h.donus);
     return Math.atan2(i.x, i.z);
   }
+  private egimi(h: Hedef) {
+    return h.yaya ? 0 : Math.max(-0.3, Math.min(0.3, new THREE.Vector3(0, 0, 1).applyQuaternion(h.donus).y));
+  }
   sifirla(h: Hedef) {
     this.yon = this.yonu(h);
     this.sapma = 0;
     this.egim = 0;
     this.y = h.konum.y;
+    this.yokus = this.egimi(h);
     this.uzak = Math.abs(this.g[this.gorunum][0]);
     this.guncelle(h, 0);
   }
@@ -86,7 +92,9 @@ export class TakipKamera {
       }
     }
     const Y = this.yon + this.sapma;
-    this.y += (h.konum.y - this.y) * yumusa(9);
+    this.y += (h.konum.y - this.y) * yumusa(14);
+    this.yokus += (this.egimi(h) - this.yokus) * yumusa(2.5);
+    const yar = this.yokus * 0.5 * Math.cos(this.sapma);
     this.aci += (56 + 15 * hizli - this.aci) * (dt ? yumusa(2.5) : 1);
     if (this.k.fov !== this.aci) {
       this.k.fov = this.aci;
@@ -99,7 +107,11 @@ export class TakipKamera {
       return;
     }
     const goz = new THREE.Vector3(h.konum.x, this.y + bak + 0.35, h.konum.z),
-      geri = new THREE.Vector3(-Math.sin(Y) * u, Math.max(-0.9, yuk - bak - 0.35 + Math.tan(this.egim) * u), -Math.cos(Y) * u),
+      geri = new THREE.Vector3(
+        -Math.sin(Y) * u,
+        Math.max(-0.9, yuk - bak - 0.35 + Math.tan(this.egim) * u) - yar * u,
+        -Math.cos(Y) * u,
+      ),
       boy = geri.length();
     geri.normalize();
     // Goz cevresinden dort isin: kamera koseye de girmesin
@@ -116,8 +128,11 @@ export class TakipKamera {
     }
     this.uzak = en < this.uzak ? en : this.uzak + (en - this.uzak) * yumusa(2.5);
     this.k.position.copy(goz).addScaledVector(geri, this.uzak);
+    // Yerden en az 0,6 m
+    const alt = this.isin(this.k.position.clone().setY(this.k.position.y + 1), ASAGI, 1.6);
+    if (alt !== null) this.k.position.y += 1.6 - alt;
     const o = h.yaya ? 0.4 : 2.5 * Math.max(0, 1 - Math.abs(this.sapma)),
       yy = h.yaya ? Y : hy;
-    this.k.lookAt(h.konum.x + Math.sin(yy) * o, this.y + bak, h.konum.z + Math.cos(yy) * o);
+    this.k.lookAt(h.konum.x + Math.sin(yy) * o, this.y + bak + yar * o, h.konum.z + Math.cos(yy) * o);
   }
 }

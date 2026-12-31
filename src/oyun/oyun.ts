@@ -69,7 +69,7 @@ export async function oyunBaslat(
     if (!serbestKamera) {
       saat.ilerle(dt, () => fizik.adim(g));
       const a = oy.arac;
-      if (oy.konum.y < -12 || (a && a.yukari.y < 0.3 && a.hizKmh < 2)) denetim.yolaDon();
+      if (oy.konum.y < cevre.arazi.oku(oy.konum.x, oy.konum.z) - 20 || (a && a.yukari.y < 0.3 && a.hizKmh < 2)) denetim.yolaDon();
       takip.guncelle(denetim.hedef(), dt);
     }
     sokak.guncelle(dt);

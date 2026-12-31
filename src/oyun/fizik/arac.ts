@@ -58,6 +58,7 @@ export interface Yardim {
   abs: boolean;
   cekis: boolean;
   /** Savrulma onleyici. */ denge: boolean;
+  /** Yokusta birakilinca geri kaymaz. */ yokus: boolean;
 }
 
 const teker = (x: number, z: number, on: boolean): TekerAyari => ({
@@ -113,7 +114,7 @@ export class Arac {
   direksiyon = 0;
   frende = false;
   /** Tekerin altindaki yuzey. */ zemin: (x: number, z: number, y: number) => Zemin = () => ASFALT;
-  yardim: Yardim = { abs: true, cekis: true, denge: true };
+  yardim: Yardim = { abs: true, cekis: true, denge: true, yokus: true };
   /** Iki tekerlinin viraja yatmasi: sola arti, radyan. */ yatis = 0;
   private onceK = v();
   private onceD = new THREE.Quaternion();
@@ -123,6 +124,7 @@ export class Arac {
   private sol = v();
   private hz = v();
   private durma = 0;
+  /** Durmus arac: govdenin yaylanmasi park frenini cozmesin. */ private durdu = false;
   constructor(
     private d: FizikDunya,
     readonly a: TasitAyari,
@@ -169,6 +171,38 @@ export class Arac {
     }));
     this.kilit = a.tekerler.map(() => null);
     this.motor = new Motor(a);
+    this.oturt(konum, yon, 0.03);
+  }
+  /** Yerin egimine yatirarak koyar; altinda yuzey yoksa duz durur. */
+  private oturt(k: THREE.Vector3, yon: number, pay: number) {
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yon),
+      asagi = { x: 0, y: -1, z: 0 },
+      p = this.a.tekerler.map((t) => {
+        const n = v().set(t.x, 0, t.z).applyQuaternion(q).add(k),
+          h = this.d.isin({ x: n.x, y: k.y + 1.2, z: n.z }, asagi, 3.4);
+        return h && h.n.y > 0.8 ? n.setY(k.y + 1.2 - h.u) : null;
+      });
+    let y = k.y;
+    if (p.every((n) => n) && p.length >= 2) {
+      const l = p as THREE.Vector3[],
+        iki = l.length === 2,
+        on = iki ? l[0] : l[0].clone().add(l[1]).multiplyScalar(0.5),
+        arka = iki ? l[1] : l.at(-1)!.clone().add(l.at(-2)!).multiplyScalar(0.5),
+        i = on.clone().sub(arka).normalize(),
+        sol = l[0].clone().sub(l[1]);
+      if (!iki && sol.lengthSq() > 0.2) {
+        const n = i.clone().cross(sol).normalize();
+        q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(i), n, i));
+      } else
+        q.setFromUnitVectors(new THREE.Vector3(Math.sin(yon), 0, Math.cos(yon)), i).multiply(
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yon),
+        );
+      // Govde merkezinin altindaki yer
+      const t = this.a.tekerler;
+      y = arka.y + ((on.y - arka.y) * -t.at(-1)!.z) / (t[0].z - t.at(-1)!.z);
+    }
+    this.govde.setTranslation({ x: k.x, y: y + pay, z: k.z }, true);
+    this.govde.setRotation(q, true);
     this.oku();
     this.onceK.copy(this.konum);
     this.onceD.copy(this.donus);
@@ -195,23 +229,19 @@ export class Arac {
   }
   hizVer(ms: number) {
     const i = this.ileri;
-    this.govde.setLinvel({ x: i.x * ms, y: 0, z: i.z * ms }, true);
+    this.govde.setLinvel({ x: i.x * ms, y: i.y * ms, z: i.z * ms }, true);
     this.tekerler.forEach((t, j) => (t.hiz = ms / this.a.tekerler[j].r));
     if (ms > 20) this.motor.vites = this.a.vitesler.length;
     this.oku();
   }
   yerlestir(k: THREE.Vector3, yon: number) {
-    this.govde.setTranslation({ x: k.x, y: k.y + 0.05, z: k.z }, true);
-    this.govde.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yon), true);
     this.govde.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.govde.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.tekerler.forEach((t) => (t.hiz = 0));
     this.kilit.fill(null);
     this.geri = false;
     this.motor.vites = 1;
-    this.oku();
-    this.onceK.copy(this.konum);
-    this.onceD.copy(this.donus);
+    this.oturt(k, yon, 0.05);
   }
   araKonum(o: number) {
     return this.gecici.lerpVectors(this.onceK, this.konum, o);
@@ -253,7 +283,12 @@ export class Arac {
       this.durma = 0;
     } else if (!this.geri) this.durma = 0;
     const gaz = this.geri ? (g.gaz > 0.1 ? 0 : g.fren * 0.6) : g.gaz,
-      park = gaz < 0.02 && g.fren < 0.02 && this.hz.length() < 0.35,
+      // Destek kapaliyken egimde birakilan arac kayar
+      dogru = this.hz.length(),
+      durdu = (this.durdu = gaz < 0.02 && (dogru < 0.35 || (this.durdu && dogru < 1.5))),
+      park = durdu && g.fren < 0.02 && (this.yardim.yokus || Math.abs(this.ileri.y) < 0.03),
+      // Kalkista motor yuku alana kadar geriye kaymayi tutar
+      kalkis = this.yardim.yokus && gaz >= 0.02 && mutlak < 1 && (this.geri ? hiz > 0.02 : hiz < -0.02),
       fren = this.geri ? g.gaz : g.fren;
     this.frende = fren > 0.05;
     // Direksiyon: hizla kucuk aci ve yavas donus
@@ -267,7 +302,8 @@ export class Arac {
       mk = B.worldCom(),
       cekis = a.tekerler.map((t, i) => (t.cekis ? i : -1)).filter((i) => i >= 0),
       ort = cekis.reduce((s, i) => s + this.tekerler[i].hiz, 0) / cekis.length;
-    const tork = this.motor.adim(ort, gaz, this.geri, dt) / cekis.length;
+    const yokus = a.kutle * 9.81 * this.ileri.y * a.tekerler[cekis[0]].r,
+      tork = this.motor.adim(ort, gaz, this.geri, dt, this.geri || Math.abs(this.ileri.y) < 0.03 ? 0 : yokus) / cekis.length;
     // Arka kayarsa dis on teker frenlenir: burun yola geri doner
     const donme = av.y,
       dingil = Math.abs(a.tekerler[0].z - a.tekerler.at(-1)!.z),
@@ -285,7 +321,7 @@ export class Arac {
         frenA =
           a.fren * t.frenPayi * fren * t.r * 2 +
           (g.elFreni && !t.doner ? 2600 * olcek : 0) +
-          (park ? 2200 * olcek : 0) +
+          (park || kalkis ? 2200 * olcek : 0) +
           6 * olcek +
           (t.doner && t.x * donme < 0 ? savrulma * a.fren * 0.5 * t.r : 0);
       s.aci = t.doner ? this.direksiyon : 0;

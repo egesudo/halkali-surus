@@ -20,7 +20,7 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     if (!b.kapaliMi()) yasam.modelKur(a, u);
   };
   const insanlar = async () => {
-    const y = await Insanlar.yukle(kok, d, sinyal, cevre.ag, cevre.yukseklik, oy.konum);
+    const y = await Insanlar.yukle(kok, d, sinyal, cevre.ag, cevre, oy.konum);
     if (b.kapaliMi()) return y.kapat();
     b.insanlar = y;
     yasam.pozKur(y.pozlar());

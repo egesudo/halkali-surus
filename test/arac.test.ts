@@ -212,7 +212,7 @@ test("elle vites: kendiliginden artmaz, devir sinirda durur, asiri devre kuculme
 test("yardimlar kapaliyken teker kilitlenir ve islakta arac daha cok savrulur", () => {
   const en = (yardim: boolean) => {
       const k = kur(0, 0, 70 / 3.6);
-      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim };
+      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim, yokus: yardim };
       k.a.zemin = () => zeminTutusu(1, 1);
       let kilit = 0;
       kos(k, 1.5, { fren: 1 }, () => {
@@ -222,7 +222,7 @@ test("yardimlar kapaliyken teker kilitlenir ve islakta arac daha cok savrulur", 
     },
     sav = (yardim: boolean) => {
       const k = kur(0, 0, 80 / 3.6);
-      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim };
+      k.a.yardim = { abs: yardim, cekis: yardim, denge: yardim, yokus: yardim };
       k.a.zemin = () => zeminTutusu(1, 1);
       let s = 0;
       const h = new THREE.Vector3();

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { UZAK_KATMAN } from "../golge";
 import { YANSIMA_KATMANI } from "../yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
+import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
@@ -28,7 +29,8 @@ export interface MeshVerisi {
 export interface ParcaVerisi {
   ad: string;
   mesh: MeshVerisi[];
-  kot: KotVerisi;
+  yuzey: KotVerisi;
+  /** Arazi izgarasi, metre. */ arazi: Float32Array;
   planlar: BinaPlani[];
   park: ParkPlani;
   duvar: { kose: Float32Array; sira: Uint32Array };
@@ -59,6 +61,7 @@ function icerdeMi(halkalar: Nokta[][]): (q: Nokta) => boolean {
 export class ParcaKurucu {
   private ham = new Map<string, Promise<AdliParca>>();
   private kotlar = new Map<string, KotVerisi>();
+  private arazi: Arazi;
   private m = bosMalzemeler();
   private anahtar = new Map<THREE.Material, string>();
   private varOlan: Set<string>;
@@ -69,6 +72,7 @@ export class ParcaKurucu {
     private oku: (ad: string) => Promise<Parca>,
   ) {
     this.varOlan = new Set(temel.parcalar);
+    this.arazi = new Arazi(temel.kaba);
     this.otopark = temel.alanlar.filter((a) => a.t === "otopark").map((a) => noktalar(a.p));
     this.meydan = temel.alanlar.filter((a) => a.t === "meydan").map((a) => noktalar(a.p));
     for (const [k, x] of Object.entries(this.m)) if (x instanceof THREE.Material) this.anahtar.set(x, k);
@@ -95,20 +99,22 @@ export class ParcaKurucu {
     const [u, v] = ad.split("_").map(Number),
       yan = YAN.map(([a, b]) => `${u + a}_${v + b}`).filter((k) => this.varOlan.has(k)),
       [p, ...komsu] = await Promise.all([ad, ...yan].map((k) => this.getir(k)));
+    for (const k of [p, ...komsu]) this.arazi.ekle(k.ad, k.e);
     const kotlar = komsu.map((k) => {
       let q = this.kotlar.get(k.ad);
       if (!q) {
-        q = yolKur([k], this.m, this.temel.adlar, undefined, true).kot;
+        q = yolKur([k], this.m, this.temel.adlar, { parcalar: [], kotlar: [], arazi: this.arazi }, true).yuzey;
         this.kotlar.set(k.ad, q);
         this.buda(this.kotlar);
       }
       return q;
     });
-    const yol = yolKur([p], this.m, this.temel.adlar, { parcalar: komsu, kotlar }),
+    const yol = yolKur([p], this.m, this.temel.adlar, { parcalar: komsu, kotlar, arazi: this.arazi }),
       planlar = binaPlani(
         p.b,
-        yol.yukseklik,
+        yol.kot,
         [p, ...komsu].flatMap((k) => k.b),
+        this.arazi.oku,
       ),
       yanBina = komsu.flatMap((k) => k.b.filter((b) => !b.a).map((b) => ({ zemin: noktalar(b.p) })));
     // Ray, peron, rampa ve kopru altinda agac olmaz
@@ -129,7 +135,7 @@ export class ParcaKurucu {
         ),
       peron = this.temel.alanlar.filter((a) => a.t === "peron").map((a) => noktalar(a.p)),
       agacsiz = (q: Nokta) => hat.some(([a, b, g]) => cizgiye(q, a, b) < g) || peron.some((r) => icinde(q, r));
-    const esya = esyaPlani([p], planlar, yol.yukseklik, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]));
+    const esya = esyaPlani([p], planlar, yol.kot, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]));
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z]));
     esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
     const simge = simgeKur(
@@ -157,22 +163,25 @@ export class ParcaKurucu {
       meydan: this.meydan,
       burada: ([x, z]) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA,
       asfaltta: yol.asfaltta,
-      kot: yol.yukseklik,
+      kot: yol.kot,
+      yukseklik: yol.yukseklik,
       icerde,
     });
     esya.engeller.push(...yasam.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
-    const kot = {
-      ...yol.kot,
-      kose: yol.kot.kose.slice(),
-      sira: yol.kot.sira.slice(),
-      asfalt: yol.kot.asfalt.slice(),
-      bas: yol.kot.bas.slice(),
-      oge: yol.kot.oge.slice(),
-    };
-    this.kotlar.set(ad, yol.kot);
+    const Y = yol.yuzey,
+      yuzey = {
+        ...Y,
+        kose: Y.kose.slice(),
+        gore: Y.gore.slice(),
+        sira: Y.sira.slice(),
+        asfalt: Y.asfalt.slice(),
+        bas: Y.bas.slice(),
+        oge: Y.oge.slice(),
+      };
+    this.kotlar.set(ad, Y);
     this.buda(this.kotlar);
     const tum = [p, ...komsu],
       park = parkPlani({
@@ -184,14 +193,15 @@ export class ParcaKurucu {
         otopark: otopark.filter((q) => !pazarMi(q)),
         kutu: [X, Z, X + PARCA, Z + PARCA],
         asfaltta: yol.asfaltta,
-        kot: yol.yukseklik,
+        kot: yol.kot,
         icerde,
         engeller: esya.engeller,
       });
     return {
       ad,
       mesh,
-      kot,
+      yuzey,
+      arazi: p.e ? araziCoz(p.e).slice() : new Float32Array(KENAR * KENAR),
       planlar,
       park,
       duvar: duvarEkle(binaCarpisma(planlar), simge.duvar),
@@ -220,7 +230,17 @@ export class ParcaKurucu {
   }
 }
 export function aktarilan(v: ParcaVerisi): ArrayBuffer[] {
-  const l: ArrayBufferView[] = [v.kot.kose, v.kot.sira, v.kot.asfalt, v.kot.bas, v.kot.oge, v.duvar.kose, v.duvar.sira];
+  const l: ArrayBufferView[] = [
+    v.yuzey.kose,
+    v.yuzey.gore,
+    v.yuzey.sira,
+    v.yuzey.asfalt,
+    v.yuzey.bas,
+    v.yuzey.oge,
+    v.arazi,
+    v.duvar.kose,
+    v.duvar.sira,
+  ];
   for (const q of v.mesh) {
     l.push(...Object.values(q.nitelik).map((n) => n.d));
     if (q.indeks) l.push(q.indeks);

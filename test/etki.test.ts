@@ -30,6 +30,7 @@ test("carpma bir kez sayilir: ezige giden siddet yitirilen hiz kadardir", () => 
       carpma: 0,
       cevre: {
         hazir: () => true,
+        arazi: { oku: () => 0 },
         hafifEsya: () => [],
         esya: { gorsel: () => [new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()] },
       },

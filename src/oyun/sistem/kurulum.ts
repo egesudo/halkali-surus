@@ -1,11 +1,11 @@
 // Cizici, fizik dunyasi ve cevre: oyunun ilk karesinden once gereken her sey.
 import * as THREE from "three";
-import { SINIR } from "../../ortak/geo";
+
 import type { Ayar } from "../ayarlar";
 import { Cevre } from "../dunya/cevre";
 import { malzemeleriKur } from "../dunya/malzeme";
 import { Yasam } from "../dunya/yasam";
-import { FizikDunya, SabitAdim } from "../fizik/dunya";
+import { FizikDunya, SabitAdim, sinirDuvarlari } from "../fizik/dunya";
 import { GeceIsiklari } from "../gece";
 import { Hava, HAVA_ADLARI, havaUygula, type HavaSecimi } from "../hava";
 import { zeminTutusu } from "../fizik/zemin";
@@ -40,13 +40,6 @@ function ilkKimlik(devam?: Devam): Kimlik {
   if (devam?.kimlik) return devam.kimlik;
   const ad = ((secenek("debug") && adresSecimi("tasit")) || "sedan") as TasitAdi;
   return { ad, renk: new THREE.Color(ad === "sedan" ? 0x7d1a1d : TASITLAR[ad].renkler[0][0]), no: 7 };
-}
-
-/** Haritanin kenarina gorunmez dort duvar. */
-function sinirDuvarlari(f: FizikDunya) {
-  const { x0, x1, z0, z1, en, boy } = SINIR;
-  for (const x of [x0, x1]) f.kutu(x, 10, (z0 + z1) / 2, 2, 40, boy);
-  for (const z of [z0, z1]) f.kutu((x0 + x1) / 2, 10, z, en, 40, 2);
 }
 
 function sesiKur(secim: Ayar, kapatilacak: (() => void)[]): Ses {

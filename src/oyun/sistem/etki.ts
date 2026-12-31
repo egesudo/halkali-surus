@@ -30,7 +30,7 @@ export class EtkiSistemi {
   constructor(private b: Baglam) {
     this.oran = Math.min(1, AYARLAR[b.secici.basamak].damla / 3600);
     this.parcacik = new Parcacik(Math.round(160 + 540 * this.oran));
-    this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad));
+    this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad), b.cevre.arazi.oku);
     b.s.add(this.parcacik.mesh, this.iz.mesh, this.savrulan.grup);
     b.kapatilacak.push(() => {
       this.parcacik.kapat();
@@ -203,12 +203,13 @@ export class EtkiSistemi {
         const q = trafik.t.kutu(a);
         if (Math.hypot(q.x - k.position.x, q.z - k.position.z) > 45) continue;
         const s = Math.sin(q.yon),
-          c = Math.cos(q.yon);
+          c = Math.cos(q.yon),
+          yer = this.b.cevre.katta(q.x, q.z, q.y);
         for (const w of [1, -1])
           this.serpinti(
             `q${a.id}${w}`,
             q.x - s * a.boy * 0.42 + c * w * a.en * 0.4,
-            q.y,
+            yer,
             q.z - c * a.boy * 0.42 - s * w * a.en * 0.4,
             s * a.v,
             c * a.v,

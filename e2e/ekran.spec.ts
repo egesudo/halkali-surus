@@ -69,6 +69,10 @@ test("harita gelmezse aciklama yazar", async ({ page }) => {
 test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon");
   await ac(page, "?debug&kalite=yuksek");
+  await page.waitForFunction(() => {
+    const o = (window as unknown as { __oyun: { trafik(): unknown; insanlar(): unknown } }).__oyun;
+    return !!o.trafik() && !!o.insanlar();
+  });
   const orta = await page.evaluate(async () => {
     const o = (
       window as unknown as {
@@ -77,18 +81,22 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
           r: import("three").WebGLRenderer;
           ciz(): void;
           serbest(a: boolean): void;
+          cevre: { arazi: { oku(x: number, z: number): number } };
         };
       }
     ).__oyun;
     o.serbest(true);
-    o.k.position.set(-430, 28, -430);
-    o.k.lookAt(-450, 5, -500);
+    const y = o.cevre.arazi.oku(-450, -500);
+    o.k.position.set(-430, y + 28, -430);
+    o.k.lookAt(-450, y + 5, -500);
     o.k.updateMatrixWorld();
     o.ciz();
     const g = o.r.getContext(),
       p = new Uint8Array(4 * 400),
       w = g.drawingBufferWidth,
       h = g.drawingBufferHeight;
+    // Isik olceri ayni karede okuma tamponunu bagli birakmis olabilir: bagliyken readPixels bos doner
+    (g as WebGL2RenderingContext).bindBuffer((g as WebGL2RenderingContext).PIXEL_PACK_BUFFER, null);
     let t = 0;
     for (const y of [0.3, 0.5, 0.7]) {
       g.readPixels((w - 400) >> 1, Math.floor(h * y), 400, 1, g.RGBA, g.UNSIGNED_BYTE, p);
@@ -98,11 +106,16 @@ test("camdaki gunes parlamasi ekrani karartmaz", async ({ page }, bilgi) => {
   });
   expect(orta).toBeGreaterThan(90);
 });
-type Deney = { arac: { konum: { x: number; y: number; z: number }; hizKmh: number }; ilerlet(sn: number): void };
+type Deney = {
+  cevre: { arazi: { oku(x: number, z: number): number } };
+  arac: { konum: { x: number; y: number; z: number }; hizKmh: number };
+  ilerlet(sn: number): void;
+};
 const olc = (p: Page) =>
   p.evaluate(() => {
-    const a = (window as unknown as { __oyun: Deney }).__oyun.arac;
-    return { x: a.konum.x, y: a.konum.y, z: a.konum.z, hiz: a.hizKmh };
+    const { arac: a, cevre } = (window as unknown as { __oyun: Deney }).__oyun;
+    // y: yolun ustunde kalan pay
+    return { x: a.konum.x, y: a.konum.y - cevre.arazi.oku(a.konum.x, a.konum.z), z: a.konum.z, hiz: a.hizKmh };
   });
 test("surus: gaz verince arac yolda ilerler, birakinca durur", async ({ page }, bilgi) => {
   await ac(page, "?debug&trafiksiz&kalite=dusuk");

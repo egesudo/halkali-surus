@@ -8,7 +8,8 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
     uzak = (q: { x: number; z: number }) => Math.hypot(q.x - K.x, q.z - K.z);
   if (trafik) {
     for (const q of trafik.korna.splice(0)) {
-      const { x, y, z } = trafik.t.kutu(q);
+      const { x, y: kot, z } = trafik.t.kutu(q),
+        y = b.cevre.katta(x, z, kot);
       if (uzak({ x, z }) < 70) ses.trafikKornasi({ ad: q.ad, x, y, z });
     }
     b.carpma = Math.max(b.carpma, trafik.carpma());
@@ -33,6 +34,8 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
       return { id: q.id, ad: q.ad, x, y, z, v: q.v, u: uzak({ x, z }) };
     })
     .filter((q) => q.u < 60)
+    // Kutu goreli kot verir; ses mutlak yukseklikte durur
+    .map((q) => ({ ...q, y: b.cevre.katta(q.x, q.z, q.y) }))
     .sort((q, w) => q.u - w.u);
   ses.guncelle(
     {

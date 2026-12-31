@@ -1,6 +1,7 @@
 // Zeminden ayrilan yollar: rampa, kopru, istinat duvarli alt gecit.
 import * as THREE from "three";
 import { noktalar, type YolParcasi } from "../../ortak/bicim";
+import type { Arazi } from "../../ortak/arazi";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
 import { kenar } from "./serit";
@@ -13,13 +14,14 @@ const TABLIYE = 0.9,
   KALIN = 0.28;
 interface Ornek {
   p: Nokta;
-  h: number;
+  /** Araziye goreli kot. */ h: number;
+  /** Eksendeki arazi: tabliyenin iki yani da bunu kullanir, enine duz kalir. */ y: number;
   sol: Nokta;
   sag: Nokta;
   u: number;
 }
 /** Yolu en cok 3 metrelik adimlara boler; ucta komsu parcanin yonu kullanilir. */
-function bol(y: YolParcasi): Ornek[] {
+function ornekler(y: YolParcasi, arazi: Arazi): Ornek[] {
   const q = noktalar(y.p),
     P: Nokta[] = [],
     h: number[] = [];
@@ -43,7 +45,7 @@ function bol(y: YolParcasi): Ornek[] {
   let u = 0;
   return P.map((p, i) => {
     if (i) u += uzaklik(P[i - 1], p);
-    return { p, h: h[i], sol: sol[i], sag: sag[i], u };
+    return { p, h: h[i], y: arazi.oku(p[0], p[1]), sol: sol[i], sag: sag[i], u };
   });
 }
 /** Kendi ekseni boyunca dikdortgen kesitli serit: korkuluk, duvar. a..b arasi, ic kenar k, disa dogru KALIN. */
@@ -76,10 +78,14 @@ function yuz(y: Yigin, a: number, b: number, c: number, d: number) {
   else y.s.push(a, c, b, a, d, c);
 }
 
+/** Yol kenarinin arazisi: yere degen yol yamaca yatar, yukselen tabliye enine duz kalir. */
+export const yan = (q: { h: number; y: number }, k: Nokta, arazi: Arazi) =>
+  q.y + (arazi.oku(k[0], k[1]) - q.y) * Math.max(0, 1 - Math.abs(q.h) / 0.8);
 export function kotluYol(
   p: AdliParca,
   hepsi: AdliParca[],
   zemin: KotVerisi,
+  arazi: Arazi,
   m: Malzemeler,
   koy: Koy,
   carp: (y: Yigin, sinif?: number) => void,
@@ -115,14 +121,17 @@ export function kotluYol(
         Math.hypot(s.a[0] + dx * t - q[0], s.a[1] + dz * t - q[1]) < s.g + pay && Math.abs(s.ha + (s.hb - s.ha) * t - h) < 1.2
       );
     });
-  const altKot = (q: Nokta) => kotOku(zemin, q[0], q[1], 0.5);
+  const altKot = (q: Nokta): [kot: number, ucgen: number] => {
+    const [, no, g] = kotOku(zemin, q[0], q[1], arazi.oku(q[0], q[1]) + 0.5);
+    return [g, no];
+  };
   for (const y of yollar) {
-    const l = bol(y);
+    const l = ornekler(y, arazi);
     l.forEach((q, i) => {
       for (const n of [q.sol, q.sag]) {
         const L = uzaklik(n, q.p) || 1,
           k: Nokta = [n[0] + ((n[0] - q.p[0]) / L) * 0.32, n[1] + ((n[1] - q.p[1]) / L) * 0.32];
-        ust.kose(k[0], q.h, k[1], k[0] / 3, -k[1] / 3, [0.4]);
+        ust.kose(k[0], q.h + yan(q, k, arazi), k[1], k[0] / 3, -k[1] / 3, [0.4]);
       }
       if (i) {
         const e = ust.k.length / 3 - 4;
@@ -147,12 +156,19 @@ export function kotluYol(
         if ((q.h > -0.04 && q.h < 0.35) || baskada([k[0] + d[0] * 0.2, k[1] + d[1] * 0.2], q.h, bitis, 0.1)) return bosalt();
         const [, no] = altKot([k[0] + d[0] * 0.35, k[1] + d[1] * 0.35]),
           o = ortulu[i] || (q.h < 0 && no >= 0 && zemin.asfalt[no / 3] === 1),
+          yer = arazi.oku(k[0] + d[0] * 0.3, k[1] + d[1] * 0.3) - q.y,
           w = {
             k,
             d,
             u: q.u,
-            alt: q.h < 0 ? q.h - 0.3 : q.h < DOLGU ? -0.2 : q.h - TABLIYE,
-            ust: q.h < 0 ? (o ? Math.min(-0.06, q.h + TAVAN + 0.3) : q.h > -0.35 ? 0.13 : KORKULUK - 0.1) : q.h + KORKULUK,
+            alt: q.y + (q.h < 0 ? q.h - 0.3 : q.h < DOLGU ? Math.min(yer, 0) - 0.3 : q.h - TABLIYE),
+            ust:
+              q.y +
+              (q.h < 0
+                ? o
+                  ? Math.min(yer - 0.06, q.h + TAVAN + 0.3)
+                  : yer + (q.h > -0.35 ? 0.13 : KORKULUK - 0.1)
+                : q.h + KORKULUK),
           };
         // Ortulu bolumle acik bolum ve dolgu ile tabliye arasinda duvar basamak yapar
         const s = dolu.at(-1);
@@ -173,7 +189,7 @@ export function kotluYol(
           once = false;
           return;
         }
-        for (const k of [q.sol, q.sag]) beton.kose(k[0], h, k[1], k[0] / 2.6, k[1] / 2.6, [], [0, -1, 0]);
+        for (const k of [q.sol, q.sag]) beton.kose(k[0], h + q.y, k[1], k[0] / 2.6, k[1] / 2.6, [], [0, -1, 0]);
         if (once) {
           const e = beton.k.length / 3 - 4;
           yuz(beton, e, e + 1, e + 3, e + 2);
@@ -224,14 +240,15 @@ export function kotluYol(
       )
         return;
       son = q.u;
-      const altta = q.h - TABLIYE - 0.8;
+      const altta = q.y + q.h - TABLIYE - 0.8,
+        yer = q.y + h;
       ekGeo(beton, new THREE.BoxGeometry(1.5, 0.82, y.g / 10 - 0.3).rotateY(a).translate(q.p[0], altta + 0.4, q.p[1]));
       for (const t of en > 3.6 ? [-0.55, 0.55] : [0])
         ekGeo(
           beton,
-          new THREE.CylinderGeometry(0.55, 0.55, altta - h + 0.3, 16, 1, true).translate(
+          new THREE.CylinderGeometry(0.55, 0.55, altta - yer + 0.3, 16, 1, true).translate(
             q.p[0] + Math.sin(a) * en * t,
-            (altta + h - 0.3) / 2,
+            (altta + yer - 0.3) / 2,
             q.p[1] + Math.cos(a) * en * t,
           ),
         );
@@ -245,7 +262,7 @@ export function kotluYol(
         };
         for (const e of [-en / 2, en / 2]) {
           const k = t(e);
-          boya.kose(k[0], q.h + YUKARI, k[1], e < 0 ? 0 : 1, (q.u + y.m0) / 4);
+          boya.kose(k[0], q.h + q.y + YUKARI, k[1], e < 0 ? 0 : 1, (q.u + y.m0) / 4);
         }
         if (i && !(kesik && Math.floor((q.u + y.m0) / 3) % 3 === 2)) {
           const e = boya.k.length / 3 - 4;
