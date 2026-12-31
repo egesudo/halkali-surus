@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "./fizik/arac";
+import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, type Hasar } from "./hasar";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
 import { json, model } from "./yukle";
 
@@ -34,12 +35,14 @@ export interface TasitCizimi {
   direksiyon: number;
   tekerDonus: number;
   yatis?: number;
+  hasar?: Hasar;
   /** Oyuncuda her tekerin kendi yuksekligi ve donusu. */ tekerler?: { y: number; aci: number; donus: number }[];
 }
 export interface Kimlik {
   ad: TasitAdi;
   renk: THREE.Color;
   no: number;
+  hasar?: Hasar;
 }
 
 /** Sikistirilmis tam sayi koseleri ondaliga cevirir. */
@@ -143,6 +146,7 @@ export class TasitModelleri {
   readonly cam: THREE.Material;
   private malz = new Map<string, THREE.Material>();
   private yazi = atlas();
+  readonly hasar = new HasarDokusu();
   readonly golge: THREE.MeshDepthMaterial;
   private constructor(
     bilgi: Bilgi,
@@ -181,9 +185,16 @@ export class TasitModelleri {
     });
     this.golge = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     this.golge.onBeforeCompile = (s) => {
+      s.uniforms.uHasar = { value: this.hasar.doku };
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", `#include <common>\nattribute vec4 aRenk; attribute vec4 aDurum;`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>\n${this.gizle()}`);
+        .replace(
+          "#include <common>",
+          `#include <common>\nattribute vec4 aRenk; attribute vec4 aDurum; attribute float aNo; ${HASAR_KOSE}`,
+        )
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>\n${this.gizle()}\nvec3 hn = vec3(0.0, 1.0, 0.0); transformed += ezik(position, aNo, hn);`,
+        );
     };
   }
   static async yukle(kok: string, doku: "yuksek" | "dusuk", sinyal: AbortSignal): Promise<TasitModelleri> {
@@ -220,6 +231,7 @@ export class TasitModelleri {
       uRenk: { value: p.map((q) => new THREE.Vector3(...q.renk)) },
       uYuz: { value: p.map((q) => new THREE.Vector2(q.puruz, q.metal)) },
       uYazi: { value: this.yazi },
+      uHasar: { value: this.hasar.doku },
       uL: {
         value: Array.from({ length: 4 }, (_, i) =>
           lev[i] ? new THREE.Vector4(lev[i].x, lev[i].y, lev[i].w, lev[i].h) : new THREE.Vector4(0, -99, 1, 1),
@@ -241,37 +253,51 @@ export class TasitModelleri {
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",
-          `#include <common>\nattribute vec4 aRenk; attribute vec4 aDurum; attribute float aNo; flat varying int vMal; flat varying vec4 vDurum; flat varying vec3 vBoya; flat varying float vNo; varying vec3 vYerel; varying float vNz;`,
+          `#include <common>\nattribute vec4 aRenk; attribute vec4 aDurum; attribute float aNo; flat varying int vMal; flat varying vec4 vDurum; flat varying vec3 vBoya; flat varying float vNo; varying vec3 vYerel; varying float vNz; ${HASAR_KOSE}`,
         )
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvec3 kay = ezik(position, aNo, objectNormal);")
         .replace(
           "#include <begin_vertex>",
-          `#include <begin_vertex>\n${this.gizle()}\nvMal = mi; vDurum = aDurum; vBoya = aRenk.rgb; vNo = aNo; vYerel = position; vNz = normal.z;`,
+          `#include <begin_vertex>\n${this.gizle()}\nvMal = mi; vDurum = aDurum; vBoya = aRenk.rgb; vNo = aNo; vYerel = position; transformed += kay; vNz = normal.z;`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           "#include <common>",
-          `#include <common>\nflat varying int vMal; flat varying vec4 vDurum; flat varying vec3 vBoya; flat varying float vNo; varying vec3 vYerel; varying float vNz;\nuniform vec3 uRenk[${N}]; uniform vec2 uYuz[${N}]; uniform vec4 uL[4]; uniform vec2 uT[4]; uniform sampler2D uYazi; vec3 levhaIsik;`,
+          `#include <common>\nflat varying int vMal; flat varying vec4 vDurum; flat varying vec3 vBoya; flat varying float vNo; varying vec3 vYerel; varying float vNz;\nuniform vec3 uRenk[${N}]; uniform vec2 uYuz[${N}]; uniform vec4 uL[4]; uniform vec2 uT[4]; uniform sampler2D uYazi; vec3 levhaIsik; ${HASAR_PARCA}`,
         )
         .replace(
           "#include <color_fragment>",
-          `levhaIsik = vec3(0.0); diffuseColor.rgb = vMal == 0 ? vBoya : uRenk[vMal];
+          `levhaIsik = vec3(0.0); float vNo0 = mod(vNo, 128.0), ezilme = ezikH(vYerel, vNo), cizik = 0.0; diffuseColor.rgb = vMal == 0 ? vBoya : uRenk[vMal];
+          if (ezilme > 0.01) { cizik = smoothstep(0.62, 0.7, ezG(vYerel * vec3(7.0, 95.0, 7.0)) * 0.55 + ezG(vYerel * 34.0) * 0.45 + ezilme * 0.34) * smoothstep(0.06, 0.3, ezilme); if (vMal == 0) diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.25 * ezilme), vec3(0.15, 0.145, 0.14), cizik * 0.8); else diffuseColor.rgb *= 1.0 - 0.4 * ezilme; }
           if (vMal == ${no("levha")} || vMal == ${no("taksi_yazi")}) for (int i = 0; i < 4; i++) {
             vec2 q = (vYerel.xy - uL[i].xy) / uL[i].zw; if (abs(q.x) > 0.52 || abs(q.y) > 0.55 || vNz * uT[i].x <= 0.0) continue;
-            float h = mod(vNo, 3.0), sutun = mod(vNo, ${SUTUN}.0), satir = floor(vNo / ${SUTUN}.0); vec4 d = uT[i].y < 0.5 ? vec4(sutun * ${(PW / EN).toFixed(6)}, 1.0 - (satir + 1.0) * ${(PH / EN).toFixed(6)}, ${(PW / EN).toFixed(6)}, ${(PH / EN).toFixed(6)}) : uT[i].y < 1.5 ? ${R(dik(0, 724, 470, 66))} : uT[i].y < 2.5 ? ${R(dik(480, 724, 340, 66))} : uT[i].y < 3.5 ? ${R(dik(830, 724, 136, 66))} : ${taksi};
+            float h = mod(vNo0, 3.0), sutun = mod(vNo0, ${SUTUN}.0), satir = floor(vNo0 / ${SUTUN}.0); vec4 d = uT[i].y < 0.5 ? vec4(sutun * ${(PW / EN).toFixed(6)}, 1.0 - (satir + 1.0) * ${(PH / EN).toFixed(6)}, ${(PW / EN).toFixed(6)}, ${(PH / EN).toFixed(6)}) : uT[i].y < 1.5 ? ${R(dik(0, 724, 470, 66))} : uT[i].y < 2.5 ? ${R(dik(480, 724, 340, 66))} : uT[i].y < 3.5 ? ${R(dik(830, 724, 136, 66))} : ${taksi};
             if (uT[i].y > 0.5 && uT[i].y < 3.5) d.y -= h * ${(68 / EN).toFixed(6)};
             diffuseColor.rgb = texture2D(uYazi, d.xy + d.zw * clamp(vec2(q.x * uT[i].x + 0.5, q.y + 0.5), 0.01, 0.99)).rgb; levhaIsik = diffuseColor.rgb * (uT[i].y == 1.0 || uT[i].y == 3.0 ? 1.6 : uT[i].y > 3.5 ? vDurum.y * 0.9 : 0.0);
           }`,
         )
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = uYuz[vMal].x;")
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "float roughnessFactor = mix(uYuz[vMal].x, 0.75, max(cizik, ezilme * 0.35));",
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          "#include <normal_fragment_maps>\nif (ezilme > 0.01) { vec3 q = vYerel * 11.0; normal = normalize(normal + (vec3(ezG(q), ezG(q + 9.1), ezG(q + 17.7)) - 0.5) * 0.75 * smoothstep(0.02, 0.5, ezilme)); }",
+        )
+        .replace(
+          "#include <clearcoat_normal_fragment_begin>",
+          "#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\nif (ezilme > 0.01) clearcoatNormal = normal;\n#endif",
+        )
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = uYuz[vMal].y;")
         .replace(
           "#include <emissivemap_fragment>",
           `totalEmissiveRadiance += levhaIsik; if (vMal == ${no("stop")}) totalEmissiveRadiance += vec3(1.0, 0.0, 0.035) * (vDurum.x > 0.5 ? 3.0 : 0.02 + vDurum.y * 0.26); else if (vMal == ${no("led")}) totalEmissiveRadiance += vec3(1.0, 0.96, 0.9) * (0.12 + vDurum.y * 4.5); else if (vMal == ${no("far")}) totalEmissiveRadiance += vec3(1.0, 0.94, 0.84) * vDurum.y * 1.5;
-          if (vMal == ${no("sinyal")} || ((vMal == ${no("far")} || vMal == ${no("stop")}) && abs(vYerel.x) > ${(TASITLAR[model as TasitAdi].olcu.en * 0.42).toFixed(3)})) { int b = int(vDurum.z + 0.5); if ((vYerel.x > 0.0 && (b & 1) == 1) || (vYerel.x < 0.0 && (b & 2) == 2)) totalEmissiveRadiance += vec3(1.0, 0.27, 0.0) * 1.7; }`,
+          if (vMal == ${no("sinyal")} || ((vMal == ${no("far")} || vMal == ${no("stop")}) && abs(vYerel.x) > ${(TASITLAR[model as TasitAdi].olcu.en * 0.42).toFixed(3)})) { int b = int(vDurum.z + 0.5); if ((vYerel.x > 0.0 && (b & 1) == 1) || (vYerel.x < 0.0 && (b & 2) == 2)) totalEmissiveRadiance += vec3(1.0, 0.27, 0.0) * 1.7; }
+          totalEmissiveRadiance *= 1.0 - smoothstep(0.35, 0.55, ezilme);`,
         )
         .replace(
           "#include <lights_physical_fragment>",
-          "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vMal == 0 ? 1.0 : vMal == " +
+          "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vMal == 0 ? 1.0 - cizik : vMal == " +
             no("kask") +
             " ? 0.6 : 0.0;\n#endif",
         );
@@ -286,6 +312,7 @@ export class TasitModelleri {
     this.cam.dispose();
     this.golge.dispose();
     this.yazi.dispose();
+    this.hasar.kapat();
   }
 }
 interface Kume {
@@ -485,6 +512,7 @@ export class TasitCizer {
     this.goz.setFromMatrixPosition(k.matrixWorld);
     this.zaman = performance.now() / 1000;
     this.cizilen = 0;
+    this.m.hasar.basla();
     for (const q of this.kume.values()) q.n = q.t = 0;
   }
   ekle(d: TasitCizimi) {
@@ -527,7 +555,8 @@ export class TasitCizer {
     if (d.yatis) M.multiply(this.b.makeRotationZ(-d.yatis));
     const i = k.n++,
       yanar = this.zaman % 0.8 < 0.42 ? d.sinyal : 0;
-    const yaz = (o: THREE.InstancedMesh, j: number) => {
+    const satir = this.m.hasar.al(d.hasar) * 128;
+    const yaz = (o: THREE.InstancedMesh, j: number, no = d.no % PLAKA_SAYISI) => {
       const g = o.geometry.attributes,
         r = g.aRenk.array,
         w = g.aDurum.array;
@@ -539,10 +568,10 @@ export class TasitCizer {
       w[j * 4 + 1] = d.far;
       w[j * 4 + 2] = yanar;
       w[j * 4 + 3] = d.surucu ? 1 : 0;
-      g.aNo.array[j] = d.no % PLAKA_SAYISI;
+      g.aNo.array[j] = no;
     };
     k.opak.setMatrixAt(i, M);
-    yaz(k.opak, i);
+    yaz(k.opak, i, satir + (d.no % PLAKA_SAYISI));
     k.cam?.setMatrixAt(i, M);
     if (!k.teker) return;
     const yer = this.m.bilgi.modeller[T.model].teker;

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Hasar } from "../hasar";
 import type { Cevre } from "../dunya/cevre";
 import { GRUP, type FizikDunya } from "../fizik/dunya";
 import type { Arac } from "../fizik/arac";
@@ -448,6 +449,7 @@ export class TrafikAraclari {
   private birikim = 0;
   private guc = 0;
   private renk = new Map<number, THREE.Color>();
+  /** Kaza yapan araclarin ezikleri. */ private hasar = new Map<number, Hasar>();
   /** Korna calan araclar; ses okur. */ readonly korna: TrafikAraci[] = [];
   constructor(
     readonly t: Trafik,
@@ -631,12 +633,34 @@ export class TrafikAraclari {
       g.b.setNextKinematicRotation(o.q);
     }
     for (const id of [...this.govde.keys()]) if (!this.simdi.has(id)) this.birak(id);
+    for (const id of this.hasar.keys()) if (!this.simdi.has(id)) this.hasar.delete(id);
   }
   /** Son carpmanin siddeti (m/s); okununca sifirlanir. */
   carpma(): number {
     const g = this.guc;
     this.guc = 0;
     return g;
+  }
+  /** Carpisma govdesinin araci; ezik eklenebilsin diye. */
+  govdeden(no: number) {
+    for (const a of this.t.liste)
+      if (this.govde.get(a.id)?.b.handle === no) {
+        const { hasar } = this,
+          { p, q } = this.durus(a);
+        return {
+          ad: a.ad,
+          p,
+          q,
+          cizim: {
+            get hasar() {
+              return hasar.get(a.id);
+            },
+            set hasar(h: Hasar | undefined) {
+              if (h) hasar.set(a.id, h);
+            },
+          },
+        };
+      }
   }
   private birak(id: number) {
     const g = this.govde.get(id);
@@ -666,6 +690,7 @@ export class TrafikAraclari {
         donus: o.q,
         renk: r,
         no: a.no,
+        hasar: this.hasar.get(a.id),
         fren: a.a < -0.7 || a.v < 0.15,
         far,
         sinyal: a.kaza > 0 ? 3 : a.sinyal,

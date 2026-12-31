@@ -6,6 +6,7 @@ import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { FizikDunya } from "../fizik/dunya";
 import { dene, ikili, json } from "../yukle";
 import { CanliAg, doluluk } from "../yaya/yuruyus";
+import type { HafifEsya } from "../savrulan";
 import { Esyalar } from "./esya";
 import type { GeceIsiklari } from "../gece";
 import type { Yasam } from "./yasam";
@@ -310,6 +311,31 @@ export class Cevre {
       if (y.v.duvar.sira.length) l.push(f.yuzey(y.v.duvar.kose, y.v.duvar.sira));
       for (const e of y.v.esya.engeller) l.push(f.silindir(e.x, this.yukseklik(e.x, e.z) - 0.2, e.z, e.r, e.h));
     }
+  }
+  hafifEsya(x: number, z: number, r: number): HafifEsya[] {
+    return this.yanlar(x, z, r).flatMap((y) =>
+      (["konteyner", "kasa"] as const).flatMap((ad) =>
+        y.v.esya[ad].filter((q) => Math.hypot(q[0] - x, q[1] - z) < r).map((q) => ({ ad, x: q[0], z: q[1], aci: q[2] })),
+      ),
+    );
+  }
+  /** Esyayi cizimden ve duragan carpismadan kaldirir; kotunu dondurur. */
+  esyaAl(e: HafifEsya): number {
+    for (const [parca, y] of this.parcalar) {
+      const l = y.v.esya[e.ad],
+        i = l.findIndex((q) => q[0] === e.x && q[1] === e.z);
+      if (i < 0) continue;
+      l.splice(i, 1);
+      this.esya.al(parca, e.ad, e.x, e.z);
+      const E = y.v.esya.engeller,
+        bas = y.v.duvar.sira.length ? 2 : 1;
+      for (let j = E.length - 1; j >= 0; j--)
+        if (Math.hypot(E[j].x - e.x, E[j].z - e.z) < 0.7 && E[j].h < 1.6) {
+          E.splice(j, 1);
+          if (y.carpisma) this.fizik!.sil(y.carpisma.splice(bas + j, 1)[0]);
+        }
+    }
+    return this.yukseklik(e.x, e.z, 3);
   }
   /** Noktanin altinda carpisma yuzeyi kurulu mu. Harita disi hazir sayilir: orada sinir duvari var. */
   hazir(x: number, z: number) {

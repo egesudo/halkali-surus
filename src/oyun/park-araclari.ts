@@ -3,6 +3,7 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { Cevre } from "./dunya/cevre";
 import { GRUP, type FizikDunya } from "./fizik/dunya";
+import type { Hasar } from "./hasar";
 import { PARK_ALAN, PARK_TURLERI, type ParkPlani } from "./park";
 import type { TasitCizer, TasitCizimi } from "./tasit";
 import { sec, TASITLAR, type TasitAdi } from "./tasitlar";
@@ -139,10 +140,19 @@ export class ParkAraclari {
     yield* this.birakilan;
   }
   /** Oyuncu inince arac oldugu yerde kalir. */
-  birak(ad: TasitAdi, r: THREE.Color, no: number, p: THREE.Vector3, q: THREE.Quaternion, direksiyon = 0): ParkEtmis {
+  birak(
+    ad: TasitAdi,
+    r: THREE.Color,
+    no: number,
+    p: THREE.Vector3,
+    q: THREE.Quaternion,
+    direksiyon = 0,
+    hasar?: Hasar,
+  ): ParkEtmis {
     const a = this.yap(ad, r, no, p.clone(), q.clone(), null);
     a.oynadi = true;
     a.cizim.direksiyon = direksiyon;
+    a.cizim.hasar = hasar;
     if (ad === "motosiklet") a.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.13));
     this.birakilan.push(a);
     if (this.birakilan.length > BIRAKILAN_EN_COK) this.govdeSil(this.birakilan.shift()!);
@@ -168,6 +178,10 @@ export class ParkAraclari {
       }
     }
     return s;
+  }
+  /** Carpisma govdesinin araci. */
+  govdeden(no: number) {
+    return this.yakinlar.find((a) => a.b?.handle === no);
   }
   al(a: ParkEtmis) {
     this.govdeSil(a);

@@ -1,29 +1,9 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, expect, test } from "vitest";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { MeshoptDecoder } from "meshoptimizer";
 import * as THREE from "three";
-import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { glbOku as oku } from "./glb";
 import { Insan, InsanModeli, Klipler } from "../src/oyun/yaya/insan";
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 let klip: Klipler;
-/** Dokular Node'da acilmaz; yalniz iskelet ve yuzey okunur. */
-async function oku(ad: string): Promise<GLTF> {
-  await MeshoptDecoder.ready;
-  io.registerDependencies({ "meshopt.decoder": MeshoptDecoder });
-  const d = await io.read(`public/varlik/model/${ad}.glb`);
-  d.getRoot()
-    .listTextures()
-    .forEach((t) => t.dispose());
-  d.getRoot()
-    .listExtensionsUsed()
-    .forEach((e) => {
-      if (/meshopt|webp/i.test(e.extensionName)) e.dispose();
-    });
-  const b = await io.writeBinary(d);
-  return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
-}
 beforeAll(async () => {
   klip = new Klipler(await oku("hareket"), JSON.parse(readFileSync("public/varlik/model/hareket.json", "utf8")));
 });

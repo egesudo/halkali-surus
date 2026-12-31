@@ -7,6 +7,7 @@ import { AYARLAR } from "./kalite";
 import type { Baglam, Devam, Durum, HaritaBilgisi } from "./sistem/baglam";
 import { Denetim } from "./sistem/denetim";
 import { sesAdimi } from "./sistem/duyum";
+import { EtkiSistemi } from "./sistem/etki";
 import { FizikSistemi } from "./sistem/fizik";
 import { GorunumSistemi } from "./sistem/gorunum";
 import { kur } from "./sistem/kurulum";
@@ -43,7 +44,8 @@ export async function oyunBaslat(
     hata = secenek("debug");
   const gorunum = new GorunumSistemi(b),
     denetim = new Denetim(b, gorunum.farDegis),
-    fizik = new FizikSistemi(b, denetim),
+    etki = new EtkiSistemi(b),
+    fizik = new FizikSistemi(b, denetim, etki),
     sokak = new SokakSistemi(b);
 
   const varliklar = varliklariYukle(b, sinyal, malzemeHazir, (ag) => sokak.trafikKur(ag));
@@ -71,9 +73,10 @@ export async function oyunBaslat(
       takip.guncelle(denetim.hedef(), dt);
     }
     sokak.guncelle(dt);
+    etki.guncelle(dt);
     gorunum.isikAdimi(dt);
     gorunum.tasitlariCiz(saat.oran);
-    sesAdimi(b, dt, g);
+    sesAdimi(b, dt, g, etki.surtme);
     if (b.sayac % 10 === 3) denetim.yazilar(t);
     const { x, z } = serbestKamera ? k.position : oy.konum;
     cevre.akit(x, z);
@@ -103,6 +106,7 @@ export async function oyunBaslat(
           if (t % (1 / 60) < ADIM) {
             takip.guncelle(denetim.hedef(), 1 / 60);
             sokak.guncelle(1 / 60);
+            etki.guncelle(1 / 60);
           }
         }
         gorunum.tasitlariCiz(1);

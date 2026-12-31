@@ -104,6 +104,7 @@ const v = () => new THREE.Vector3();
 /** Isinli suspansiyon, Pacejka lastik ve otomatik vitesli tasit. */
 export class Arac {
   readonly govde: RAPIER.RigidBody;
+  readonly carpici: RAPIER.Collider;
   readonly konum = v();
   readonly donus = new THREE.Quaternion();
   readonly yukari = new THREE.Vector3(0, 1, 0);
@@ -145,7 +146,7 @@ export class Arac {
         )
         .setAngularDamping(0.08),
     );
-    d.dunya.createCollider(
+    this.carpici = d.dunya.createCollider(
       RAPIER.ColliderDesc.roundCuboid(w / 2 - 0.12, h / 2 - 0.12, l / 2 - 0.12, 0.12)
         .setTranslation(0, y, z)
         .setDensity(0)

@@ -43,7 +43,7 @@ export interface Yaya {
   hiz: number;
   dogal: number;
   tur: YayaTuru;
-  hal: "yuru" | "bekle" | "dur" | "kac";
+  hal: "yuru" | "bekle" | "dur" | "kac" | "dustu";
   /** 0..1; herkes yuruyusun baska aninda baslar */ faz: number;
   /** olculen hiz, m/s */ gercek: number;
   son: number;
@@ -191,7 +191,8 @@ export function yayaAgi(parcalar: (Parca & { ad: string })[], y: Pick<YayaAgi, "
 const aci = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
   ARA = 0.56,
   UZAK = 95,
-  KACIS = 3.1;
+  KACIS = 3.1,
+  /** Arac cok yakinken sicrayip cekilme hizi. */ SICRAMA = 4.6;
 /** Nokta aracin (paylı) dikdortgeni icinde mi; disina en yakin itme. */
 function itme(a: AracDurumu, x: number, z: number, pay: number): Nokta | null {
   const c = Math.cos(a.yon),
@@ -473,7 +474,7 @@ export class Yayalar {
     const { ag } = this;
     if (!this.dolu.length) return;
     for (const y of this.liste) {
-      if (y.uyku) continue;
+      if (y.uyku || y.hal === "dustu") continue;
       const araclar = hepsi.filter((a) => ayniKat(a.y, y.y));
       if (merkez && Math.hypot(y.x - merkez.x, y.z - merkez.z) > UZAK) this.yerlestir(y, merkez, 48, 88);
       const h = ag.dugum[y.hedef],
@@ -518,7 +519,8 @@ export class Yayalar {
         } else if (y.hal === "bekle") y.hal = "yuru";
       }
       // Uzerine gelen arac
-      let tehlike = false;
+      let tehlike = false,
+        kala = 9;
       for (const a of araclar) {
         const v = Math.hypot(...a.hiz);
         if (v < 1.5) continue;
@@ -530,6 +532,7 @@ export class Yayalar {
           w = dx * n - dz * c;
         if (u < -a.boy / 2 || u > v * 2.05 + a.boy / 2 + 0.6 || Math.abs(w) > a.en / 2 + 0.65) continue;
         tehlike = true;
+        kala = Math.max(0, u - a.boy / 2) / v;
         const t = Math.sign(w) || 1,
           yol = [t, -t].flatMap((q) => [0, 0.7, -0.7].map((b) => Math.atan2(n * q, -c * q) + b));
         const e =
@@ -547,7 +550,7 @@ export class Yayalar {
       if (tehlike) {
         y.hal = "kac";
         y.sure = 0.7;
-        hedefHiz = KACIS;
+        hedefHiz = kala < 1.1 ? SICRAMA : KACIS;
       } else if (y.hal === "kac") {
         y.sure -= dt;
         if (y.sure <= 0) {
@@ -593,7 +596,7 @@ export class Yayalar {
         don = (y.hal === "kac" ? 11 : 3.4) * dt;
       if (hedefHiz > 0) y.yon = aci(y.yon + Math.max(-don, Math.min(don, f)));
       if (Math.abs(f) > 1.1 && y.hal !== "kac") hedefHiz = Math.min(hedefHiz, 0.35);
-      y.hiz += Math.max(-4 * dt, Math.min((y.hal === "kac" ? 9 : 1.8) * dt, hedefHiz - y.hiz));
+      y.hiz += Math.max(-4 * dt, Math.min((y.hal === "kac" ? 14 : 1.8) * dt, hedefHiz - y.hiz));
       if (hedefHiz === 0 && y.hiz < 0.05) y.hiz = 0;
       let nx = y.x + Math.sin(y.yon) * y.hiz * dt,
         nz = y.z + Math.cos(y.yon) * y.hiz * dt;
@@ -639,6 +642,14 @@ export class Yayalar {
       y.z = nz;
     }
   }
+  /** Dusen yaya kalkti: bulundugu yerden yoluna doner. */
+  kaldir(i: number, yon: number) {
+    const y = this.liste[i];
+    y.hal = "yuru";
+    y.yon = yon;
+    y.hiz = y.gercek = y.takili = 0;
+    this.don(y);
+  }
   /** Kacistan sonra en yakin ulasilabilir dugume doner. */
   private don(y: Yaya) {
     let e = Infinity,
@@ -659,55 +670,49 @@ export class Yayalar {
     y.hedef = no;
   }
 }
-/** Son guvence: arac yayaya degmeden durdurulur. Kuvvetler uygulandiktan sonra, dunya adimindan once cagrilir. */
-export function yayaKoru(a: Arac, yayalar: { x: number; z: number; y?: number }[], dt: number) {
+/** Bu hizin altinda (m/s) arac yayayi yalniz iter. */
+const DUSURME = 3;
+/** Aracin degdigi yayalar ve her birine gececek hiz. Kuvvetlerden sonra, dunya adimindan once cagrilir. */
+export function yayaCarp(
+  a: Arac,
+  yayalar: { x: number; z: number; y?: number; hal?: Yaya["hal"]; uyku?: boolean }[],
+  dt: number,
+): { i: number; hiz: THREE.Vector3 }[] {
   const h = a.govde.linvel(),
     w = a.govde.angvel(),
     [en, , boyu, , mz] = a.a.govde,
     c = Math.cos(a.yon),
-    s = Math.sin(a.yon);
-  let vx = h.x,
-    vz = h.z,
-    wy = w.y,
-    degisti = false;
-  for (const y of yayalar) {
+    s = Math.sin(a.yon),
+    l: { i: number; hiz: THREE.Vector3 }[] = [];
+  yayalar.forEach((y, i) => {
     const dx = y.x - a.konum.x,
       dz = y.z - a.konum.z;
-    if (dx * dx + dz * dz > 1600 || (y.y !== undefined && !ayniKat(y.y, a.konum.y))) continue;
+    if (y.uyku || y.hal === "dustu" || dx * dx + dz * dz > 100 || (y.y !== undefined && !ayniKat(y.y, a.konum.y))) return;
     // Yayaya en yakin govde noktasi ve onun hizi
     const u = dx * s + dz * c,
       q = dx * c - dz * s,
       pu = Math.max(mz - boyu / 2, Math.min(mz + boyu / 2, u)),
-      pq = Math.max(-en / 2 - 0.06, Math.min(en / 2 + 0.06, q)),
+      pq = Math.max(-en / 2, Math.min(en / 2, q)),
       rx = pu * s + pq * c,
-      rz = pu * c - pq * s;
+      rz = pu * c - pq * s,
+      vx = h.x + w.y * rz,
+      vz = h.z - w.y * rx,
+      v = Math.hypot(vx, vz);
     let nx = dx - rx,
       nz = dz - rz;
     const d = Math.hypot(nx, nz);
-    if (d < 1e-4) continue;
-    nx /= d;
-    nz /= d;
-    const v = (vx + wy * rz) * nx + (vz - wy * rx) * nz;
-    if (v <= 0) continue;
-    const bos = Math.max(0, d - 0.42),
-      izin = Math.min(Math.sqrt(2 * 65 * bos), bos / dt);
-    if (v <= izin) continue;
-    const o = izin / v;
-    if (bos < 0.3) {
-      vx -= nx * (v - izin);
-      vz -= nz * (v - izin);
-      wy *= 0.5;
-    } else {
-      vx *= o;
-      vz *= o;
-      wy *= o;
+    if (v < DUSURME || d > 0.24 + v * dt) return;
+    if (d > 1e-3) {
+      nx /= d;
+      nz /= d;
+      if (vx * nx + vz * nz < 1.2) return;
     }
-    degisti = true;
-  }
-  if (degisti) {
-    a.govde.setLinvel({ x: vx, y: h.y, z: vz }, true);
-    a.govde.setAngvel({ x: w.x, y: wy, z: w.z }, true);
-  }
+    // Aracin onunden, yakin oldugu yana dogru savrulur
+    const k = Math.min(11, v * 1.02) / v,
+      t = (Math.sign(q) || 1) * Math.min(3, 1.2 + v * 0.14);
+    l.push({ i, hiz: new THREE.Vector3(vx * k + c * t, Math.min(2.2, 0.7 + v * 0.1), vz * k - s * t) });
+  });
+  return l;
 }
 export const aracDurumu = (a: Arac): AracDurumu => {
   const h = a.hizVektoru(new THREE.Vector3()),

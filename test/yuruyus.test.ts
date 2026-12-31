@@ -4,7 +4,7 @@ import { uzaklik } from "../src/ortak/geo";
 import { icinde } from "../src/ortak/geo";
 import { Arac, OTOMOBIL } from "../src/oyun/fizik/arac";
 import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
-import { doluluk, yayaAgi, Yayalar, yayaKoru, type AracDurumu, type YayaTuru } from "../src/oyun/yaya/yuruyus";
+import { doluluk, yayaAgi, Yayalar, yayaCarp, type AracDurumu, type YayaTuru } from "../src/oyun/yaya/yuruyus";
 import { bolge } from "./bolge";
 let b: ReturnType<typeof bolge>, ag: ReturnType<typeof yayaAgi>;
 const TUR: YayaTuru[] = ["yetiskin", "yetiskin", "yasli", "cocuk"],
@@ -130,31 +130,32 @@ test("2 saniye icinde carpacak aractan kaldirima kacar; geciste arac gelirken be
     expect(b.yol.asfaltta(p.x, p.z)).toBe(false);
   }
 });
-test("arac yayayi cignemez: 200 km/s ile duran yayanin uzerine", () => {
-  for (const [v, sap] of [
-    [200, 0],
-    [200, 0.7],
-    [50, 0],
-    [15, -0.8],
-  ]) {
-    const d = new FizikDunya();
-    d.yuzey(new Float32Array([-400, 0, -400, 400, 0, -400, 400, 0, 400, -400, 0, 400]), new Uint32Array([0, 2, 1, 0, 3, 2]));
-    const a = new Arac(d, OTOMOBIL, new THREE.Vector3(sap, 0, -90), 0),
-      yaya = [{ x: 0, z: 0 }];
-    d.adim();
-    a.hizVer(v / 3.6);
-    let en = 9;
-    for (let t = 0; t < 9; t += ADIM) {
-      a.adim({ gaz: 1, fren: 0, direksiyon: 0, elFreni: false }, ADIM);
-      yayaKoru(a, yaya, ADIM);
-      d.adim();
-      const q = new THREE.Vector3(-a.konum.x, 0, -a.konum.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a.yon);
-      en = Math.min(en, Math.hypot(Math.max(0, Math.abs(q.x) - 0.98), Math.max(0, Math.abs(q.z - 0.24) - 2.18)));
-    }
-    expect(en).toBeGreaterThan(0.1);
-    expect(a.konum.z).toBeLessThan(0);
-    expect(a.yukari.y).toBeGreaterThan(0.95);
+test("40 km/s ile gelen aracin onunden 0,8 saniyede en az 1 m cekilir", () => {
+  for (const yanda of [0, 0.4, -0.4]) {
+    const y = kur(1),
+      p = y.liste[0],
+      yon = p.yon,
+      v = 11.1,
+      [sx, sz] = [Math.sin(yon), Math.cos(yon)],
+      bas = [p.x + sz * yanda, p.z - sx * yanda];
+    let t = 0;
+    const a = () => oto(bas[0] - sx * (20 - v * t), bas[1] - sz * (20 - v * t), sx * v, sz * v);
+    for (; t < 0.8; t += DT) y.adim(DT, [a()]);
+    const w = (p.x - bas[0]) * sz - (p.z - bas[1]) * sx;
+    expect(p.hal).toBe("kac");
+    expect(Math.abs(w + yanda)).toBeGreaterThan(1);
   }
+});
+test("dusen yaya yurumez, kalkinca yoluna doner", () => {
+  const y = kur(3),
+    p = y.liste[0],
+    [x, z] = [p.x, p.z];
+  p.hal = "dustu";
+  for (let t = 0; t < 2; t += DT) y.adim(DT, [], merkez);
+  expect([p.x, p.z]).toEqual([x, z]);
+  y.kaldir(0, 0);
+  for (let t = 0; t < 6; t += DT) y.adim(DT, [], merkez);
+  expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThan(2);
 });
 test("aracin yanina sikisan yaya icinden gecmez; uzakta kalan yakina tasinir", () => {
   const y = kur(20);
@@ -179,7 +180,7 @@ test("kopru altindaki yaya ustteki araci durdurmaz, ondan kacmaz", () => {
   a.hizVer(12);
   for (let t = 0; t < 2.5; t += ADIM) {
     a.adim({ gaz: 0.5, fren: 0, direksiyon: 0, elFreni: false }, ADIM);
-    yayaKoru(a, [{ x: 0, z: 0, y: -5 }], ADIM);
+    expect(yayaCarp(a, [{ x: 0, z: 0, y: -5 }], ADIM)).toHaveLength(0);
     d.adim();
   }
   expect(a.konum.z).toBeGreaterThan(3);

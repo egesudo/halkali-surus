@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 
 export const ADIM = 1 / 120;
@@ -5,6 +6,7 @@ export const GRUP = {
   zemin: 0x0001ffff,
   arac: 0x0002ffff,
   yaya: 0x0004ffff,
+  /** Dusen yayanin uzuvlari: birbirine carpmaz. */ bez: 0x0010000b,
   /** Trafikteki ve park etmis tasitlar: teker ve kamera isinlari bunlari gormez. */ tasit: 0x0008ffff,
 };
 let hazir: Promise<void> | undefined;
@@ -51,6 +53,25 @@ export class FizikDunya {
   ): { u: number; n: { x: number; y: number; z: number } } | null {
     const h = this.dunya.castRayAndGetNormal(new RAPIER.Ray(b, y), boy, true, undefined, 0x00010001);
     return h ? { u: h.timeOfImpact, n: h.normal } : null;
+  }
+  /** Govdeye degen yerler: dunya noktasi, govdeye dogru normal, itki. */
+  temaslar(c: RAPIER.Collider): { p: THREE.Vector3; n: THREE.Vector3; guc: number; oteki?: RAPIER.RigidBody }[] {
+    const l: ReturnType<FizikDunya["temaslar"]> = [],
+      m = new THREE.Vector3().copy(c.translation() as THREE.Vector3);
+    this.dunya.contactPairsWith(c, (d) =>
+      this.dunya.contactPair(c, d, (t) => {
+        const w = t.normal();
+        for (let i = 0; i < t.numSolverContacts(); i++) {
+          const q = t.solverContactPoint(i);
+          if (!q) continue;
+          const p = new THREE.Vector3(q.x, q.y, q.z),
+            n = new THREE.Vector3(w.x, w.y, w.z);
+          if (n.dot(m.clone().sub(p)) < 0) n.negate();
+          l.push({ p, n, guc: i < t.numContacts() ? t.contactImpulse(i) : 0, oteki: d.parent() ?? undefined });
+        }
+      }),
+    );
+    return l;
   }
   kapat() {
     this.dunya.free();

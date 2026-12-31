@@ -244,6 +244,18 @@ export class Esyalar {
       this.kucuk.push({ o, ad, kat: ad === "direk" ? 4 : 1.3 });
     }
   }
+  /** Savrulan esya ayni gorunumu kullanir. */
+  gorsel(ad: "konteyner" | "kasa"): [THREE.BufferGeometry, THREE.Material] {
+    const { o } = this.kucuk.find((q) => q.ad === ad)!;
+    return [o.geometry, o.material as THREE.Material];
+  }
+  /** Yerinden kalkan esyayi cizimden cikarir. */
+  al(parca: string, ad: "konteyner" | "kasa", x: number, z: number) {
+    const l = this.parcalar.get(parca)?.m[ad],
+      i = l?.findIndex((q) => Math.hypot(q.elements[12] - x, q.elements[14] - z) < 0.05) ?? -1;
+    if (i >= 0) l!.splice(i, 1);
+    this.son.x = 1e9;
+  }
   ekle(ad: string, p: EsyaPlani, kot: (x: number, z: number) => number) {
     this.parcalar.set(ad, {
       m: Object.fromEntries(

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Arac, type Girdi } from "./fizik/arac";
+import type { Hasar } from "./hasar";
 import type { Zemin } from "./fizik/zemin";
 import { ADIM, GRUP, type FizikDunya } from "./fizik/dunya";
 import type { ParkAraclari } from "./park-araclari";
@@ -90,6 +91,7 @@ export interface Kimlik {
   ad: TasitAdi;
   renk: THREE.Color;
   no: number;
+  hasar?: Hasar;
 }
 /** Oyuncunun o anki hali; arac ve yuruyen'den tam biri vardir. */
 export class Oyuncu {
@@ -176,7 +178,7 @@ export class Oyuncu {
           yon = a.yon + (x > 0 ? 1 : x < 0 ? -1 : 0) * 1.2;
         a.kapat();
         this.arac = null;
-        this.park.birak(this.kimlik.ad, this.kimlik.renk, this.kimlik.no, kon, don, dir);
+        this.park.birak(this.kimlik.ad, this.kimlik.renk, this.kimlik.no, kon, don, dir, this.kimlik.hasar);
         this.yuruyen = new Yuruyen(this.f, new THREE.Vector3(p.x, y, p.z), yon);
         return;
       }
@@ -189,7 +191,7 @@ export class Oyuncu {
     this.park.al(p);
     y.kapat();
     this.yuruyen = null;
-    this.kimlik = { ad: p.ad, renk: p.renk, no: p.no };
+    this.kimlik = { ad: p.ad, renk: p.renk, no: p.no, hasar: p.cizim.hasar };
     this.arac = this.aracKur(p.ad, new THREE.Vector3(p.p.x, p.p.y + 0.02, p.p.z), Math.atan2(i.x, i.z));
   }
   /** Ekrandaki oneri. */

@@ -2,7 +2,7 @@
 import type { Girdi } from "../fizik/arac";
 import type { Baglam } from "./baglam";
 
-export function sesAdimi(b: Baglam, dt: number, g: Girdi) {
+export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
   const { ses, trafik, yasam, girdi, insanlar, takip, k } = b,
     { konum: K, arac: a, kimlik, yuruyen } = b.oy,
     uzak = (q: { x: number; z: number }) => Math.hypot(q.x - K.x, q.z - K.z);
@@ -46,6 +46,7 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi) {
       konum: k.position,
       bakis: takip.bakisYonu,
       yakin,
+      surtme,
       yagmur: b.hava.yagmur,
       islak: b.hava.islak,
       kalabalik: insanlar?.yuruyus.liste.filter((y) => uzak(y) < 25).length ?? 0,

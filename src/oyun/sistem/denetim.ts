@@ -28,6 +28,11 @@ export class Denetim {
   get bekliyor() {
     return !!this.inis;
   }
+  /** Kisa sureli uyari yazisi. */
+  uyar(uyari: string) {
+    this.uyariBitis = performance.now() + UYARI_SURESI;
+    this.b.bildir({ uyari });
+  }
   private olay(o: Olay) {
     const { takip, ses, girdi, bildir } = this.b;
     if (o === "kamera") takip.degistir();
@@ -63,6 +68,7 @@ export class Denetim {
     takip.sifirla(this.hedef());
   }
   yolaDon() {
+    this.b.oy.kimlik.hasar?.onar();
     const { oy, cevre, serit, takip } = this.b,
       { x, y, z } = oy.konum;
     // Koprude ya da kopru altindayken kendi katindaki seride doner
@@ -79,10 +85,7 @@ export class Denetim {
   private degis() {
     const { oy, ses, takip, bildir } = this.b,
       uyari = oy.degis();
-    if (uyari) {
-      this.uyariBitis = performance.now() + UYARI_SURESI;
-      return bildir({ uyari });
-    }
+    if (uyari) return this.uyar(uyari);
     ses.kapi();
     takip.ayarla(oy.arac ? TASITLAR[oy.kimlik.ad].kamera : YAYA_KAMERA);
     if (oy.arac) takip.sifirla(this.hedef());
