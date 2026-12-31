@@ -167,7 +167,15 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Kaldırım artık yolun kotunda gider, yamaç arkasından başlar - önce yamaçtaki kaldırımlar yana yatıktı (%35'ten dik ölçüm noktası 881'den 340'a indi; kalanı çoğunlukla dar ara sokaklar)
 - Levha dokuları, son kullanan parça silinince bırakılır - şehir turunda sürekli birikiyordu
 - Asfalta taşan bina izleri 0,6 m payla geri çekilir (1.816 bina, bir binada en çok %37); yarısından çoğunu yitirecek olan ve avlulu binaya dokunulmaz - yol genişlikleri tahmindir, sürülebilir yol öncelikli
-- Kavşak çevresinde komşu iki arazi noktası arası eğim %20'yi aşmaz; köprü uçlarına dokunulmaz - 11 köşe hâlâ %35'ten dik
+- Kavşak çevresinde komşu iki arazi noktası arası eğim %20'yi aşmaz; köprü uçlarına dokunulmaz - 11 köşe hâlâ dik sanılıyordu, bkz. "Dik köşeler"
 - Bina girişinin sahanlığı asfalta yaklaşınca 1,1 m'den 0,4 m'ye kadar daralır
 - Direk, ağaç ve levha hem dönen uzun aracın yolundan hem üstten geçen köprüden hem yaya geçidinin ağzından uzak durur
 - Üstüne araç gelen yaya kaldırımda yer yoksa yola da kaçar
+
+## Dik köşeler (Aşama 9'dan sonra)
+
+- Eski ölçüm rampanın altındaki toprağı ve yol dışındaki şevi de sayıyordu; artık yalnız aracın bastığı asfalta bakılır - 2.469 kavşakta %35'ten dik asfalt yok
+- Rampa ve köprüde korkuluk, komşu yolun gerçek (mutlak) yüksekliğine bakar; belirgin alçakta kalan yol kenarı kapatmaz - aracın sığacağı açık kenar ölçümü 226'dan 5-9'a indi
+- İki rampanın köşede bıraktığı kama asfaltla dolar, dışı duvarla kapanır; geniş yolun dar yola bağlandığı alın da kapanır
+- Hemen ötesinde (1,6 m) aynı yükseklikte yol süren yere duvar gelmez - ilk denemede yolun ortasında kısa duvar parçaları kalmış, otobüsü durdurmuştu
+- `test/kenar.test.ts` açık kenarı ve şeride taşan duvarı ölçer - geri gelirse test kırmızı olur

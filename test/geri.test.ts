@@ -1,3 +1,4 @@
+import { izgaraAlan } from "../araclar/arazi";
 import { beforeAll, expect, test } from "vitest";
 import type { Bina } from "../araclar/binalar";
 import { geriCek } from "../araclar/geri";
@@ -68,7 +69,8 @@ test("gercek veri: asfaltin icinde duvar yok denecek kadar az", () => {
   expect(ic).toBeLessThan(n * 0.0005);
 }, 60_000);
 test("gercek veri: kavsak koselerinde aracin cikamayacagi basamak kalmaz", () => {
-  const al = g.arazi.alan,
+  // Oyunun gordugu 2,5 m'lik arazi. Rampanin altinda kalan toprak sayilmaz: arac orada tabliyeye basar
+  const al = izgaraAlan(g.arazi.alan),
     kol = new Map<number, { p: Nokta; k: Yol[] }>();
   for (const y of g.yollar)
     if (y.sinif >= 0 && y.sinif <= SURULEBILIR && y.kot === 0)
@@ -85,7 +87,9 @@ test("gercek veri: kavsak koselerinde aracin cikamayacagi basamak kalmaz", () =>
           dx = b[0] - a[0],
           dz = b[1] - a[1],
           t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < y.g / 2;
+        return (
+          Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < y.g / 2 && Math.abs(y.y[i - 1] + (y.y[i] - y.y[i - 1]) * t) < 0.3
+        );
       }),
     );
   let n = 0;
@@ -97,12 +101,17 @@ test("gercek veri: kavsak koselerinde aracin cikamayacagi basamak kalmaz", () =>
       for (let j = -6; j <= 6; j++) {
         const x = p[0] + i * 2,
           z = p[1] + j * 2,
-          e = Math.hypot(al(x + 1, z) - al(x - 1, z), al(x, z + 1) - al(x, z - 1)) / 2;
-        if (e > 0.35 && icinde2(x, z, k)) dik.add(no);
+          // Iki ucu da asfaltta olan yonler: yolun disindaki sev koseyi dik gostermesin
+          e = [
+            [1, 0],
+            [0, 1],
+          ].map(([a, b]) =>
+            icinde2(x + a, z + b, k) && icinde2(x - a, z - b, k) ? (al(x + a, z + b) - al(x - a, z - b)) / 2 : 0,
+          );
+        if (Math.hypot(e[0], e[1]) > 0.35 && icinde2(x, z, k)) dik.add(no);
       }
   }
   console.log("kavsak", n, "dik koseli", dik.size, [...dik].map((k) => kol.get(k)!.p.map(Math.round).join()).join(" "));
   expect(n).toBeGreaterThan(1500);
-  // Kalanlarin cogu kopruye cikan rampalarin ucu; once 19 idi
-  expect(dik.size).toBeLessThan(13);
+  expect(dik.size).toBe(0);
 }, 60_000);

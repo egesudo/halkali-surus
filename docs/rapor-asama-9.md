@@ -89,6 +89,6 @@ Araç fiziği gözden geçirildi, değiştirilmedi. Şerit üstünde duran bina 
 - Gerçek ekran kartında kare hızı, ses ve oyun kolu burada denenemedi.
 - Kıyafetler mevsime göre değişmez; insan modelleri sabit giysilidir.
 - Bina yüksekliklerinin çoğu, levha yerleri, şantiye yapıları ve dükkân adları tahmin ya da uydurmadır; haritada yoktur.
-- 11 kavşak köşesinde %35'ten dik bir yer kaldı; çoğu köprüye çıkan rampaların ucudur.
+- ~~11 kavşak köşesinde %35'ten dik bir yer kaldı.~~ Sonradan bakıldı: ölçüm, rampanın altında kalan toprağı ve yolun dışındaki şevi de sayıyordu; aracın bastığı yüzeyde böyle bir köşe yok. Aynı yerlerde asıl sorun, rampaların birleştiği köşelerde korkuluğun eksik olmasıydı; giderildi (bkz. `docs/superpowers/kararlar.md`, "Dik köşeler").
 - Dar ve dik bazı ara sokaklarda kaldırım hâlâ yana yatıktır.
 - Dükkânların içi gezilemez; yaya kapıdan girince görünmez olur, sonra geri çıkar.

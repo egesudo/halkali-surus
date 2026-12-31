@@ -48,6 +48,11 @@ function ornekler(y: YolParcasi, arazi: Arazi): Ornek[] {
     return { p, h: h[i], y: arazi.oku(p[0], p[1]), sol: sol[i], sag: sag[i], u };
   });
 }
+const araOrnek = (a: Ornek, b: Ornek, t: number): Ornek => {
+  const f = (u: number, v: number) => u + (v - u) * t,
+    n = (u: Nokta, v: Nokta): Nokta => [f(u[0], v[0]), f(u[1], v[1])];
+  return { p: n(a.p, b.p), h: f(a.h, b.h), y: f(a.y, b.y), sol: n(a.sol, b.sol), sag: n(a.sag, b.sag), u: f(a.u, b.u) };
+};
 /** Kendi ekseni boyunca dikdortgen kesitli serit: korkuluk, duvar. a..b arasi, ic kenar k, disa dogru KALIN. */
 function duvar(y: Yigin, l: { k: Nokta; d: Nokta; alt: number; ust: number; u: number }[]) {
   l.forEach((q, i) => {
@@ -103,23 +108,56 @@ export function kotluYol(
     .filter((y) => y.y && y.s <= 5)
     .flatMap((y) => {
       const q = noktalar(y.p);
-      return q.slice(1).map((b, i) => ({ i: y.i, a: q[i], b, ha: y.y![i] / 10, hb: y.y![i + 1] / 10, g: y.g / 20 }));
+      return q.slice(1).map((b, i) => ({
+        y,
+        i: y.i,
+        a: q[i],
+        b,
+        ha: y.y![i] / 10,
+        hb: y.y![i + 1] / 10,
+        g: y.g / 20,
+        /** Seridin ucunun otesinde kapladigi yaricap. */ ra: y.g / 20,
+        rb: y.g / 20,
+        onceki: q[i - 1],
+        sonraki: q[i + 2],
+        bas: !i,
+        son: i === q.length - 2,
+      }));
     })
     .filter((s) =>
       kutu.intersectsBox(
         new THREE.Box3().setFromPoints([new THREE.Vector3(s.a[0], 0, s.a[1]), new THREE.Vector3(s.b[0], 0, s.b[1])]),
       ),
     );
+  // Tabliye ucta duz biter. Dar yola baglanan genis yol, ucunun otesinde ancak dar yol kadar yer kaplar:
+  // yoksa genisligin degistigi yerde korkuluk acik kalir
+  for (const s of oteki) {
+    const uc = (q: Nokta, g: number) => {
+      const l = oteki.filter((o) => o.y !== s.y && (uzaklik(o.a, q) < 0.6 || uzaklik(o.b, q) < 0.6));
+      return l.length ? Math.min(g, Math.max(...l.map((o) => o.g))) : g;
+    };
+    if (s.bas) s.ra = uc(s.a, s.g);
+    if (s.son) s.rb = uc(s.b, s.g);
+  }
+  /** Nokta, k kosesinden o'ya giden parcanin da gerisinde mi. */
+  const kama = (q: Nokta, k: Nokta, o: Nokta) => (q[0] - k[0]) * (o[0] - k[0]) + (q[1] - k[1]) * (o[1] - k[1]) <= 0;
   /** Baska bir kotlu yolun ustune dusen kenarda korkuluk olmaz: baglanti acik kalir. Yolun kendi keskin donusunde de. */
-  const baskada = (q: Nokta, h: number, no: number, pay: number) =>
+  /** h: mutlak kot. uc: tabliye uclarinin otesi de sayilir. Belirgin alcakta kalan yol kenari kapatmaz: oraya dusulur. */
+  const baskada = (q: Nokta, h: number, no: number, pay: number, haric?: YolParcasi, uc = true) =>
     oteki.some((s) => {
+      if (s.y === haric) return false;
       const dx = s.b[0] - s.a[0],
         dz = s.b[1] - s.a[1],
-        t = Math.max(0, Math.min(1, ((q[0] - s.a[0]) * dx + (q[1] - s.a[1]) * dz) / (dx * dx + dz * dz || 1)));
-      return (
-        Math.hypot(s.a[0] + dx * t - q[0], s.a[1] + dz * t - q[1]) < s.g + (s.i === no ? -0.4 : pay) &&
-        Math.abs(s.ha + (s.hb - s.ha) * t - h) < 1.2
-      );
+        t0 = ((q[0] - s.a[0]) * dx + (q[1] - s.a[1]) * dz) / (dx * dx + dz * dz || 1),
+        t = Math.max(0, Math.min(1, t0));
+      if (!uc && t !== t0) return false;
+      // Ara kosenin otesi yalniz donusun kamasinda sayilir; gerisi komsu parcanindir
+      if ((t0 < 0 && !s.bas && !kama(q, s.a, s.onceki)) || (t0 > 1 && !s.son && !kama(q, s.b, s.sonraki))) return false;
+      const X = s.a[0] + dx * t,
+        Z = s.a[1] + dz * t;
+      if (Math.hypot(X - q[0], Z - q[1]) >= (t0 < 0 ? s.ra : t0 > 1 ? s.rb : s.g) + (s.i === no ? -0.4 : pay)) return false;
+      const fark = arazi.oku(X, Z) + s.ha + (s.hb - s.ha) * t - h;
+      return fark > -0.6 && fark < 1.2;
     });
   const altKot = (q: Nokta): [kot: number, ucgen: number] => {
     const [, no, g] = kotOku(zemin, q[0], q[1], arazi.oku(q[0], q[1]) + 0.5);
@@ -141,35 +179,133 @@ export function kotluYol(
     });
     // Ustu ortulu bolum: tunel ya da baska yolun alti
     const ortulu = l.map((q) => q.h < -2.6 && (y.k === -1 || altKot(q.p)[1] >= 0));
+    const ortuluMu = (q: Ornek, i: number, k: Nokta, d: Nokta) => {
+        const [, no] = altKot([k[0] + d[0] * 0.35, k[1] + d[1] * 0.35]);
+        return ortulu[i] || (q.h < 0 && no >= 0 && zemin.asfalt[no / 3] === 1);
+      },
+      kesit = (q: Ornek, i: number, k: Nokta, d: Nokta) => {
+        const o = ortuluMu(q, i, k, d),
+          yer = arazi.oku(k[0] + d[0] * 0.3, k[1] + d[1] * 0.3) - q.y;
+        return {
+          k,
+          d,
+          u: q.u,
+          alt: q.y + (q.h < 0 ? q.h - 0.3 : q.h < DOLGU ? Math.min(yer, 0) - 0.3 : q.h - TABLIYE),
+          ust:
+            q.y +
+            (q.h < 0
+              ? o
+                ? Math.min(yer - 0.06, q.h + TAVAN + 0.3)
+                : yer + (q.h > -0.35 ? 0.13 : KORKULUK - 0.1)
+              : q.h + KORKULUK),
+        };
+      };
+    // Genis tabliyenin dar yola baglandigi ucta acikta kalan alin da kapanir
+    for (const [i, j] of [
+      [0, 1],
+      [l.length - 1, l.length - 2],
+    ]) {
+      const q = l[i],
+        L = uzaklik(q.p, l[j].p) || 1,
+        d: Nokta = [(q.p[0] - l[j].p[0]) / L, (q.p[1] - l[j].p[1]) / L];
+      if (q.h < 0.35) continue;
+      const komsu = oteki.filter((s) => s.y !== y && (uzaklik(s.a, q.p) < 0.6 || uzaklik(s.b, q.p) < 0.6));
+      if (!komsu.length) continue;
+      // Hemen otesinde ayni yukseklikte yol suren yere duvar gelmez: seridin ortasinda tas gibi kalir
+      const otesiYol = (k: Nokta, d: Nokta, H: number) =>
+        [0.25, 0.9, 1.6].some((e) => baskada([k[0] + d[0] * e, k[1] + d[1] * e], H, -1, 0.1, y));
+      // Donuste iki yolun duz uclari arasinda bos kalan kama: asfaltla dolar, disi duvarla kapanir. Iki yoldan biri kurar
+      if (komsu.some((s) => s.i !== y.i) && komsu.every((s) => s.i >= y.i)) {
+        const R = Math.min(y.g / 20, Math.max(...komsu.map((s) => s.g))),
+          N = 72,
+          bas = Math.atan2(d[1], d[0]) - Math.PI / 2,
+          yon = (n: number): Nokta => [Math.cos(bas + (Math.PI * n) / N), Math.sin(bas + (Math.PI * n) / N)],
+          H = q.y + q.h;
+        let sira: Parameters<typeof duvar>[1] = [];
+        for (let n = 0; n <= N; n++) {
+          const c = yon(n + 0.5),
+            bos = n < N && !baskada([q.p[0] + c[0] * R * 0.96, q.p[1] + c[1] * R * 0.96], H, -1, 0, y, false);
+          const e = yon(n),
+            k: Nokta = [q.p[0] + e[0] * R, q.p[1] + e[1] * R];
+          if ((bos || sira.length) && !otesiYol(k, e, H)) sira.push({ ...kesit(q, i, k, e), u: (Math.PI * R * n) / N });
+          else {
+            if (sira.length > 1) duvar(beton, sira);
+            sira = [];
+          }
+          if (bos) {
+            const e0 = ust.k.length / 3;
+            for (const [x, z] of [
+              q.p,
+              ...[n, n + 1].map((m): Nokta => [q.p[0] + yon(m)[0] * (R + 0.1), q.p[1] + yon(m)[1] * (R + 0.1)]),
+            ])
+              ust.kose(x, H, z, x / 3, -z / 3, [0.4]);
+            ust.uc(e0, e0 + 1, e0 + 2);
+          } else {
+            if (sira.length > 1) duvar(beton, sira);
+            sira = [];
+          }
+        }
+      }
+      for (const kenari of [q.sol, q.sag]) {
+        const G = uzaklik(kenari, q.p),
+          sira: Parameters<typeof duvar>[1] = [];
+        // Kenardan iceri, baska yolun basladigi yere kadar
+        for (let e = G; e > 0; e -= 0.3) {
+          const k: Nokta = [q.p[0] + ((kenari[0] - q.p[0]) * e) / G, q.p[1] + ((kenari[1] - q.p[1]) * e) / G];
+          if (otesiYol(k, d, q.y + q.h)) break;
+          sira.push({ ...kesit(q, i, k, d), u: G - e });
+        }
+        if (sira.length > 1) duvar(beton, sira);
+      }
+    }
     for (const yan of ["sol", "sag"] as const) {
       type D = Parameters<typeof duvar>[1];
       let dolu: D = [];
       const bosalt = () => {
-        if (dolu.length > 1) duvar(beton, dolu);
+        // Tek basina kalan kisa parca duvar degil, yolda duran bir tas olur
+        if (dolu.length > 1 && dolu.at(-1)!.u - dolu[0].u > 0.8) duvar(beton, dolu);
         dolu = [];
       };
+      const disa = (q: Ornek): Nokta => {
+          const k = q[yan],
+            L = uzaklik(k, q.p) || 1;
+          return [(k[0] - q.p[0]) / L, (k[1] - q.p[1]) / L];
+        },
+        acik = (q: Ornek) => {
+          const k = q[yan],
+            d = disa(q);
+          return (q.h <= -0.04 || q.h >= 0.35) && !baskada([k[0] + d[0] * 0.2, k[1] + d[1] * 0.2], q.y + q.h, y.i, 0.1);
+        };
+      // Duvarin basladigi ve bittigi yer iki ornek arasinda aranir: yoksa 3 metreye varan bosluk kalir
+      const sira: [q: Ornek, i: number, acik: boolean][] = [];
       l.forEach((q, i) => {
+        const bu = acik(q),
+          o = l[i - 1];
+        if (o && bu !== acik(o)) {
+          let [u, v] = bu ? [0, 1] : [1, 0];
+          for (let n = 0; n < 5; n++) {
+            const m = (u + v) / 2;
+            if (acik(araOrnek(o, q, m))) v = m;
+            else u = m;
+          }
+          if (v > 0 && v < 1) sira.push([araOrnek(o, q, v), bu ? i : i - 1, true]);
+        }
+        sira.push([q, i, bu]);
+      });
+      // Uc kosesi egik kesilir: ucun hemen yaninda baslayan duvar uca kadar uzar
+      const n = sira.length - 1;
+      for (const [uc, ic] of [
+        [0, 1],
+        [n, n - 1],
+      ])
+        if (!sira[uc][2] && sira[ic][2] && Math.abs(sira[uc][0].u - sira[ic][0].u) < 1.5 && Math.abs(sira[uc][0].h) >= 0.35)
+          sira[uc][2] = true;
+      sira.forEach(([q, i, bu]) => {
+        if (!bu) return bosalt();
         const k = q[yan],
-          L = uzaklik(k, q.p) || 1,
-          d: Nokta = [(k[0] - q.p[0]) / L, (k[1] - q.p[1]) / L],
-          bitis = y.i;
-        if ((q.h > -0.04 && q.h < 0.35) || baskada([k[0] + d[0] * 0.2, k[1] + d[1] * 0.2], q.h, bitis, 0.1)) return bosalt();
-        const [, no] = altKot([k[0] + d[0] * 0.35, k[1] + d[1] * 0.35]),
-          o = ortulu[i] || (q.h < 0 && no >= 0 && zemin.asfalt[no / 3] === 1),
-          yer = arazi.oku(k[0] + d[0] * 0.3, k[1] + d[1] * 0.3) - q.y,
-          w = {
-            k,
-            d,
-            u: q.u,
-            alt: q.y + (q.h < 0 ? q.h - 0.3 : q.h < DOLGU ? Math.min(yer, 0) - 0.3 : q.h - TABLIYE),
-            ust:
-              q.y +
-              (q.h < 0
-                ? o
-                  ? Math.min(yer - 0.06, q.h + TAVAN + 0.3)
-                  : yer + (q.h > -0.35 ? 0.13 : KORKULUK - 0.1)
-                : q.h + KORKULUK),
-          };
+          d = disa(q),
+          w = kesit(q, i, k, d),
+          o = ortuluMu(q, i, k, d);
         // Ortulu bolumle acik bolum ve dolgu ile tabliye arasinda duvar basamak yapar
         const s = dolu.at(-1);
         if (s && (Math.abs(s.ust - w.ust) > 0.8 || Math.abs(s.alt - w.alt) > 0.8)) {
