@@ -208,6 +208,7 @@ export class Arac {
     this.tekerler.forEach((t) => (t.hiz = 0));
     this.kilit.fill(null);
     this.geri = false;
+    this.motor.vites = 1;
     this.oku();
     this.onceK.copy(this.konum);
     this.onceD.copy(this.donus);

@@ -68,7 +68,7 @@ export class Denetim {
     takip.sifirla(this.hedef());
   }
   yolaDon() {
-    this.b.oy.kimlik.hasar?.onar();
+    if (this.b.oy.arac) this.b.oy.kimlik.hasar?.onar();
     const { oy, cevre, serit, takip } = this.b,
       { x, y, z } = oy.konum;
     // Koprude ya da kopru altindayken kendi katindaki seride doner

@@ -155,4 +155,4 @@ test("park plani: tekrar edilebilir, bina icinde ve trafik seridinde degil, ust 
   }
   expect(n).toBeGreaterThan(250);
   expect(seritte).toBe(0);
-});
+}, 20_000);

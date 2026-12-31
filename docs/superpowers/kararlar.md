@@ -90,3 +90,7 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - Görev 10: yayaya carpinca kisa uyari yazisi - can yakmayi odullendirmemek icin - metin degistirilebilir
 - Görev 11: arac ayrintisi kalabaliga gore daralir - bati ucu 956k ucgendi, simdi 533k - uzak araclar otoparkta biraz sade
 - Görev 11: kapali gecede sehir isigi eklendi - karelerin dortte biri tam siyahti - gece bir parca acik
+- Son inceleme: yayayken R artık bırakılan aracı onarmaz, R sonrası vites birdir; kol titreşimi güçlü çarpmada kesilmez
+- Son inceleme: ertelenen küçük eksik: savrulan konteynerin eski yerinden yayalar, parça yeniden yüklenene kadar dolanır
+- Son inceleme: ertelenen küçük eksik: oyun yeniden kurulunca yolun ıslaklığı taşınmaz (hava türü taşınır)
+- Son inceleme: ham harita dosyalarından haritacı adları çıkarıldı; önceki sürümler git geçmişinde duruyor

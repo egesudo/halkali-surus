@@ -75,27 +75,32 @@ test("kopru altinda gece yagmurda goruntu kararmaz, bozulmaz", async ({ page }, 
     return l[l.length >> 1];
   });
   await page.evaluate(`(${git.toString()})(${ag[0]},${ag[1]})`);
-  const [ort, siyah] = await page.evaluate(() => {
-    const o = (window as unknown as { __oyun: O }).__oyun;
-    o.kare();
-    const c = document.createElement("canvas"),
-      g = c.getContext("2d")!;
+  // Isinlanmadan sonra lamba isigi birkac karede hazirlanir
+  const [ort, siyah, kare] = await page.evaluate(() => {
+    const o = (window as unknown as { __oyun: O }).__oyun,
+      c = document.createElement("canvas"),
+      g = c.getContext("2d", { willReadFrequently: true })!;
     c.width = 160;
     c.height = 90;
-    g.drawImage(o.r.domElement, 0, 0, 160, 90);
-    const d = g.getImageData(0, 0, 160, 90).data;
     let t = 0,
-      s = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
-      t += v;
-      if (v < 1) s++;
+      s = 1,
+      n = 0;
+    for (; n < 25 && s > 0.05; n++) {
+      o.kare();
+      g.drawImage(o.r.domElement, 0, 0, 160, 90);
+      const d = g.getImageData(0, 0, 160, 90).data;
+      t = s = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        t += v / 14400;
+        if (v < 1) s += 1 / 14400;
+      }
     }
-    return [t / 14400, s / 14400];
+    return [t, s, n];
   });
-  console.log("kopru gece yagmur", ort, siyah);
-  expect(ort).toBeGreaterThan(8);
-  expect(siyah).toBeLessThan(0.12);
+  console.log("kopru gece yagmur", ort, siyah, kare);
+  expect(ort).toBeGreaterThan(20);
+  expect(siyah).toBeLessThan(0.05);
   expect(hatalar).toEqual([]);
 });
 

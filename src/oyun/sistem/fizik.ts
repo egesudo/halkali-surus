@@ -41,7 +41,8 @@ export class FizikSistemi {
     if (!cevre.hazir(x + h.x * 1.2, z + h.z * 1.2)) govde.setLinvel({ x: h.x * 0.97, y: h.y, z: h.z * 0.97 }, true);
     const once = h.length();
     this.etki.once(arac!, h);
-    this.oncekiHiz.copy(h);
+    // `h` son adimin basindandir; carpma olcusu icin govdenin su anki hizi gerekir
+    this.oncekiHiz.copy(govde.linvel() as THREE.Vector3);
     arac!.adim(g, ADIM);
     const { insanlar } = this.b;
     if (insanlar)

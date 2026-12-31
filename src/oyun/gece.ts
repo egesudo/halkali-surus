@@ -305,7 +305,14 @@ export class GeceIsiklari {
     this.iz.instanceMatrix.needsUpdate = true;
     (this.iz.material as THREE.MeshBasicMaterial).color.setScalar(guc * 0.8);
     if (guc <= 0) return;
-    const ilk = GECE.geceDoku.value === SIFIR;
+    const ilk = GECE.geceDoku.value === SIFIR,
+      Y = GECE.geceYer.value,
+      // Isinlaninca eldeki doku baska yerindir: yarim is birakilir, yenisi hizli hazirlanir
+      uzakta = Math.max(Math.abs(k.x - Y.x), Math.abs(k.z - Y.y)) > ALAN * 0.4;
+    if (this.is && Math.hypot(k.x - this.is.mx, k.z - this.is.mz) > ALAN * 0.4) {
+      this.is = undefined;
+      this.son.x = 1e9;
+    }
     if (!this.is) {
       if (Math.hypot(k.x - this.son.x, k.z - this.son.z) < 24) return;
       this.son.set(k.x, 0, k.z);
@@ -327,7 +334,7 @@ export class GeceIsiklari {
     }
     // Doku kare kare hazirlanir ki goruntu takilmasin; eskisi o arada kalir
     const is = this.is,
-      bitis = performance.now() + (ilk ? 1e9 : 2.5);
+      bitis = performance.now() + (ilk ? 1e9 : uzakta ? 14 : 2.5);
     while (is.no < is.l.length || !is.no) {
       lambaDokusu(is.l, is.mx, is.mz, this.v, is.no, Math.min(is.l.length, is.no + 12), is.dolu);
       is.no += 12;

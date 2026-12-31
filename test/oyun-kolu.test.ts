@@ -46,3 +46,22 @@ test("pencere acikken kol sucsuz: arac gitmez, B pencereyi kapatir", () => {
   expect(g.oku().gaz).toBe(0);
   expect(kapandi).toBe(1);
 });
+test("carpma titresimi, suren hafif yol titresimine takilmaz", () => {
+  const guc: number[] = [],
+    p = Object.assign(kol(), {
+      vibrationActuator: {
+        playEffect: (_: string, o: { strongMagnitude: number }) => (guc.push(o.strongMagnitude), Promise.resolve()),
+      },
+    }),
+    k = new OyunKolu(
+      new GirdiOkuyucu(),
+      () => [p as unknown as Gamepad],
+      () => null,
+    );
+  k.guncelle(0.016, false);
+  k.titret(0.15, 90);
+  k.titret(0.1, 90);
+  expect(guc).toHaveLength(1);
+  k.titret(0.9, 200);
+  expect(guc).toHaveLength(2);
+});

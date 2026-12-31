@@ -38,3 +38,17 @@ test("arka plandan donen uzun kare sayilmaz", () => {
   for (let i = 0; i < 20; i++) k.kare(4000);
   expect(k.basamak).toBe("yuksek");
 });
+test("60 Hz ekranda da cozunurluk geri cikar; geri cikis tutmazsa bekleme uzar", () => {
+  const k = new KaliteSecici("orta", "yuksek");
+  kos(k, 40, 2.1);
+  expect(hal(k)).toBe("orta 0.85");
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 40, 2.1);
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 0.85");
+  kos(k, 16.7, 11);
+  expect(hal(k)).toBe("orta 1");
+  kos(k, 16.7, 60);
+  expect(hal(k)).toBe("orta 1");
+});

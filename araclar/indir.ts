@@ -12,11 +12,13 @@ for (let i = 0; i < 4; i++)
     const k = [B + ((D - B) * i) / 4, G + ((K - G) * j) / 3, B + ((D - B) * (i + 1)) / 4, G + ((K - G) * (j + 1)) / 3];
     isler.push([`parca-t${i}${j}`, `${API}/map.json?bbox=${k.map((v) => v.toFixed(4)).join(",")}`]);
   }
+/** Haritacilarin adi ve hesabi saklanmaz; oyuna gerekmez. */
+const adsiz = (s: string) => s.replace(/,"(?:user|uid|changeset)":(?:"(?:[^"\\]|\\.)*"|\d+)/g, "");
 async function isci() {
   for (let is; (is = isler.shift());) {
     const y = await fetch(is[1], { headers: { "User-Agent": "osm-game-builder/1.0" } });
     if (!y.ok) throw new Error(`${is[0]}: ${y.status}`);
-    writeFileSync(`veri/ham/${is[0]}.json.gz`, gzipSync(Buffer.from(await y.arrayBuffer()), { level: 9 }));
+    writeFileSync(`veri/ham/${is[0]}.json.gz`, gzipSync(adsiz(await y.text()), { level: 9 }));
     console.log(is[0]);
   }
 }

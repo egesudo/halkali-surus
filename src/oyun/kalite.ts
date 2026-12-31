@@ -88,6 +88,9 @@ export class KaliteSecici {
   private hizli = 0;
   private indi = false;
   private kacinci = 0;
+  /** Cozunurlugun geri cikmasi icin birikmesi gereken sure; cikis tutmazsa ikiye katlanir. */ private bekle = 10000;
+  private akici = 0;
+  private cikti = false;
   constructor(
     public basamak: Basamak,
     private tavan: Basamak = "yuksek",
@@ -100,10 +103,15 @@ export class KaliteSecici {
     if (ms > 500) return;
     this.yavas = ms > 33.4 ? this.yavas + ms : Math.max(0, this.yavas - ms * 2);
     this.hizli = ms < 14 ? this.hizli + ms : 0;
+    // 60 Hz ekranda kare 16,7 ms'den kisa olmaz
+    this.akici = ms < 18 ? this.akici + ms : Math.max(0, this.akici - ms * 4);
     const i = SIRA.indexOf(this.basamak);
     if (this.yavas >= 2000) {
       this.yavas = 0;
+      this.akici = 0;
       if (this.kacinci < ORANLAR.length - 1) {
+        if (this.cikti) this.bekle = Math.min(160_000, this.bekle * 2);
+        this.cikti = false;
         this.kacinci++;
         return { oran: this.oran };
       }
@@ -113,12 +121,16 @@ export class KaliteSecici {
         return { basamak: (this.basamak = SIRA[i - 1]), oran: 1 };
       }
     }
+    if (this.kacinci > 0) {
+      this.hizli = 0;
+      if (this.akici < this.bekle) return;
+      this.akici = 0;
+      this.cikti = true;
+      this.kacinci--;
+      return { oran: this.oran };
+    }
     if (this.hizli >= 10000) {
       this.hizli = 0;
-      if (this.kacinci > 0) {
-        this.kacinci--;
-        return { oran: this.oran };
-      }
       if (!this.indi && i < SIRA.indexOf(this.tavan)) return { basamak: (this.basamak = SIRA[i + 1]) };
     }
   }

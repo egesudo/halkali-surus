@@ -193,7 +193,10 @@ export class EtkiSistemi {
           );
         this.serpinti(`s${i}`, yer.x, yer.y, yer.z, h.x, h.z, v, dt, hava.islak);
       });
-    } else if (!arac) for (let i = 0; i < 4; i++) this.iz.cek(i, oy.konum, oy.konum, 0, 0);
+    } else if (!arac) {
+      this.darbe = undefined;
+      for (let i = 0; i < 4; i++) this.iz.cek(i, oy.konum, oy.konum, 0, 0);
+    }
     if (hava.islak > 0.3 && trafik && dt > 0)
       for (const a of trafik.t.liste) {
         if (a.v < 5) continue;

@@ -32,6 +32,7 @@ export function kolOku(p: Kol, yaya = false): Girdi {
 export class OyunKolu {
   private basili = new Set<number>();
   private sonTitresim = 0;
+  private sonGuc = 0;
   private p?: Gamepad;
   constructor(
     private girdi: GirdiOkuyucu,
@@ -72,7 +73,8 @@ export class OyunKolu {
   /** guc 0..1; kisa araliklarla en cok bir titresim. */
   titret(guc: number, ms = 120) {
     const t = this.p?.vibrationActuator;
-    if (!t || guc < 0.05 || this.sonTitresim > 0) return;
+    if (!t || guc < 0.05 || (this.sonTitresim > 0 && guc <= this.sonGuc)) return;
+    this.sonGuc = guc;
     this.sonTitresim = ms / 1000;
     void t
       .playEffect?.("dual-rumble", {
