@@ -30,6 +30,7 @@ test("ad ozeti: Turkce harf, tur ve semt sozcukleri duser", () => {
 });
 test("zincir adi basindan taninir, benzer ad karismaz", () => {
   expect(["A101 HalkaliMerkez", "ŞOK", "Migros Jet", "BİM"].map(zincirMi)).toEqual([true, true, true, true]);
+  expect(zincirMi("Armonipark Popeyes")).toBe(true);
   expect(["Bimer Kırtasiye", "Şokella Kafe", "Floransa Giyim"].map(zincirMi)).toEqual([false, false, false]);
 });
 test("ayni dukkan farkli kaynakta tek kalir, farkli dukkanlar ayri kalir", () => {

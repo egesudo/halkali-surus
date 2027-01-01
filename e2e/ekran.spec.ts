@@ -9,6 +9,8 @@ const ac = async (p: Page, q = "?debug&kalite=dusuk", dongu = false) => {
     );
 };
 test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ page }, bilgi) => {
+  // Yuksek kalite burada islemciyle cizilir: acilis tek basina bir dakikayi bulur
+  test.setTimeout(150_000);
   const hata: string[] = [],
     dis: string[] = [];
   let boyut = 0;

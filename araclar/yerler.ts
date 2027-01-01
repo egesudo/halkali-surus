@@ -23,7 +23,11 @@ const AYNI = 40,
 
 const ZINCIR = (JSON.parse(readFileSync("veri/yer-turleri.json", "utf8")) as { zincir: string[] }).zincir;
 /** Zincir markanin adi oyunda yazilmaz: "A101 Merkez", "Migros". */
-export const zincirMi = (ad: string) => ZINCIR.some((z) => `${sadeHarf(ad)} `.startsWith(`${z} `));
+export const zincirMi = (ad: string) => {
+  const s = ` ${sadeHarf(ad)} `;
+  // Kisa ad baska sozcukle karisir, yalniz basta aranir; uzun ad her yerde: "Armonipark Popeyes"
+  return ZINCIR.some((z) => s.startsWith(` ${z} `) || (z.length > 5 && s.includes(` ${z} `)));
+};
 
 export function acikYerler(dosya = "veri/yerler.json"): Yer[] {
   type Kayit = [id: string, ad: string, tur: string, enlem: number, boylam: number, guven: number, kume: string, zincir: number];
