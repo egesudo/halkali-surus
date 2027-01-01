@@ -815,22 +815,23 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
     else if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
     for (const b of [...(p.basamak ? [p.basamak] : []), ...(p.dukkanBasamak ?? [])]) {
       const c = p.cepheler[b.cephe];
-      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b)
-        .slice(b.yan ? 0 : -1)
-        .filter((k) => k[5] > 0.05 || k[3] > 1))
-        halka(
-          [
-            [x - w / 2, o - d / 2],
-            [x + w / 2, o - d / 2],
-            [x + w / 2, o + d / 2],
-            [x - w / 2, o + d / 2],
-          ].map(([u, v]): Nokta => {
-            const q = nokta(c, u, 0, v - c.iceri);
-            return [q[0], q[2]];
-          }),
-          y + alt,
-          y + alt + Math.max(h, 0.5),
+      // Ustune basilir: her basamagin ust yuzu de vardir
+      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b).filter((k) => k[5] > 0.05 || k[3] > 1)) {
+        const q = [
+          [x - w / 2, o - d / 2],
+          [x + w / 2, o - d / 2],
+          [x + w / 2, o + d / 2],
+          [x - w / 2, o + d / 2],
+        ].map(([u, v]): Nokta => {
+          const n = nokta(c, u, 0, v - c.iceri);
+          return [n[0], n[2]];
+        });
+        halka(q, y + alt, y + alt + h);
+        dortgen(
+          q,
+          q.map(() => y + alt + h),
         );
+      }
     }
     if (p.kat > 1 || p.taban) halka(p.ust, y + (p.taban || p.zeminH), y + p.h);
   }

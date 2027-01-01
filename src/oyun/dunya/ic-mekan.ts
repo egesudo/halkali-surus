@@ -35,7 +35,13 @@ export interface Oda {
   lamba: [x: number, o: number][];
 }
 /** Secilen yerler: vitrin ortasi (x, z). Hangisi olduklari docs/rapor-faz-4.md'de. */
-export const SECILI: [OdaTuru, number, number][] = [["pastane", 1371, -978]];
+export const SECILI: [OdaTuru, number, number][] = [
+  ["pastane", 1371, -978],
+  ["lokanta", 1173, -936],
+  ["berber", 1328, -807],
+  ["cay", 757, -1091],
+  ["bakkal", 757, -1126],
+];
 const DUVAR = 0.22,
   EN_DERIN = 8.2;
 
@@ -137,7 +143,7 @@ function yerlestir(o: Oda, tohum: number) {
     masa("masa", "sandalye", 2.95, 1.9, [0, P], []);
     koy("tablo", 0.02, 1.9, P / 2);
     koy("saat", 0.02, 3.6, P / 2);
-    koy("saksi", W - 0.3, 1.0);
+    koy("saksi", 0.3, 0.35);
     koy("tablo", W - 0.02, 2.6, -P / 2);
     koy("tablo", W - 0.02, 3.7, -P / 2);
   } else if (o.tur === "cay") {

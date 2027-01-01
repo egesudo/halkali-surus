@@ -117,6 +117,7 @@ interface Yuklu {
   v: ParcaVerisi;
   grup: THREE.Group;
   dolu: Doluluk;
+  /** Icine girilen dukkanlar; m: odanin ortasi. */ odalar: { p: BinaPlani; oda: Oda; m: Nokta }[];
   carpisma: Carpisma[] | null;
   /** Carpisma kurulurken: yapilanlar ve kalan isler. */ kurulan?: { l: Carpisma[]; is: (() => void)[] };
   /** Esya engellerinin carpisma dizisindeki yeri. */ bas: number;
@@ -300,7 +301,16 @@ export class Cevre {
     if (this.kapali) return;
     const grup = new THREE.Group(),
       ad = v.ad,
-      y: Yuklu = { v, grup, dolu: doluluk(v.planlar, v.esya.engeller), carpisma: null, bas: 0 },
+      y: Yuklu = {
+        v,
+        grup,
+        dolu: doluluk(v.planlar, v.esya.engeller),
+        odalar: v.planlar.flatMap((p) =>
+          (p.odalar ?? []).map((oda) => ({ p, oda, m: odaYeri(p, oda, (oda.x1 - oda.x0) / 2, oda.D / 2) })),
+        ),
+        carpisma: null,
+        bas: 0,
+      },
       is = (f: () => void) => this.isler.push({ ad, f });
     is(() => {
       this.arazi.ekle(ad, v.arazi);
@@ -455,20 +465,17 @@ export class Cevre {
   };
   /** Girilebilen dukkanlar ve binalari, yakindan uzaga. */
   odalar(x: number, z: number, r: number): { p: BinaPlani; oda: Oda; u: number }[] {
-    return this.yanlar(x, z, r)
-      .flatMap((y) =>
-        y.v.planlar.flatMap((p) =>
-          (p.odalar ?? []).map((oda) => ({ p, oda, m: odaYeri(p, oda, (oda.x1 - oda.x0) / 2, oda.D / 2) })),
-        ),
-      )
+    return [...this.parcalar.values()]
+      .flatMap((y) => y.odalar)
       .map(({ p, oda, m }) => ({ p, oda, u: Math.hypot(m[0] - x, m[1] - z) }))
       .filter((q) => q.u < r)
       .sort((a, b) => a.u - b.u);
   }
   /** Ic mekanda dukkan tabani, disarida yerin yuksekligi. */
   tabanda = (x: number, z: number): number => {
-    for (const y of this.yanlar(x, z, 0.5))
-      for (const p of y.v.planlar) for (const o of p.odalar ?? []) if (odada(p, o, x, z, 0.45)) return p.kot0 + o.y0;
+    for (const y of this.parcalar.values())
+      for (const { p, oda, m } of y.odalar)
+        if (Math.hypot(m[0] - x, m[1] - z) < 12 && odada(p, oda, x, z, 0.45)) return p.kot0 + oda.y0;
     return this.yukseklik(x, z);
   };
   /** Araziye goreli kot: asfalt 0-0,1, kaldirim 0,15, kopru 6. */
