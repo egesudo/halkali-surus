@@ -13,12 +13,12 @@
 - Fotoğraf yok: simge yapılar sınıf kuralıyla kurulur; logo ve arma çizilmez.
 
 ## Görevler
-- [ ] **1. Sınıf ve grup.** `src/ortak/sinif.ts` (`SINIFLAR`, 12 ad; `tohum(i, g)`), `araclar/sinif.ts` (`sinifBul`, `gruplar`), `BinaKaydi.c`, `BinaKaydi.g`. Sınama: cami, okul, hastane, üniversite, sanayi, TOKİ alanı, müstakil ev doğru sınıfa düşer; üretilen haritada adı okul olan bina okul sınıfındadır; 12 sınıfın hepsi haritada vardır.
-- [ ] **2. Ölçü kuralı.** `src/oyun/dunya/cephe/kural.ts` (`KURALLAR`), `plan.ts` bunu okur: bölme, pencere, balkon düzeni ve türü, çıkma, çatı, renk ailesi, kaplama. Sınama: aynı gruptaki bloklar aynı renk ve düzende; sanayi binası tek hacim; okulda balkon yok; açıklık her sınıfta bölmenin ve katın içinde.
-- [ ] **3. Çizim.** Yeni parçalar (cam korkuluk, cam, söve, fabrika kapısı), `cephe/ek.ts` sınıfa özgü ekler (saçak, kat bandı, düşey bant, giriş saçağı), kaplama kodu duvarın kendi kaydından okunur. Uzak görünüm aynı sınıfa uyar.
-- [ ] **4. Eskime.** Boyasız yan ve arka yüz, yama sıva, farklı renk balkon kapatması, dış boru ve kablo; sınıfa ve yaşa bağlı. Sınama: yeni binada yama yok, eskide oran ölçülür.
-- [ ] **5. Ara zemin.** Okul, çarşı, sanayi alanı beton; site içi bakımlı çim; kalan boşluk boş arsa. Okul, hastane ve site çevresinde duvar üstü parmaklık; yol ve kapı açıklıkları boş. Sınama: parmaklık yolda ve bina içinde değil; zemin türleri çakışmaz.
-- [ ] **6. Ölçüm, resimle denetim, tam sınama, rapor.** `docs/rapor-faz-2.md`, `kararlar.md`.
+- [x] **1. Sınıf ve grup.** `src/ortak/sinif.ts` (`SINIFLAR`, 12 ad; `tohum(i, g)`), `araclar/sinif.ts` (`sinifBul`, `gruplar`), `BinaKaydi.c`, `BinaKaydi.g`. Sınama: cami, okul, hastane, üniversite, sanayi, TOKİ alanı, müstakil ev doğru sınıfa düşer; üretilen haritada adı okul olan bina okul sınıfındadır; 12 sınıfın hepsi haritada vardır.
+- [x] **2. Ölçü kuralı.** `src/oyun/dunya/cephe/kural.ts` (`KURALLAR`), `plan.ts` bunu okur: bölme, pencere, balkon düzeni ve türü, çıkma, çatı, renk ailesi, kaplama. Sınama: aynı gruptaki bloklar aynı renk ve düzende; sanayi binası tek hacim; okulda balkon yok; açıklık her sınıfta bölmenin ve katın içinde.
+- [x] **3. Çizim.** Yeni parçalar (cam korkuluk, cam, söve, fabrika kapısı), `cephe/ek.ts` sınıfa özgü ekler (saçak, kat bandı, düşey bant, giriş saçağı), kaplama kodu duvarın kendi kaydından okunur. Uzak görünüm aynı sınıfa uyar.
+- [x] **4. Eskime.** Boyasız yan ve arka yüz, yama sıva, farklı renk balkon kapatması, dış boru ve kablo; sınıfa ve yaşa bağlı. Sınama: yeni binada yama yok, eskide oran ölçülür.
+- [x] **5. Ara zemin.** Okul, çarşı, sanayi alanı beton; site içi bakımlı çim; kalan boşluk boş arsa. Okul, hastane ve site çevresinde duvar üstü parmaklık; yol ve kapı açıklıkları boş. Sınama: parmaklık yolda ve bina içinde değil; zemin türleri çakışmaz.
+- [x] **6. Ölçüm, resimle denetim, tam sınama, rapor.** `docs/rapor-faz-2.md`, `kararlar.md`.
 
 ## Gözden geçirmede bakılacaklar
 1. Sınıfı bilinmeyen eski kayıt (`c` yok) hata vermeden eski görünümle çizilir.
