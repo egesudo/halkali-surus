@@ -46,6 +46,6 @@ Ekran görüntüsündeki gösterge nedeni söylüyordu: oyun, bilgisayarın gü�
 
 ## 5. Yapılmayan ve açık kalan
 
-- Yol butonları (reflektörler) yapılmadı.
+- Yol butonları bu aşamada yapılmamıştı; sonradan eklendi (`src/oyun/dunya/buton.ts`).
 - Gerçek ekran kartında kare hızı, ses ve oyun kolu denenmedi.
 - Yön levhalarındaki yerler gidiş yönünden hesaplanır; gerçek levhaların birebir kopyası değildir.

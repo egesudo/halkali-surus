@@ -7,6 +7,7 @@ import { CAM_HUCRE, camYazisi } from "./dukkan-yuzu";
 import { sigdir } from "./levha-ciz";
 import { VITRIN_OLCU, vitrinCiz } from "./vitrin";
 import { GURULTU, GURULTU_GLSL } from "../goruntu/gurultu";
+import { butonMalzemesi } from "./buton";
 import { SayacliDepo } from "./depo";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
@@ -24,6 +25,7 @@ export interface Malzemeler {
   su: THREE.Material;
   boya: THREE.Material;
   iz: THREE.Material;
+  /** Yol butonu: renk ornek basina gelir. */ buton: THREE.Material;
   yama: THREE.Material;
   catlak: THREE.Material;
   rogar: THREE.Material;
@@ -61,6 +63,7 @@ export function bosMalzemeler(): Malzemeler {
     boya: d(0xe4e2d8, 0.7, cik),
     // Siyaha yakin ortuler: isik hesabi gormeden ayni gorunur, yolu ikinci kez boyamak ucuz kalir
     iz: new THREE.MeshBasicMaterial({ ...cik, color: 0x1b1b1d, opacity: 0.25 }),
+    buton: d(0xffffff, 0.38),
     yama: d(0x3f4043, 0.95, { ...cik, transparent: false, depthWrite: true }),
     catlak: new THREE.MeshBasicMaterial({ ...cik, color: 0x1c1c1c, opacity: 0.6 }),
     rogar: d(0x4b4a48, 0.55, { ...cik, metalness: 0.6 }),
@@ -317,6 +320,7 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
     "hissedilir",
     "{vec2 q=vDunya.xz*14.;float s=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y))),n=smoothstep(.36,.28,length(fract(q)-.5));diffuseColor.rgb*=mix(.9,.72+.42*n,s)*(.7+.4*fb(vDunya.xz*1.3));}",
   );
+  butonMalzemesi(S("buton"));
   S("boya").alphaTest = 0.02;
   ekle(
     S("boya"),

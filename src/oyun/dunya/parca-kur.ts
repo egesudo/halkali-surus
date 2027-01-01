@@ -30,6 +30,7 @@ export interface MeshVerisi {
   nitelik: Record<string, { d: Float32Array; b: number }>;
   indeks?: Uint32Array;
   ornek?: Float32Array;
+  /** Ornek basina renk. */ renk?: Float32Array;
 }
 export interface ParcaVerisi {
   ad: string;
@@ -254,6 +255,7 @@ export class ParcaKurucu {
       nitelik,
       indeks: g.index ? Uint32Array.from(g.index.array) : undefined,
       ornek: i.isInstancedMesh ? Float32Array.from(i.instanceMatrix.array) : undefined,
+      renk: i.instanceColor ? Float32Array.from(i.instanceColor.array) : undefined,
     };
   }
 }
@@ -273,6 +275,7 @@ export function aktarilan(v: ParcaVerisi): ArrayBuffer[] {
     l.push(...Object.values(q.nitelik).map((n) => n.d));
     if (q.indeks) l.push(q.indeks);
     if (q.ornek) l.push(q.ornek);
+    if (q.renk) l.push(q.renk);
   }
   return [...new Set(l.map((a) => a.buffer as ArrayBuffer))];
 }
@@ -288,6 +291,7 @@ export function meshKur(v: MeshVerisi, m: Malzemeler): THREE.Mesh {
   if (v.ornek) {
     const i = new THREE.InstancedMesh(g, mt, v.ornek.length / 16);
     (i.instanceMatrix.array as Float32Array).set(v.ornek);
+    if (v.renk) i.instanceColor = new THREE.InstancedBufferAttribute(v.renk, 3);
     i.computeBoundingSphere();
     o = i;
   } else o = new THREE.Mesh(g, mt);
