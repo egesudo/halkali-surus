@@ -21,6 +21,7 @@ Amaç: haritada bir yeri adıyla bulmak, tarifle oraya gitmek, kapıdan girip ot
 - Gerçek adı bilinen bir yerin önünden yaya geçince adı kahverengi levhada yazar.
 - Odaların eşyası ve içindeki insanlar yalnız yaklaşınca çizilir; gece odanın kendi ışığı vardır.
 - Arama kutusuna yazarken oyunun tuşları çalışmaz.
+- Haritadaki 33 caminin hepsinin kapısına yürüyerek varılır: bahçe duvarı kapının önünde açıktır, basamak zemine kadar iner. Bunu bir sınama denetler.
 - Büyük harita penceresi yeniden dizildi: arama ve düğmeler solda, harita sağda ve daha büyük.
 
 ## Kalan belirsizlikler
