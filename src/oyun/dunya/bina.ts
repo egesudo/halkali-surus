@@ -336,6 +336,7 @@ const metni = (l: [string, number][]) => l.map(([a, r]) => `${a.includes("|") ? 
 
 /** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
 const BETON = new THREE.Color(0xa9a59c),
+  DEMIR = new THREE.Color(0x2f3336),
   KOL = new THREE.Color(0xc9ccd0);
 /** Basamak kutulari: cephe duzleminde orta x, alt y, orta disa, en, boy, derinlik. */
 export function basamakKutulari(p: BinaPlani, b = p.basamak): [number, number, number, number, number, number][] {
@@ -356,8 +357,9 @@ export function basamakKutulari(p: BinaPlani, b = p.basamak): [number, number, n
   l.push([b.x, alt, b.sahan / 2, 1.9, b.y - 0.01 - alt, b.sahan]);
   for (let i = 1; i < b.n; i++)
     l.push([b.x + b.yan * (0.95 + (i - 0.5) * BASAMAK_EN), alt, b.sahan / 2, BASAMAK_EN, b.y - i * h - alt, b.sahan]);
-  // Korkuluk
-  l.push([b.x, b.y, b.sahan - 0.04, 1.9, 0.9, 0.05]);
+  // Demir korkuluk: iki yatay boru, dikmeler
+  for (const y of [0.45, 0.88]) l.push([b.x, b.y + y, b.sahan - 0.04, 1.9, 0.045, 0.045]);
+  for (const x of [-0.92, 0, 0.92]) l.push([b.x + x, b.y, b.sahan - 0.04, 0.045, 0.9, 0.045]);
   return l;
 }
 type Koyucu = (ad: string, x: number, y: number, o: number, w: number, h: number, d: number, renk: THREE.Color) => void;
@@ -596,10 +598,12 @@ export function yakinParcala(planlar: BinaPlani[]) {
       });
       duvarDibi(p, c, ci, ic, kat(0), (ad, x, y, o, w, h, d, renk) => ekle(ad, M(x, y, o, w, h, d), renk));
       if (p.basamak?.cephe === ci)
-        for (const [x, y, o, w, h, d] of basamakKutulari(p)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
+        for (const [x, y, o, w, h, d] of basamakKutulari(p))
+          ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), d < 0.05 ? DEMIR : BETON);
       for (const b of p.dukkanBasamak ?? [])
         if (b.cephe === ci)
-          for (const [x, y, o, w, h, d] of basamakKutulari(p, b)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
+          for (const [x, y, o, w, h, d] of basamakKutulari(p, b))
+            ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), d < 0.05 ? DEMIR : BETON);
       // Dogalgaz kutusu ve sari boru; yagmur inisi
       const gr = c.acikliklar.find((q) => q.t === "giris");
       if (gr) {
@@ -778,7 +782,9 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
     if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
     for (const b of [...(p.basamak ? [p.basamak] : []), ...(p.dukkanBasamak ?? [])]) {
       const c = p.cepheler[b.cephe];
-      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b).slice(b.yan ? 0 : -1))
+      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b)
+        .slice(b.yan ? 0 : -1)
+        .filter((k) => k[5] > 0.05 || k[3] > 1))
         halka(
           [
             [x - w / 2, o - d / 2],
