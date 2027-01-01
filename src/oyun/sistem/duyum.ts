@@ -13,6 +13,9 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
       if (uzak({ x, z }) < 70) ses.trafikKornasi({ ad: q.ad, x, y, z });
     }
     b.carpma = Math.max(b.carpma, trafik.carpma());
+    const s = trafik.t.liste.find((q) => q.siren),
+      K = s && trafik.t.kutu(s);
+    ses.sirenCal(K && uzak(K) < 260 ? { x: K.x, y: b.cevre.katta(K.x, K.z, K.y ?? 0) + 1.8, z: K.z } : undefined, dt);
   }
   if (b.carpma) {
     ses.carp(b.carpma);

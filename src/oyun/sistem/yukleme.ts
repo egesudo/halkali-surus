@@ -1,4 +1,5 @@
 // Ilk kareden sonra inen varliklar: gok, agac, insan, trafik agi, kroki, tasit modelleri. Biri inmezse oyun onsuz surer.
+import { AmbulansGorseli } from "../trafik/ambulans";
 import * as THREE from "three";
 import type { Kroki } from "../../ortak/bicim";
 import type { DizinKaydi } from "../../ortak/dizin";
@@ -65,6 +66,12 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     if (b.kapaliMi()) return g.kapat();
     b.cizer = new TasitCizer(g);
     b.s.add(b.cizer.grup);
+    const govde = g.geo.get("minibus-opak-dusuk");
+    if (govde) {
+      b.ambulans = new AmbulansGorseli(govde);
+      b.s.add(b.ambulans.grup);
+      b.kapatilacak.push(() => b.ambulans?.kapat());
+    }
   };
   const gok = dene(() => b.isik.yukle(`${kok}varlik/`, d), sinyal);
   return Promise.allSettled([gok, agac(), hazir, sokak(), insanlar(), trafik(), kroki(), dizin(), tasitlar()]);

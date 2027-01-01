@@ -174,6 +174,19 @@ export class Yayalar {
   }
   private yerlestir(y: Yaya, m: { x: number; z: number }, az: number, cok: number) {
     this.ugrakBirak(y);
+    // Gorunmeyen duraklar bos kalmaz: biri zaten bekliyordur
+    if (this.saat !== undefined && y.es === undefined && y.lider === undefined && y.tur !== "cocuk" && this.r() < 0.14) {
+      const l = (this.ag.ugrak ?? []).filter((u) => {
+        const r = Math.hypot(u.x - m.x, u.z - m.z);
+        return u.tur === "durak" && r >= az && r <= cok + 60 && this.bosta(u, y);
+      });
+      if (l.length) {
+        const u = l[Math.floor(this.r() * l.length)];
+        Object.assign(y, { x: u.ix, z: u.iz, yon: u.yon, son: -1, hedef: u.n, ugrak: u, asama: 2, sure: 30 + this.r() * 70 });
+        Object.assign(y, { hiz: 0, gercek: 0, hal: "yuru", takili: 0 });
+        return;
+      }
+    }
     const kapilar =
       y.es === undefined && y.lider === undefined
         ? (this.ag.ugrak ?? []).filter((u) => {
@@ -272,6 +285,66 @@ export class Yayalar {
     y.z = u.iz + ((u.iz - u.z) / L) * 3;
     y.yon = Math.atan2(u.x - u.ix, u.z - u.iz);
   }
+  /** Kapinin disina en yakin kaldirim dugumu. */
+  private kaldirim(x: number, z: number): number | undefined {
+    let en = 16,
+      n: number | undefined;
+    for (const i of this.dolu) {
+      const d = this.ag.dugum[i],
+        r = Math.hypot(d.x - x, d.z - z);
+      if (r < en) [en, n] = [r, i];
+    }
+    return n;
+  }
+  private aracKapisi(dis: [number, number, number], ic: [number, number, number]): Ugrak | undefined {
+    const n = this.kaldirim(dis[0], dis[1]);
+    if (n === undefined) return;
+    return {
+      tur: "kapi",
+      cins: "durak",
+      n,
+      x: dis[0],
+      z: dis[1],
+      ix: ic[0],
+      iz: ic[1],
+      yon: Math.atan2(ic[0] - dis[0], ic[1] - dis[1]),
+      yol: [dis, ic],
+      kapali: true,
+    };
+  }
+  /** Yaya aracin kapisina yurur ve biner; `dis` basamagin onu, `ic` esigin ici (x, z, kot). */
+  kapiya(y: Yaya, dis: [number, number, number], ic: [number, number, number]): boolean {
+    const u = this.aracKapisi(dis, ic);
+    if (!u) return false;
+    this.ugrakBirak(y);
+    Object.assign(y, { ugrak: u, asama: 1, adimNo: 0, takili: 0, hal: "yuru", hiz: 0.5 });
+    return true;
+  }
+  /** Yaya aractan iner, kaldirima yurur. */
+  kapidan(y: Yaya, dis: [number, number, number], ic: [number, number, number]): boolean {
+    const u = this.aracKapisi(dis, ic);
+    if (!u) return false;
+    this.ugrakBirak(y);
+    Object.assign(y, { ugrak: u, asama: 3, adimNo: 1, takili: 0, hal: "yuru", hiz: 0.5, kot: ic[2] });
+    y.x = ic[0];
+    y.z = ic[1];
+    y.yon = Math.atan2(dis[0] - ic[0], dis[1] - ic[1]);
+    return true;
+  }
+  /** Arac gitti: oldugu yerden kaldirima doner. */
+  vazgec(y: Yaya) {
+    const n = this.kaldirim(y.x, y.z);
+    this.ugrakBirak(y);
+    if (n === undefined) return this.uzaga(y);
+    y.hedef = n;
+    y.son = -1;
+  }
+  /** Gorunmeden baska yerden cikar. */
+  uzaga(y: Yaya) {
+    this.ugrakBirak(y);
+    y.x = 1e6;
+    y.z = 0;
+  }
   /** Ugradigi yerde ne kadar kalir ve ne yapar. */
   private isineBasla(y: Yaya, u: Ugrak) {
     const r = this.r();
@@ -286,7 +359,7 @@ export class Yayalar {
       y.sure = 25 + r * 60;
       y.eylem = Math.floor(r * 10) % 2 ? "konus" : "dinle";
     } else if (u.tur === "durak") {
-      y.sure = 18 + r * 45;
+      y.sure = 30 + r * 70;
       y.eylem = this.saat === undefined ? undefined : r < 0.4 ? "telefon" : "bekle";
     } else {
       y.sure = 6 + r * 22;

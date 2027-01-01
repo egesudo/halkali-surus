@@ -14,6 +14,7 @@ export interface Engel {
   vz: number;
   /** Uzun suredir duruyor: yanindan gecilebilir. */ sabit?: boolean;
   /** Engel bir trafik araciysa kendisi. */ kim?: TrafikAraci;
+  /** Sirene yol verip durmus arac: yalniz sirenli onun yanindan gecer. */ cekildi?: boolean;
 }
 export interface YolYayasi {
   x: number;
@@ -62,6 +63,28 @@ export interface TrafikAraci {
   /** Donus payi icin geri cekilecegi yol. */ geri: number;
   /** Aldigi yol ve o yol boyunca kayma: arka dingil onun izinden gelir. */ yol: number;
   yanaIz: [yol: number, yana: number][];
+  /** Istenen yerde durur (yolcu, park): serit ve on tamponun duracagi yer; vardi: orada gecen sure, sn. */ dur?: {
+    serit: number;
+    s: number;
+    vardi: number;
+    /** Sagda isaret verir. */ isaret: boolean;
+  };
+  /** Park manevrasinda: arka dingilin yeri ve aracin yonu. */ man?: {
+    x: number;
+    z: number;
+    yon: number;
+    sinyal: number;
+    /** Park yerindeki durusun payi: 1 yerinde, 0 yolda. */ pay: number;
+    ilk?: { y: number; egim: number; yat: number };
+  };
+  /** Park edecek aracin arkasinda birakilan yer, m. */ arkaPay?: number;
+  /** Silinmez: oyuncu icinde ya da onu bekliyor. */ tut?: boolean;
+  /** Kapisina yuruyen yolcu sayisi; bitene kadar kalkmaz. */ binen?: number;
+  /** Yol verir, sn; saga cekilir ve durur. */ yolver?: number;
+  /** Dar geciste yavaslar, sn. */ dar?: number;
+  /** Sireni acik. */ /** Arkasinda siren var: hizlanir, kirmizida beklemez; sn. */ acele?: number;
+  siren?: boolean;
+  /** Gidilecek serit: her kavsakta ona yaklastiran cikis secilir. */ varis?: number;
   /** Itilen arac yolundan ayri durur. */ itik?: { x: number; y: number; z: number; yon: number };
 }
 /** Bir seridin yanindaki, ayni yone giden serit; o: onun ortasindan bu seride olan kayma (sola arti). */

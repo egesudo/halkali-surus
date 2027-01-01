@@ -288,7 +288,7 @@ test("durakta bekler, yola bakar; arac yaklasirsa cekilir", () => {
   expect(p.asama).toBe(2);
   expect(p.gercek).toBe(0);
   expect(Math.abs(p.yon - 1)).toBeLessThan(0.1);
-  for (let i = 0; i < 70 * 30; i++) y.adim(DT, []);
+  for (let i = 0; i < 112 * 30; i++) y.adim(DT, []);
   expect(p.ugrak).toBeUndefined();
 });
 test("cift yan yana yurur, ayrilmaz; kalabalikta ic ice gecmez", () => {

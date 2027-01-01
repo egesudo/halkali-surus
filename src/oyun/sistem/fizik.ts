@@ -44,7 +44,8 @@ export class FizikSistemi {
     if (yuruyen) {
       // Oturan oyuncu yurumek isteyince kalkar
       if (this.b.oturma && Math.hypot(g.gaz - g.fren, g.direksiyon) > 0.3) this.b.etkilesim.kalk();
-      if (!this.denetim.bekliyor && cevre.hazir(x, z)) yuruyen.adim(this.b.oturma ? DURAN : g, takip.bakisYonu);
+      if (this.b.yolculuk.icinde) this.b.yolculuk.adim();
+      else if (!this.denetim.bekliyor && cevre.hazir(x, z)) yuruyen.adim(this.b.oturma ? DURAN : g, takip.bakisYonu);
       const o = { konum: yuruyen.konum, yon: yuruyen.yon, hiz: oy.hizi(this.hiz), govde: YAYA_GOVDE, yaya: true };
       trafik?.fizik(o, ADIM);
       return f.adim();

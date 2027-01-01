@@ -2,6 +2,8 @@
 import type * as THREE from "three";
 import type { DizinKaydi } from "../../ortak/dizin";
 import type { Donus, Rota } from "../rota";
+import type { Yolculuk } from "./yolculuk";
+import type { AmbulansGorseli } from "../trafik/ambulans";
 import type { Etkilesim } from "./etkilesim";
 import type { Rehber } from "./rehber";
 import type { Cevre } from "../dunya/cevre";
@@ -121,5 +123,7 @@ export interface Baglam {
   oturma?: { x: number; y: number; z: number; yon: number };
   rehber: Rehber;
   etkilesim: Etkilesim;
+  /** Oyuncunun yolcu oldugu otobus, minibus, taksi. */ yolculuk: Yolculuk;
+  ambulans?: AmbulansGorseli;
 }
 export type AracGovdesi = Arac["a"]["govde"];

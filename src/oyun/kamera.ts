@@ -12,6 +12,7 @@ export interface KameraAyari {
   yuk: number;
   goz: [y: number, z: number];
 }
+export const YAYA_KAMERA: KameraAyari = { uzak: 3.9, yuk: 1.75, goz: [1.62, 0.12] };
 /** Tasitin dis olculeri: kamera icine girmez. */
 type Olcu = { en: number; boy: number; yuk: number };
 const PAY = 0.3,

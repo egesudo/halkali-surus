@@ -12,6 +12,7 @@ test("trafik ve korna sesi aracin mutlak yuksekliginden gelir", () => {
       trafik: { korna: [arac], t: { liste: [arac], kutu: () => ({ x: 5, y: 0.5, z: 0 }) }, carpma: () => 0 },
       ses: {
         trafikKornasi: (q: { y: number }) => korna.push(q.y),
+        sirenCal: () => {},
         guncelle: (q: { yakin: { y: number }[] }) => motor.push(...q.yakin.map((v) => v.y)),
       },
       yasam: {},

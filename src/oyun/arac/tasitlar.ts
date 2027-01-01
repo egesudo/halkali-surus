@@ -2,7 +2,8 @@
 import type { TasitAyari, TekerAyari } from "../fizik/arac";
 import type { KameraAyari } from "../kamera";
 
-export type TasitAdi = "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet" | "deville";
+export type TasitAdi =
+  "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet" | "deville" | "ambulans";
 export interface TasitTanimi {
   ad: string;
   model: string;
@@ -210,6 +211,17 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
       tutunma: 0.88,
       atalet: 3,
       devirler: { rolanti: 750, kesici: 4200, kalkis: 1000, yukari: [1900, 1500], asagi: [1000, 700], ara: 0.35 },
+    },
+  },
+  ambulans: {
+    ad: "Ambulans",
+    model: "minibus",
+    renkler: [[0xf4f4f2, 1]],
+    olcu: { en: 2.0, boy: 6.1, yuk: 2.75 },
+    kamera: { uzak: 9, yuk: 2.5, goz: [1.75, 2.2] },
+    kapi: [1.6, 1.2],
+    get ayar(): TasitAyari {
+      return TASITLAR.minibus.ayar;
     },
   },
   otobus: {

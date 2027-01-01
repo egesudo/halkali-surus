@@ -477,7 +477,13 @@ export class TrafikAraclari {
       egim = Math.atan2(y1 - y0, a.dingil),
       dalma = a.ad === "motosiklet" ? 0 : Math.max(-0.02, Math.min(0.014, a.a * 0.0055));
     p.set(d.x + (g?.ox ?? 0) * k, y0 + ((y1 - y0) * a.arka) / a.dingil, d.z + (g?.oz ?? 0) * k);
-    q.setFromEuler(new THREE.Euler(-egim - dalma, d.yon + (g?.oa ?? 0) * k, 0, "YXZ"));
+    const i = a.man?.ilk,
+      pay = i ? a.man!.pay : 0;
+    // Park yerinde kaldirima yaslanan arac yola cikarken duzelir
+    if (i) p.y += (i.y - p.y) * pay;
+    q.setFromEuler(
+      new THREE.Euler((-egim - dalma) * (1 - pay) + (i?.egim ?? 0) * pay, d.yon + (g?.oa ?? 0) * k, (i?.yat ?? 0) * pay, "YXZ"),
+    );
     return { p, q };
   }
   /** Trafik saniyede 30 kez hesaplanir. */
@@ -675,6 +681,10 @@ export class TrafikAraclari {
       a = this.onceki.get(id) ?? b,
       o = ileri ? 1 : Math.min(1, this.birikim * 30);
     return { p: new THREE.Vector3().lerpVectors(a.p, b.p, o), q: a.q.clone().slerp(b.q, o) };
+  }
+  /** Kareler arasi yer ve durus; cizilmeyen arac icin undefined. */
+  poz(a: TrafikAraci) {
+    return !this.simdi.has(a.id) ? undefined : this.govde.get(a.id)?.hal === "itik" ? this.durus(a) : this.ara(a.id);
   }
   ciz(c: TasitCizer, far: number) {
     for (const a of this.t.liste) {

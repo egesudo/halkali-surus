@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { InsanModeli } from "./insan";
 
-export type PozAdi = "otur" | "cay" | "satici" | "bakan" | "koli" | "torba";
+export type PozAdi = "otur" | "cay" | "satici" | "bakan" | "koli" | "torba" | "el";
 /** Oyuncunun durusu: kemiklerin yerel donusu, sag elin ve govdenin yeri. */
 export interface Durus {
   q: Map<string, THREE.Quaternion>;
@@ -85,6 +85,11 @@ function pozla(model: InsanModeli, poz: PozAdi, an: number) {
       cevir(`${y}_Forearm`, X, -62);
       cevir(`${y}_Forearm`, Y, s * -12);
     }
+  } else if (poz === "el") {
+    cevir("R_UpperArm", X, -128);
+    cevir("R_UpperArm", Z, -14);
+    cevir("R_Forearm", X, -22);
+    cevir("Head", Y, 12);
   } else if (poz === "torba") {
     cevir("L_UpperArm", Z, 6);
     cevir("L_Forearm", X, 8);

@@ -96,10 +96,20 @@ export class Etkilesim {
     if (!o) return;
     this.b.oturma = undefined;
     if (oy.yuruyen) oy.yuruyen.yon = o.yon;
-    if (this.elde?.ad === "cay") this.birak();
+    if (this.elde?.ad === "cay") this.birakEl();
   }
   /** Tasita binince ya da isinlaninca: elindeki kalmaz. */
   birak() {
+    this.b.yolculuk?.birak();
+    this.birakEl();
+  }
+  /** Gecen minibuse el kaldirir. */
+  elKaldir() {
+    this.birakEl();
+    this.el = 3.2;
+  }
+  private el = 0;
+  private birakEl() {
     this.b.oturma = undefined;
     this.elde?.mesh.removeFromParent();
     this.elde?.mesh.geometry.dispose();
@@ -107,7 +117,7 @@ export class Etkilesim {
   }
   private al(ad: Ikram) {
     const o = this.b.oturma;
-    this.birak();
+    this.birakEl();
     this.b.oturma = o;
     const g = mergeGeometries(
         GEO[ad]()
@@ -119,7 +129,7 @@ export class Etkilesim {
     mesh.castShadow = true;
     this.elde = { ad, mesh, sure: SURE };
   }
-  private poz(ad: "otur" | "cay" | "kol"): Durus {
+  private poz(ad: "otur" | "cay" | "kol" | "el"): Durus {
     const v = this.durus.get(ad);
     if (v) return v;
     const m = this.b.kisi!.model,
@@ -131,8 +141,9 @@ export class Etkilesim {
     const { b } = this,
       { oy, kisi } = b,
       w = oy.yuruyen;
-    if (!w) {
-      if (b.oturma || this.elde) this.birak();
+    this.el -= dt;
+    if (!w || b.yolculuk.icinde) {
+      if (b.oturma || this.elde) this.birakEl();
       this.yakin = undefined;
     } else if (!b.oturma && this.sira++ % 6 === 0)
       this.yakin = yerSec(
@@ -150,7 +161,7 @@ export class Etkilesim {
     if (!kisi) return;
     const { oturma: o } = b,
       e = this.elde,
-      d = o ? this.poz(e ? "cay" : "otur") : e ? this.poz("kol") : undefined;
+      d = o ? this.poz(e ? "cay" : "otur") : e ? this.poz("kol") : this.el > 0 ? this.poz("el") : undefined;
     kisi.tut = d?.q;
     if (o) {
       kisi.grup.position.set(o.x, o.y + d!.y, o.z);
@@ -163,7 +174,7 @@ export class Etkilesim {
   }
   private birakYalniz() {
     const o = this.b.oturma;
-    this.birak();
+    this.birakEl();
     this.b.oturma = o;
   }
 }
