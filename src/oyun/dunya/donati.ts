@@ -1,11 +1,13 @@
 // Parcanin kucuk duran nesnelerini (kapi onu esyasi, park ve saha donatimi) tek cizimde, saha cizgilerini ikinci cizimde toplar.
 import * as THREE from "three";
 import { noktalar, PARCA, type Temel } from "../../ortak/bicim";
-import { uzaklik, type Nokta } from "../../ortak/geo";
+import { alan, uzaklik, type Nokta } from "../../ortak/geo";
 import { tabanKot, type EsyaPlani } from "./esya";
 import type { Malzemeler } from "./malzeme";
 import { nesneBirlestir, nesneOlcu } from "./nesne";
-import { sahaPlani } from "./saha";
+import type { BinaPlani } from "./plan";
+import { camiAvlusu, sahaPlani } from "./saha";
+import { camiKapisi } from "./simge";
 import type { AdliParca, YolSonucu } from "./yol";
 
 /** Cizgiyi araziye serer: her iki metrede bir kesit. */
@@ -41,6 +43,7 @@ function serit(l: number[][], yukseklik: (x: number, z: number) => number) {
 export function donatiKur(
   p: AdliParca,
   temel: Temel,
+  planlar: BinaPlani[],
   esya: EsyaPlani,
   yol: YolSonucu,
   icerde: (q: Nokta) => boolean,
@@ -60,7 +63,7 @@ export function donatiKur(
           q.some(([, z]) => z >= Z) &&
           q.some(([, z]) => z < Z + PARCA),
       );
-  const plan = sahaPlani(alanlar, (q, r) => {
+  const bos = (q: Nokta, r: number) => {
     // Komsu parcadaki yer orada denetlenir
     if (!burada(q)) return true;
     return (
@@ -69,7 +72,23 @@ export function donatiKur(
         return !icerde(k) && !yol.asfaltta(...k);
       }) && !esya.engeller.some((e) => Math.hypot(e.x - q[0], e.z - q[1]) < e.r + r)
     );
-  });
+  };
+  const avlu = camiAvlusu(
+    planlar
+      .filter((b) => b.tur === "cami" && Math.abs(alan(b.ust)) > 120)
+      .map((b) => ({ cepheler: b.cepheler, kapi: camiKapisi(b) })),
+    (q, r) => burada(q) && bos(q, r),
+    (a, b) => {
+      const n = Math.ceil(uzaklik(a, b) / 0.6);
+      return Array.from({ length: n + 1 }, (_, i): Nokta => [
+        a[0] + ((b[0] - a[0]) * i) / n,
+        a[1] + ((b[1] - a[1]) * i) / n,
+      ]).every((q) => !yol.asfaltta(...q) && !icerde(q));
+    },
+  );
+  esya.nesne.push(...avlu.nesne);
+  esya.engeller.push(...avlu.engel);
+  const plan = sahaPlani(alanlar, bos);
   esya.nesne.push(...plan.nesne.filter((q) => burada([q[1], q[2]])));
   esya.engeller.push(...plan.engel.filter((e) => burada([e.x, e.z])));
   const mesh: THREE.Mesh[] = [],

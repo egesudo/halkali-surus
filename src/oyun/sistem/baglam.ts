@@ -1,5 +1,9 @@
 // Sistemlerin paylastigi durum. Her sistem yalniz kendi alanini degistirir; digerlerini okur.
 import type * as THREE from "three";
+import type { DizinKaydi } from "../../ortak/dizin";
+import type { Donus, Rota } from "../rota";
+import type { Etkilesim } from "./etkilesim";
+import type { Rehber } from "./rehber";
 import type { Cevre } from "../dunya/cevre";
 import type { Otlar } from "../dunya/ot";
 import type { Yasam } from "../dunya/yasam";
@@ -40,6 +44,9 @@ export interface Durum {
   oneri?: string;
   uyari?: string;
   sessiz?: boolean;
+  /** Onunden gecilen gercek yer. */ yer?: { ad: string; tur: string };
+  /** Yol tarifi; varinca bosalir. */
+  yol?: { metin: string; sokak?: string; tur: Donus; hedef: string; kalan: number };
   saat?: string;
   /** Yeni acilan pencere; kapaninca bosalir. */
   pencere?: "harita" | "ayar";
@@ -61,6 +68,8 @@ export interface HaritaBilgisi {
   resim: HaritaResmi;
   /** yon: harita saat yonunde, 0 kuzey. */
   konum(): { x: number; z: number; yon: number };
+  /** Yol tarifinin cizgisi ve gidilen payi. */ rota(): { rota: Rota; s: number } | undefined;
+  /** Aranabilir yerler; inmediyse bos. */ dizin(): DizinKaydi[];
 }
 
 export interface Baglam {
@@ -108,5 +117,9 @@ export interface Baglam {
   /** Araçtan inince gorunen oyuncu. */
   kisi?: Insan;
   cizer?: TasitCizer;
+  /** Oturan oyuncunun yeri; ayaktayken bos. */
+  oturma?: { x: number; y: number; z: number; yon: number };
+  rehber: Rehber;
+  etkilesim: Etkilesim;
 }
 export type AracGovdesi = Arac["a"]["govde"];

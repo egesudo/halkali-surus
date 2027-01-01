@@ -30,6 +30,9 @@ export interface Oyun {
   saat(): number;
   /** Haritada secilen yere en yakin serit. */
   git(x: number, z: number): void;
+  /** Yol tarifi baslatir; oraya yol yoksa false. */
+  tarifVer(x: number, z: number, ad: string): boolean;
+  tarifBirak(): void;
   /** Bes durakta kare hizini olcer; iptalde ya da sekme gizlenince bos doner. Sonunda oyuncu, saat ve hava eski halindedir. */
   olc(bildir: (durak: number, toplam: number) => void, iptal: AbortSignal): Promise<OlcumSonucu | undefined>;
 }
@@ -64,6 +67,8 @@ export async function oyunBaslat(
     girdi,
     ayarla() {},
     git() {},
+    tarifVer: () => false,
+    tarifBirak() {},
     yer: () => undefined,
     saat: () => zaman.saat,
     olc: async () => undefined,
@@ -103,6 +108,8 @@ export async function oyunBaslat(
       if (olcum?.suruyor) cevir(k, oy.konum, olcum.aci);
     }
     sokak.guncelle(dt);
+    const varilan = b.rehber.guncelle(dt);
+    if (varilan) denetim.uyar(`Vardın: ${varilan}`);
     etki.guncelle(dt);
     gorunum.isikAdimi(dt);
     gorunum.tasitlariCiz(saat.oran);
@@ -137,6 +144,7 @@ export async function oyunBaslat(
           if (t % (1 / 60) < ADIM) {
             takip.guncelle(denetim.hedef(), 1 / 60);
             sokak.guncelle(1 / 60);
+            b.rehber.guncelle(1 / 60);
             etki.guncelle(1 / 60);
           }
         }
@@ -204,6 +212,8 @@ export async function oyunBaslat(
     get harita() {
       return b.harita;
     },
+    tarifVer: (x, z, ad) => b.rehber.sec(x, z, ad),
+    tarifBirak: () => b.rehber.birak(),
     yer: () => ({ x: oy.konum.x, z: oy.konum.z, yon: oy.yon, kimlik: { ...oy.kimlik }, gun: zaman.gun, hava: b.hava.hal() }),
     ayarla: (a) => {
       if (a.ses !== undefined) ses.ayarla(a.ses);

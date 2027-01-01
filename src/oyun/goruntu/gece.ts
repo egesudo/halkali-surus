@@ -20,13 +20,20 @@ export const GECE = {
   geceYer: { value: new THREE.Vector4(0, 0, 1 / ALAN, 0) },
   gecePay: { value: new THREE.Vector2() },
   geceIsik: { value: 0 },
+  /** En yakin acik dukkan: orta x, z, yonun cos ve sin'i. */ icYer: { value: new THREE.Vector4(0, 0, 1, 0) },
+  /** Yari en, yari boy, taban kotu, lamba gucu; guc 0 ise kapali. */ icYon: { value: new THREE.Vector4() },
 };
-const TANIM = "\nuniform sampler2D geceDoku;uniform vec4 geceYer;uniform vec2 gecePay;uniform float geceIsik;",
+const TANIM =
+    "\nuniform sampler2D geceDoku;uniform vec4 geceYer;uniform vec2 gecePay;uniform float geceIsik;uniform vec4 icYer;uniform vec4 icYon;",
   GOVDE = /* glsl */ `
 if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; vec4 gl = texture2D(geceDoku, (gw.xz - geceYer.xy) * geceYer.z + 0.5);
   if (gl.x > 0.0005) { vec2 D = gl.yz / gl.x * 20.0; float y = gw.y - gl.w / gl.x, h = max(${BOY.toFixed(1)} - y, 0.7), r2 = dot(D, D), d0 = r2 + ${(BOY * BOY).toFixed(2)}, d1 = r2 + h * h; vec3 gn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
     float nl = max(dot(gn, vec3(D.x, h, D.y) / sqrt(d1)), 0.0) * 0.86 + 0.14, e = gl.x * min(5.0, d0 * sqrt(d0) / (${BOY.toFixed(1)} * d1)) * nl * smoothstep(9.4, 6.8, y);
-    reflectedLight.directDiffuse += vec3(1.0, 0.74, 0.46) * geceYer.w * e * BRDF_Lambert(material.diffuseColor); } }`;
+    reflectedLight.directDiffuse += vec3(1.0, 0.74, 0.46) * geceYer.w * e * BRDF_Lambert(material.diffuseColor); } }
+if (icYon.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; vec2 q = gw.xz - icYer.xy, l = abs(vec2(dot(q, icYer.zw), dot(q, vec2(-icYer.w, icYer.z))));
+  if (l.x < icYon.x && l.y < icYon.y && gw.y > icYon.z - 0.3 && gw.y < icYon.z + 3.8) { vec3 gn = (vec4(normal, 0.0) * viewMatrix).xyz;
+    reflectedLight.directDiffuse *= 0.3; reflectedLight.indirectDiffuse *= 0.3; reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.3;
+    reflectedLight.directDiffuse += material.diffuseColor * vec3(1.0, 0.9, 0.76) * icYon.w * (0.72 + 0.36 * gn.y); } }`;
 // Puruzlu yuzeyde parlak yansima dagilmis isikla ayni gorunur: cevre resmi ikinci kez okunmaz
 {
   const C = THREE.ShaderChunk as Record<string, string>,

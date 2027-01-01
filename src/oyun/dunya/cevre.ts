@@ -11,7 +11,9 @@ import { Esyalar } from "./esya";
 import type { GeceIsiklari } from "../goruntu/gece";
 import type { Yasam } from "./yasam";
 import { BinaKatmani } from "./katman";
-import { odada, odaYeri, type Oda } from "./ic-mekan";
+import { odaAcisi, odada, odaYeri, type Oda, type OdaTuru } from "./ic-mekan";
+import { dukkanlari, kapiX } from "./dukkanlar";
+import { tabanKot } from "./esya";
 import type { Malzemeler } from "./malzeme";
 import type { BinaPlani } from "./plan";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
@@ -113,6 +115,16 @@ export function isciUretici(kok: string, temel: Temel, s: AbortSignal): Uretici 
 }
 
 type Carpisma = ReturnType<FizikDunya["yuzey"]>;
+/** Oyuncunun E ile kullandigi yer. y: ayagin bastigi kot; yuk: oturma yuksekligi. */
+export interface EtkiYeri {
+  x: number;
+  z: number;
+  y: number;
+  yon: number;
+  tur: "otur" | "koltuk" | "tezgah" | "simit";
+  oda?: OdaTuru;
+  yuk?: number;
+}
 interface Yuklu {
   v: ParcaVerisi;
   grup: THREE.Group;
@@ -470,6 +482,50 @@ export class Cevre {
       .map(({ p, oda, m }) => ({ p, oda, u: Math.hypot(m[0] - x, m[1] - z) }))
       .filter((q) => q.u < r)
       .sort((a, b) => a.u - b.u);
+  }
+  /** Yuklu parcalarda gercek adi bilinen dukkanlarin kapi onu. */
+  *kapilar(): Generator<[parca: string, [ad: string, x: number, z: number][]]> {
+    for (const [ad, { v }] of this.parcalar)
+      yield [
+        ad,
+        v.planlar.flatMap((p) =>
+          dukkanlari(p).flatMap((d): [string, number, number][] => {
+            if (!d.ad || !d.bilinen) return [];
+            const c = p.cepheler[d.cephe],
+              x = kapiX(d),
+              o = 0.8 - c.iceri;
+            return [[d.ad, c.a[0] + c.u[0] * x + c.d[0] * o, c.a[1] + c.u[1] * x + c.d[1] * o]];
+          }),
+        ),
+      ];
+  }
+  /** Yakindaki etkilesim yerleri: oturaklar, simit arabasi ve dukkanlarin ici. */
+  etkiYerleri(x: number, z: number, r: number): EtkiYeri[] {
+    const l: EtkiYeri[] = [],
+      yakin = (a: number, b: number) => Math.abs(a - x) < r && Math.abs(b - z) < r;
+    for (const { v } of this.parcalar.values()) {
+      const { oturak, nesne } = v.yasam,
+        s = nesne.simit_arabasi ?? [];
+      for (let i = 0; i < oturak.length; i += 3)
+        if (yakin(oturak[i], oturak[i + 1]))
+          l.push({
+            x: oturak[i],
+            z: oturak[i + 1],
+            y: tabanKot(this.yukseklik, oturak[i], oturak[i + 1], 0.5),
+            yon: oturak[i + 2],
+            tur: "otur",
+          });
+      for (let i = 0; i < s.length; i += 4)
+        if (yakin(s[i], s[i + 1]))
+          l.push({ x: s[i], z: s[i + 1], y: this.yukseklik(s[i], s[i + 1]), yon: s[i + 2], tur: "simit" });
+    }
+    for (const { p, oda } of this.odalar(x, z, r + 6))
+      for (const n of oda.nokta) {
+        const q = odaYeri(p, oda, n.x, n.o);
+        if (yakin(...q))
+          l.push({ x: q[0], z: q[1], y: p.kot0 + oda.y0, yon: odaAcisi(p, oda, n.aci), tur: n.tur, oda: oda.tur, yuk: n.y });
+      }
+    return l;
   }
   /** Ic mekanda dukkan tabani, disarida yerin yuksekligi. */
   tabanda = (x: number, z: number): number => {

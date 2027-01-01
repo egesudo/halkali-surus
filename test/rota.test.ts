@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { Kroki, Temel } from "../src/ortak/bicim";
 import { ara, type DizinKaydi } from "../src/ortak/dizin";
-import { rotaBul, RotaIzi, sokakBulucu, tarif, type Rota } from "../src/oyun/rota";
+import { rotaBul, RotaIzi, sokakBulucu, tarif, yayaAgi, type Rota } from "../src/oyun/rota";
 import type { TrafikAgi } from "../src/oyun/trafik/serit";
 
 const oku = <T>(ad: string) => JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as T,
@@ -97,4 +97,25 @@ test("tarif yazisi", () => {
   expect(tarif({ kalan: 900, sapma: 0, vardi: false, siradaki: { tur: "sag", u: 246 } })).toBe("250 m sonra sağa dön");
   expect(tarif({ kalan: 1240, sapma: 0, vardi: false })).toBe("1,2 km düz");
   expect(tarif({ kalan: 90, sapma: 0, vardi: false, siradaki: { tur: "sol", u: 9 } })).toBe("Şimdi sola dön");
+});
+
+test("yuruyen tek yonlu yola ters de girer: yolu aractan kisa, kusucusundan cok uzun degil", () => {
+  const y = yayaAgi(ag);
+  let n = 0,
+    kisa = 0;
+  for (let i = 0; i < 40; i++) {
+    const a = dizin[(i * 397) % dizin.length],
+      b = dizin.find(
+        (k, j) => j > i * 30 && Math.hypot(k[2] - a[2], k[3] - a[3]) > 150 && Math.hypot(k[2] - a[2], k[3] - a[3]) < 500,
+      );
+    if (!b) continue;
+    const u = Math.hypot(b[2] - a[2], b[3] - a[3]),
+      r = rotaBul(y, { x: a[2], z: a[3] }, { x: b[2], z: b[3] }, sokak);
+    if (!r) continue;
+    saglam(r);
+    n++;
+    if (r.u.at(-1)! < u * 2.2 + 120) kisa++;
+  }
+  expect(n).toBeGreaterThan(25);
+  expect(kisa / n).toBeGreaterThan(0.85);
 });

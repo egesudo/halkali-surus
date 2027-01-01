@@ -119,10 +119,12 @@ export class SokakSistemi {
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
     if (!kisi) return;
     const y = oy.yuruyen;
+    if (!y) b.etkilesim.guncelle(dt);
     kisi.grup.visible = !!y && b.takip.gorunum !== 2;
     if (!y) return;
     kisi.grup.position.copy(y.araKonum(b.saat.oran));
     kisi.grup.rotation.y = y.yon;
-    kisi.guncelle(dt, y.gercek, 0);
+    b.etkilesim.guncelle(dt);
+    kisi.guncelle(dt, b.oturma ? 0 : y.gercek, 0);
   }
 }

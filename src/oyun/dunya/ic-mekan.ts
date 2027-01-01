@@ -5,7 +5,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { TURLER } from "../../ortak/dukkan";
 import { icinde, sabitRastgele, type Nokta } from "../../ortak/geo";
 import { dukkanlari, kapiX } from "./dukkanlar";
-import { icBicim, ISIKLI, type IcEsya } from "./ic-esya";
+import { icBicim, type IcEsya } from "./ic-esya";
 import { K } from "./nesne";
 import { BODRUM_H, type BinaPlani } from "./plan";
 import type { Poz } from "./yasam-plani";

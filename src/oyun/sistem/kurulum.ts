@@ -22,6 +22,8 @@ import { Ses } from "../ses";
 import { TASITLAR, type TasitAdi } from "../arac/tasitlar";
 import { secenek } from "../yukle";
 import { isikDurumu, Zaman } from "../zaman";
+import { Etkilesim } from "./etkilesim";
+import { Rehber } from "./rehber";
 import type { Baglam, Devam, Durum } from "./baglam";
 
 /** Baslangic: Yunus Emre Caddesi, kuzeye bakar. */
@@ -192,7 +194,7 @@ export async function kur(
   isik.saat(gun);
   f.adim();
 
-  const b: Baglam = {
+  const temel: Omit<Baglam, "rehber" | "etkilesim"> = {
     yogunluk: secim.yogunluk,
     kok,
     r,
@@ -225,6 +227,9 @@ export async function kur(
     serit: [],
     ek: [],
   };
+  const b = temel as Baglam;
+  b.rehber = new Rehber(b);
+  b.etkilesim = new Etkilesim(b);
   kapatilacak.push(
     () => b.insanlar?.kapat(),
     () => b.cizer?.kapat(),

@@ -61,11 +61,16 @@
 .hata {
   max-width: 34ch;
 }
-.sokak {
+.ust {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.sokak {
   margin: 0;
   display: grid;
   background: #1b3f8f;
@@ -283,8 +288,8 @@ p.oneri {
   cursor: pointer;
 }
 .genis {
-  width: min(1100px, 94vw);
-  max-width: none;
+  width: max-content;
+  max-width: 94vw;
   max-height: 96dvh;
   box-sizing: border-box;
   padding: 14px 18px;

@@ -186,7 +186,7 @@ export class ParcaKurucu {
         q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200),
       ),
       icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]);
-    for (const o of donatiKur(p, this.temel, esya, yol, icerde, this.m)) yol.gorsel.add(o);
+    for (const o of donatiKur(p, this.temel, planlar, esya, yol, icerde, this.m)) yol.gorsel.add(o);
     const yasam = yasamPlani({
       parca: p,
       binalar: planlar,
@@ -201,6 +201,12 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    yasam.oturak.push(...simge.oturak);
+    // Durak bankinda iki kisilik yer
+    for (const { x, z, aci } of simge.durak)
+      for (const u of [-0.95, 0.35])
+        yasam.oturak.push(x + u * Math.cos(aci) - 0.36 * Math.sin(aci), z - u * Math.sin(aci) - 0.36 * Math.cos(aci), aci);
+    for (const [ad, x, z, a] of esya.nesne) if (ad === "bank") yasam.oturak.push(x, z, a);
     for (const b of planlar)
       for (const o of b.odalar ?? []) {
         for (const [poz, x, z, a] of o.kisi) {

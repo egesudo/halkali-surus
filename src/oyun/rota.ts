@@ -48,6 +48,34 @@ function cizge(ag: TrafikAgi): Cizge {
   ONCE.set(ag, c);
   return c;
 }
+const YAYA = new WeakMap<TrafikAgi, TrafikAgi>();
+/** Yuruyen icin ayni yollar iki yone de aciktir: her seridin tersi eklenir, kavsakta her koldan her kola gecilir. */
+export function yayaAgi(ag: TrafikAgi): TrafikAgi {
+  const v = YAYA.get(ag);
+  if (v) return v;
+  const n = ag.s.length,
+    ters = (p: number[]) =>
+      Array.from({ length: p.length / 2 }, (_, i) => p.slice(p.length - 2 - 2 * i, p.length - 2 * i)).flat(),
+    s = [...ag.s, ...ag.s.map((q) => ({ ...q, p: ters(q.p), y: q.y && [...q.y].reverse(), d: undefined, b: q.u, u: q.b }))],
+    hat = s.map((q, i) => seritHatti(q, i)),
+    k = ag.k.map((q, no) => {
+      const gir = s.flatMap((e, i) => (e.u === no ? [i] : [])),
+        cik = s.flatMap((e, i) => (e.b === no ? [i] : []));
+      return {
+        ...q,
+        b: gir.flatMap((a) =>
+          cik.flatMap((b): [number, number, number][] => {
+            if (a % n === b % n) return [];
+            const d = (aci(hat[b].yon(Math.min(2, hat[b].boy / 2)) - hat[a].yon(hat[a].boy - 0.5)) * 180) / Math.PI;
+            return [[a, b, d]];
+          }),
+        ),
+      };
+    }),
+    y = { s, k, c: ag.c };
+  YAYA.set(ag, y);
+  return y;
+}
 /** Noktaya yakin seritler: [sira, serit basindan m, uzaklik]. */
 function yakinlar(c: Cizge, x: number, z: number): [number, number, number][] {
   const l = c.hat.map((h, i): [number, number, number] => {

@@ -208,6 +208,7 @@ export interface MeydanSonucu {
   su: THREE.BufferGeometry[];
   engeller: Engel[];
   agac: [number, number, number, number][];
+  /** Banklar: x, z, yon. */ oturak: number[];
 }
 /** Taslik meydan: ortada fiskiyesiz tas havuz ve saat, cevrede bank ve cicek kasalari. */
 export function meydanKur(
@@ -215,7 +216,7 @@ export function meydanKur(
   kot: (x: number, z: number) => number,
   bos: (q: Nokta, r: number) => boolean,
 ): MeydanSonucu {
-  const s: MeydanSonucu = { tas: [], celik: [], su: [], engeller: [], agac: [] },
+  const s: MeydanSonucu = { tas: [], celik: [], su: [], engeller: [], agac: [], oturak: [] },
     o = ortalama(p),
     silindir = (r: number, h: number, q: Nokta, y: number, renk: number, n = 8, r2 = r) =>
       boyali(new THREE.CylinderGeometry(r2, r, h, n).rotateY(Math.PI / n).translate(q[0], kot(...q) + y + h / 2, q[1]), renk);
@@ -278,6 +279,7 @@ export function meydanKur(
       for (const z of [-0.17, 0, 0.17]) s.celik.push(k(1.9, 0.05, 0.13, 0, 0.4, z, 0x8a5a34));
       for (const y of [0.6, 0.76]) s.celik.push(k(1.9, 0.11, 0.04, 0, y, -0.25, 0x8a5a34));
       for (const x of [-0.7, 0.7]) s.celik.push(k(0.05, 0.5, 0.05, x, 0.4, -0.28, 0x3a4146));
+      s.oturak.push(q[0], q[1], a);
       s.engeller.push({ x: q[0], z: q[1], r: 0.75, h: 0.9 });
     } else {
       // Kare tas kasa ve icinde agac

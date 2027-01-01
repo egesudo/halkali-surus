@@ -12,6 +12,7 @@ const YAYA_KAMERA: KameraAyari = { uzak: 3.9, yuk: 1.75, goz: [1.62, 0.12] },
 
 export class Denetim {
   private dik = new THREE.Quaternion();
+  private koltuk = new THREE.Vector3();
   private uyariBitis = 0;
   private sonOneri?: string;
   /** Isinlanan oyuncu, parca gelene kadar bu seritte bekler. */
@@ -38,8 +39,12 @@ export class Denetim {
     const { takip, ses, girdi, bildir } = this.b;
     if (o === "kamera") takip.degistir();
     else if (o === "duzelt") this.yolaDon();
-    else if (o === "bin") this.degis();
-    else if (o === "far") this.farDegis();
+    else if (o === "bin") {
+      const s = this.b.etkilesim.kullan();
+      if (s) this.uyar(s);
+      if (s !== undefined) this.b.bildir({ oneri: (this.sonOneri = this.oneri()) });
+      else this.degis();
+    } else if (o === "far") this.farDegis();
     else if (o === "vitesArti") this.b.oy.arac?.motor.vitesDegis(1);
     else if (o === "vitesEksi") this.b.oy.arac?.motor.vitesDegis(-1);
     else if (o === "ses") {
@@ -55,11 +60,15 @@ export class Denetim {
     const { arac, yuruyen } = this.b.oy,
       o = this.b.saat.oran;
     if (arac) return { konum: arac.araKonum(o), donus: arac.araDonus(o), hiz: arac.ileriHiz };
-    const y = yuruyen!;
+    const y = yuruyen!,
+      t = this.b.oturma;
+    if (t)
+      return { konum: this.koltuk.set(t.x, t.y - 0.38, t.z), donus: this.dik.setFromAxisAngle(UST, t.yon), hiz: 0, yaya: true };
     return { konum: y.araKonum(o), donus: this.dik.setFromAxisAngle(UST, y.yon), hiz: y.gercek, yaya: true };
   }
   /** Seride, seridin kendi katinda oturtur; yaya yanindaki bos yere iner. */
   private seride(q: SeritNoktasi) {
+    this.b.etkilesim.birak();
     const { oy, cevre, takip } = this.b;
     if (oy.arac) oy.arac.yerlestir(new THREE.Vector3(q.x, cevre.katta(q.x, q.z, q.y), q.z), q.yon);
     else {
@@ -69,6 +78,7 @@ export class Denetim {
     takip.sifirla(this.hedef());
   }
   yolaDon() {
+    this.b.etkilesim.birak();
     if (this.b.oy.arac) this.b.oy.kimlik.hasar?.onar();
     const { oy, cevre, serit, takip } = this.b,
       { x, z } = oy.konum,
@@ -88,11 +98,12 @@ export class Denetim {
     const { oy, ses, takip, bildir } = this.b,
       uyari = oy.degis();
     if (uyari) return this.uyar(uyari);
+    this.b.etkilesim.birak();
     ses.kapi();
     const T = oy.arac && TASITLAR[oy.kimlik.ad];
     takip.ayarla(T ? T.kamera : YAYA_KAMERA, T?.olcu);
     if (oy.arac) takip.sifirla(this.hedef());
-    bildir({ mod: oy.arac ? "arac" : "yaya", uyari: undefined, oneri: oy.oneri() });
+    bildir({ mod: oy.arac ? "arac" : "yaya", uyari: undefined, oneri: this.oneri() });
   }
   /** Haritada secilen yer: once seride konur, parca gelince yola oturtulur. */
   git(x: number, z: number) {
@@ -105,6 +116,7 @@ export class Denetim {
       });
     const q = seritBul(serit, x, z, { bos });
     if (!q) return;
+    this.b.etkilesim.birak();
     const p = new THREE.Vector3(q.x, cevre.katta(q.x, q.z, q.y) + 0.05, q.z);
     if (oy.arac) oy.arac.yerlestir(p, q.yon);
     else oy.yuruyen!.yerlestir(p);
@@ -141,10 +153,14 @@ export class Denetim {
     if (koy) koy();
     else this.seride(q);
   }
+  /** E'nin simdi yapacagi is. */
+  private oneri() {
+    return this.b.etkilesim.oneri() ?? this.b.oy.oneri();
+  }
   /** Oneri ve uyari yazilari. */
   yazilar(t: number) {
-    const { oy, bildir } = this.b,
-      q = oy.oneri();
+    const { bildir } = this.b,
+      q = this.oneri();
     if (q !== this.sonOneri) bildir({ oneri: (this.sonOneri = q) });
     if (this.uyariBitis && t > this.uyariBitis) {
       this.uyariBitis = 0;

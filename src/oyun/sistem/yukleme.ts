@@ -1,7 +1,9 @@
 // Ilk kareden sonra inen varliklar: gok, agac, insan, trafik agi, kroki, tasit modelleri. Biri inmezse oyun onsuz surer.
 import * as THREE from "three";
 import type { Kroki } from "../../ortak/bicim";
+import type { DizinKaydi } from "../../ortak/dizin";
 import { haritaCiz } from "../kroki";
+import { sokakBulucu } from "../rota";
 import { TasitCizer, TasitModelleri } from "../arac/tasit";
 import type { TrafikAgi } from "../trafik/serit";
 import { Insanlar } from "../yaya/insanlar";
@@ -39,14 +41,24 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
   const trafik = async () => {
     const ag = await dene(() => json<TrafikAgi>(`${kok}harita/trafik.json`, sinyal), sinyal);
     b.serit = ag.s;
+    b.rehber.ag = ag;
     trafikKur(ag);
   };
   const kroki = async () => {
     const q = await dene(() => json<Kroki>(`${kok}harita/kroki.json`, sinyal), sinyal);
     if (b.kapaliMi()) return;
     const yon = () => Math.PI - (oy.arac ? oy.arac.yon : b.takip.bakisYonu);
-    b.harita = { resim: haritaCiz(q, cevre.temel), konum: () => ({ x: oy.konum.x, z: oy.konum.z, yon: yon() }) };
+    b.rehber.sokak = sokakBulucu(q, cevre.temel.adlar);
+    b.harita = {
+      resim: haritaCiz(q, cevre.temel),
+      konum: () => ({ x: oy.konum.x, z: oy.konum.z, yon: yon() }),
+      rota: () => b.rehber.rota && { rota: b.rehber.rota, s: b.rehber.gidilen },
+      dizin: () => b.rehber.dizin,
+    };
     b.bildir({ harita: true });
+  };
+  const dizin = async () => {
+    b.rehber.dizin = await dene(() => json<DizinKaydi[]>(`${kok}harita/dizin.json`, sinyal), sinyal);
   };
   const tasitlar = async () => {
     const g = await TasitModelleri.yukle(kok, d, sinyal);
@@ -55,5 +67,5 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     b.s.add(b.cizer.grup);
   };
   const gok = dene(() => b.isik.yukle(`${kok}varlik/`, d), sinyal);
-  return Promise.allSettled([gok, agac(), hazir, sokak(), insanlar(), trafik(), kroki(), tasitlar()]);
+  return Promise.allSettled([gok, agac(), hazir, sokak(), insanlar(), trafik(), kroki(), dizin(), tasitlar()]);
 }
