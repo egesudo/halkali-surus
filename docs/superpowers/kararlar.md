@@ -234,3 +234,15 @@ Ayrıntı ve sayılar: `docs/rapor-faz-2.md`.
 - Kurum çevresinde alçak duvar üstü parmaklık, yolda ve kapıda açık - gerçek kapı yerleri veride yok
 - Simge yapılar da sınıf kuralıyla kurulur - fotoğraf gelmeden özel cephe yapılmaz
 - Duvar dokusu ortalaması telafi edilir, uzak cephe biraz açılır - yakın duvar %35 koyu kalıyordu
+
+## Yaşayan Halkalı, Faz 3 (işletmeler ve nesneler)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-3.md`.
+
+- Kurum adı binanın kendi kaydından, yoksa içinde durduğu alandan alınır ve alandaki en büyük kamu binasına bir kez yazılır - kampüsün öteki binaları adsız kalır
+- Kolej ve özel hastane zinciri adları yazılmaz - tescilli marka; "Özel Halkalı Kent Hastanesi" kullanıcının seçtiği simge yer olduğu için yazılır
+- Kapı, son vitrinin sağdaki gözüdür - gerçek kapı yeri veride yok; yayalar ve eşya bu yere göre davranır
+- Yokuşta vitrin sokağa en yakın bodrum katına iner, 0,3-1,7 m yüksekte kalan kapıya basamak konur - basamak çarpışması kutudur, oyuncu üstüne çıkamaz
+- Yerden 0,7 m'den çok ayrılan dükkânın önüne eşya konmaz
+- Parktaki aletlerin sayısı alana göredir, en çok 36 - büyük parklar seyrek görünür
+- Saha teli 250 m²'den büyük futbol, tenis ve basketbol sahasında, iki üç kapı boşluğuyla
