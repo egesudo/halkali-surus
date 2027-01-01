@@ -149,7 +149,8 @@ export class Silusya {
           r.set(tur ? CAMI_RENGI : binaRengi(no, sinif, grup));
           const kot = p.map((q) => arazi.oku(...q)),
             y0 = Math.min(...kot) - GOMME,
-            yo = kot.reduce((t, v) => t + v, 0) / kot.length;
+            // Yamactaki genis ve alcak yapinin catisi da en yuksek kosede yerin ustunde kalir
+            yo = Math.max(kot.reduce((t, v) => t + v, 0) / kot.length, Math.max(...kot) + 2 - h / 10);
           const H = h / 10;
           govde(
             p,

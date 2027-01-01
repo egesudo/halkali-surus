@@ -12,14 +12,14 @@ import {
 import { ortalama, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
 import { sinifNo } from "../src/ortak/sinif";
 import type { Bina } from "./binalar";
-import { kutuda, type Ham } from "./oku";
+import { kutuda, yayaAlani, type Ham } from "./oku";
 import { SURULEBILIR, type Yol } from "./yollar";
 
 const dm = (v: number) => Math.round(v * 10);
 const dmN = (p: Nokta): [number, number] => [dm(p[0]), dm(p[1])];
 
 export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
-  if (t.place === "square") return "meydan";
+  if (t.place === "square" || yayaAlani(t)) return "meydan";
   if (t.natural === "water" || t.leisure === "swimming_pool") return "su";
   if (["pitch", "track"].includes(t.leisure)) return "saha";
   if (
@@ -171,7 +171,9 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
     alanlar: h.alanlar.flatMap((a) => {
       const t = alanTuru(a.etiket),
         o = sahaTuru(a.etiket);
-      return t && !a.etiket.building && a.p.some(kutuda) ? [{ t, ...(o && { o }), p: duz(a.p) }] : [];
+      return t && !a.etiket.building && a.p.some(kutuda)
+        ? [{ t, ...(o && { o }), ...(t === "meydan" && yayaAlani(a.etiket) && { yalin: 1 as const }), p: duz(a.p) }]
+        : [];
     }),
     raylar: h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no" && r.p.some(kutuda))

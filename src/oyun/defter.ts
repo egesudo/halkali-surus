@@ -33,7 +33,7 @@ const BOLUM: [ad: string, turler: string[]][] = [
   ["Yeme içme", ["Fırın", "Çay ocağı", "Lokanta", "Döner", "Pastane", "Kafe"]],
   ["Dükkânlar", []],
   ["Duraklar ve istasyonlar", ["Otobüs durağı", "İstasyon"]],
-  ["Kamu binaları", ["Kamu binası"]],
+  ["Kamu binaları", ["Kamu binası", "Sağlık merkezi", "Kültür merkezi"]],
   ["Sokaklar", ["Sokak"]],
 ];
 const DIGER = 5,

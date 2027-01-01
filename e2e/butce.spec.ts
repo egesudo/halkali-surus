@@ -26,7 +26,8 @@ interface IcMekan {
   };
 }
 const YERLER: [string, number, number][] = [
-  ["baslangic", -447, -452],
+  ["Yunus Emre Caddesi", -447, -452],
+  ["Kent Meydani", -120, -1165],
   ["Halkali Meydan", 672, -1000],
   ["Merkez Parki", 607, -1149],
   ["Karadut guney", 1303, -839],

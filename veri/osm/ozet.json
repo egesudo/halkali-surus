@@ -1,0 +1,36 @@
+{
+  "kaynak": "OpenStreetMap API 0.6, araclar/osm-paket.ts ile Overpass 'out geom' biciminde",
+  "veri_tarihi": "2027-01-01T20:19:49.897Z",
+  "lisans": "ODbL 1.0, © OpenStreetMap katkıcıları",
+  "kutu_guney_bati_kuzey_dogu": [
+    41.0274,
+    28.7861,
+    41.0436,
+    28.8078
+  ],
+  "capa_boylam_enlem": [
+    28.796936,
+    41.035503
+  ],
+  "capa_oyunda_x_z_m": [
+    1380.3,
+    -999.8
+  ],
+  "ham_nesne": 3325,
+  "donusen": 3324,
+  "yol": 998,
+  "bina": 2009,
+  "poi": 284,
+  "alan": 128,
+  "ray": 0,
+  "yuksekligi_tahmin_bina": 1967,
+  "oyunun_hattinda_olmayan": [
+    "way/503816561 other"
+  ],
+  "atlanan": [
+    {
+      "osm": "relation/21672871",
+      "neden": "geometrisi yok"
+    }
+  ]
+}

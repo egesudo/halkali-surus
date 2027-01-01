@@ -9,7 +9,7 @@ import {
   type ZeminKaydi,
   type ZeminTuru,
 } from "../src/ortak/bicim";
-import { alan, sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
+import { alan, icinde, ortalama, sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { BOMBE, BORDUR, BORDUR_GECIT, BORDUR_TASI, HALKA, KALDIRIM, kaldirimKotu, RAMPA } from "../src/ortak/zemin";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -438,6 +438,9 @@ export function zeminKur(
       const dolu = birlestir(K, yaya),
         tur = (...t: Yuzey["t"][]) => al.filter((a) => t.includes(a.t)).flatMap((a) => birlestir([cev(a.p)]));
       let kalan = cikar(kare(0), dolu);
+      const meydanlar = al.filter((a) => a.t === "meydan"),
+        cimAdasi = (a: Yuzey) =>
+          a.t === "yesil" && meydanlar.some((m) => Math.abs(alan(a.p)) < Math.abs(alan(m.p)) / 2 && icinde(ortalama(a.p), m.p));
       const alt: [ZeminTuru, Yollar][] = [];
       for (const [m, p] of [
         ["su", tur("su")],
@@ -445,7 +448,8 @@ export function zeminKur(
         // Oyun parkinin zemini renkli kaucuk
         ["kaucuk", al.filter((a) => a.o === "oyun").flatMap((a) => birlestir([cev(a.p)]))],
         ["toprak", tur("toprak")],
-        ["yaya", tur("meydan")],
+        // Meydanin icindeki cim adalari cim kalir
+        ["yaya", cikar(tur("meydan"), birlestir(al.filter(cimAdasi).map((a) => cev(a.p))))],
         ["cim", tur("yesil")],
         // Okul, carsi ve sanayi avlusu dokme beton
         ["dokme", birlestir(tur("sert"), ote(kurum, 16))],

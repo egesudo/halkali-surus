@@ -7,6 +7,7 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Alınan kararlar: `docs/superpowers/kararlar.md`
 - Yeni kopyada önce `npm install`, `npm run harita` (harita dosyaları git dışında, `veri/` içinden üretilir). Doku ve modeller `public/varlik` içinde hazırdır; yeniden üretmek için `npm run varlik`, `npm run tasit`, `npm run yasam`
 - Vercel, `vercel.json` ile her yayında haritayı da üretir
+- `npm run osm` verilen kutunun OSM verisini `veri/osm/` altına indirir ve GeoJSON'a çevirir (`docs/rapor-osm-paketi.md`)
 - `npm run dev` geliştirme, `npm run build` sunucusuz çıktı (`out/`), `npm run yayin` tek klasörlük paket (`yayin/`)
 - Adres seçenekleri: `?kalite=yuksek|orta|dusuk`, `&saat=21.5`, `&hava=acik|bulutlu|yagmurlu|sisli|karli`, `&mevsim=ilkbahar|yaz|sonbahar|kis`, `&debug`
 - `npx vitest run` ve `npx playwright test --trace off` sınamalar

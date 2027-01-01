@@ -6,6 +6,8 @@ type O = {
   k: import("three").PerspectiveCamera;
   serbest(a: boolean): void;
   ciz(): void;
+  git(x: number, z: number): void;
+  ilerlet(sn: number): void;
   cevre: { arazi: { oku(x: number, z: number): number } };
 };
 const BAKIS = {
@@ -31,7 +33,16 @@ test("bakislar aydinlik, renkli ve karsit", async ({ page }) => {
   page.on("pageerror", (e) => hata.push(e.message));
   await page.goto("/?debug&kalite=orta&mevsim=ilkbahar");
   await expect(page.getByText("km/s")).toBeVisible({ timeout: 80_000 });
-  await page.evaluate(() => (window as unknown as { __oyun: O }).__oyun.r.setAnimationLoop(null));
+  // Bakislar Yunus Emre Caddesi'nde; oyun baska yerde basladigi icin once oraya gidilir
+  await page.evaluate(async () => {
+    const o = (window as unknown as { __oyun: O }).__oyun;
+    o.r.setAnimationLoop(null);
+    o.git(-447.4, -452);
+    for (let i = 0; i < 300; i++) {
+      o.ilerlet(0.02);
+      await new Promise((r) => setTimeout(r, 6));
+    }
+  });
   await page.addStyleTag({ content: "main > *:not(canvas) { display: none !important; }" });
   for (const [ad, [a, b]] of Object.entries(BAKIS)) {
     await page.evaluate(
