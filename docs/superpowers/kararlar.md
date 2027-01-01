@@ -257,3 +257,12 @@ Ayrıntı ve sayılar: `docs/rapor-faz-4.md`.
 - Yol tarifi yaklaşık A* ile bir karede hesaplanır, parça parça yenilenmez - en uzun yol birkaç milisaniye
 - Dizindeki yer binanın önüdür; dükkân kurulunca kapısının önüne taşınır
 - Cami avlusu kapı cephesinden başlayarak ilk boş yere kurulur, arada yol varsa kurulmaz
+
+## Yaşayan Halkalı, Faz 5 (insanlar)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-5.md`.
+
+- Davranış ağacı paketi yok, ağırlıklı seçim tablosu (`niyet.ts`) - kişi türü, saat ve gün yeterli; sınaması kolay
+- Adım başına en çok bir yol araması - kalabalıkta kare takılmaz
+- Ara sokakta çizgisiz karşıya geçilir, caddede geçilmez - çizgili geçit az, kaldırımlar birbirinden kopuk kalıyordu
+- Hareketler saniyede 15 kare ve en çok 7 saniye saklanır, döngü ucu yumuşatılır - dosya dört kat değil üç kat büyüdü

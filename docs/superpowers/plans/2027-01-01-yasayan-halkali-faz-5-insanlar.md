@@ -22,9 +22,9 @@
 
 ## İşler
 
-- [ ] **1. Niyet.** `niyet.ts`: `rolu(i, tür)`, `niyetSec(rol, saat, gün, r)`, `kaynakPayi(...)`, `rolPayi(...)`. Sınama: sabah öğrenci okula, cuma öğle yaşlı camiye, gece çocuk yok.
-- [ ] **2. Uğrak türleri ve yol.** `ag.ts` `cins`, yeni türler bank, vitrin, avlu, oda; `yolBul`. Sınama: en kısa yol, kopuk ağ, dolu hedef.
-- [ ] **3. Davranış.** Oturma, konuşma, telefon, vitrine bakma, yük taşıma; cami ve iç mekân. Sınama: çevrimde bir gün, takılan ve duvardan geçen yaya yok.
-- [ ] **4. Hareketler.** 12 yeni hareket, eldeki ve sırttaki eşya; duran insanlarda soluk ve baş dönüşü. Sınama: kalça oturakta, ayak yerde.
-- [ ] **5. Saatlik akış.** Yoğunluk, okul çıkışı, gece boşluğu; ekranda resim denetimi.
-- [ ] **6. Ölçüm, sınama, rapor.**
+- [x] **1. Niyet.** `niyet.ts`: `rolu(i, tür)`, `niyetSec(rol, saat, gün, r)`, `kaynakPayi(...)`, `rolPayi(...)`. Sınama: sabah öğrenci okula, cuma öğle yaşlı camiye, gece çocuk yok.
+- [x] **2. Uğrak türleri ve yol.** `ag.ts` `cins`, yeni türler bank, vitrin, avlu, oda; `yolBul`. Sınama: en kısa yol, kopuk ağ, dolu hedef.
+- [x] **3. Davranış.** Oturma, konuşma, telefon, vitrine bakma, yük taşıma; cami ve iç mekân. Sınama: çevrimde bir gün, takılan ve duvardan geçen yaya yok.
+- [x] **4. Hareketler.** 12 yeni hareket, eldeki ve sırttaki eşya; duran insanlarda soluk ve baş dönüşü. Sınama: kalça oturakta, ayak yerde.
+- [x] **5. Saatlik akış.** Yoğunluk, okul çıkışı, gece boşluğu; ekranda resim denetimi.
+- [x] **6. Ölçüm, sınama, rapor.**
