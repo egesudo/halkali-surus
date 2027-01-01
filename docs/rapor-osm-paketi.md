@@ -57,7 +57,7 @@ Etiketler `tags` altında olduğu gibi durur; oyunun verdiği genişlik (`game_w
 
 `test/osm-paket.test.ts`: dönüşüm, koordinat sırası, delik ve çok parçalı alan, bozuk geometri, tekrar, tahmin işareti, iğne, yer kimlikleri; ayrıca paketteki her yol ve binanın oyunda da bulunduğu. `e2e/baslangic.spec.ts`: oyun tarayıcıda iğnenin 6 metre içinde, 1. Karadut Sokağı'nda başlıyor ve künye görünüyor.
 
-SONUC
+Birim sınamaları: 352 geçti. Tarayıcı sınamaları: 41 geçti, 25 telefon sınaması atlandı. İlk koşuda üç sınama düştü; üçü de sınamanın kendi kusuruydu: künye iki yerde bulunuyordu, resim sınaması da oyunun artık başlamadığı sokağı yüklenmeden çekiyordu. Düzeltilip yeniden koşuldu, eşikler değişmedi.
 
 ## Kalan belirsizlikler
 

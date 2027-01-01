@@ -24,6 +24,6 @@ test("oyun ignenin oldugu sokakta, yolun ustunde baslar", async ({ page }) => {
   expect(Math.hypot(d.x - igne[0], d.z - igne[1])).toBeLessThan(6);
   expect(d.sokak).toBe("1. Karadut Sokağı");
   expect(d.dusme).toBeLessThan(2);
-  await expect(page.getByText("© OpenStreetMap katkıcıları")).toBeVisible();
+  await expect(page.getByRole("link", { name: "© OpenStreetMap katkıcıları", exact: true })).toBeVisible();
   expect(hata).toEqual([]);
 });

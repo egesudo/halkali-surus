@@ -13,4 +13,4 @@
 - [x] 3. Hattın eksikleri: birkaç çizgiden oluşan çok halkalı alan ve bina (`araclar/halka.ts`), alan olarak çizilmiş yaya meydanları.
 - [x] 4. POI'ler: arama ve keşif defteri dizinine OSM kimliği; binaya bağlanamadığı için görünmeyen adlı yerler.
 - [x] 5. Oyunun başlangıcı iğnede, 1. Karadut Sokağı'nda.
-- [ ] 6. `test/osm-paket.test.ts`, görsel kontrol, tüm sınamalar, rapor.
+- [x] 6. `test/osm-paket.test.ts`, görsel kontrol, tüm sınamalar, rapor.
