@@ -1,6 +1,6 @@
 # Yaşayan Halkalı: keşif raporu ve mimari öneri
 
-**Durum: öneri, onay bekliyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
+**Durum: öneri; dört temel karar verildi, uygulama onayı bekliyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
 
 Hedef: genel bir araba sürme denemesi değil; coğrafi olarak doğru, gerçekçi, gezilebilen ve etkileşimli bir Halkalı.
 
@@ -144,7 +144,7 @@ Bina sınıfları: eski apartman (sıvalı, çıkmalı), yeni apartman (mantolam
 - **Her sınıf bir kural dosyası:** kat yüksekliği, pencere düzeni, balkon biçimi, korkuluk, kaplama, renk ailesi, zemin kat, çatı. Aynı parça kütüphanesini kullanır; yeni üçgen yükü azdır.
 - **Eskime ve onarım izi:** yarım mantolama, farklı renk balkon kapatması, yama sıva, kablo, dış tesisat.
 - **Simge yapılar:** üniversite, hastane, Merkez Camii ve meydan binaları Blender'da elle modellenir; taban ve konum haritadan, görünüm fotoğraftan gelir. Fotoğraf yoksa bina sınıfının kuralı kullanılır.
-- **İşletmeler:** yer verisi binanın yola bakan cephesine bağlanır. Tür gerçek veriden; adın nasıl gösterileceği karar bekliyor.
+- **İşletmeler:** yer verisi binanın yola bakan cephesine bağlanır. Tür gerçek veriden; ad gerçek kayıttan, logo yok.
 - **Nesneler:** mevcut yerleşim kuralları tek tabloya toplanır (nesne, nereye, ne sıklıkta, neyle çakışmaz).
 
 ## H. Yaya ve davranış
@@ -173,7 +173,7 @@ Gün, yağmur, sis, bulut ve rüzgâr hazır. Eklenecekler: dört mevsim (yaprak
 - **Yol tarifi:** şerit ağından hesaplanan rota, haritada ve yolda ok.
 - **Kapılar ve iç mekân:** seçilen işletmelerde gerçek iç mekân; içerisi yalnız yaklaşınca yüklenir. Diğerleri bugünkü derinlikli vitrinle kalır.
 - **Küçük etkileşimler:** banka oturma, çay içme, simit alma, otobüse binme.
-- **Oynanış katmanı:** keşif defteri ya da görevler; karar bekliyor.
+- **Oynanış katmanı:** keşif defteri; görev yok.
 
 ## L. Başarım
 
@@ -222,7 +222,7 @@ Her aşama ayrı plan, ayrı onay ve ayrı birleştirmedir.
 | 5. İnsanlar | Niyet, yeni hareketler, saatlik akış | 3 (4 ile birlikte yürüyebilir) |
 | 6. Trafik | Otobüs seferi, park, acil durum aracı | 5 (durakta bekleyen yolcu) |
 | 7. Mevsim ve hava | Dört mevsim, kar, su birikintisi, kıyafet | 2, 5 |
-| 8. Oynanış | Keşif ya da görevler | 4, 5, 6 |
+| 8. Oynanış | Keşif defteri | 4, 5, 6 |
 
 Öneri: fazlar önce **Meydan – Merkez Camii – hastane – 1. Karadut** hattında tam kalitede yapılır, onaylanınca kurallar bütün haritaya yayılır. Üniversite ve Çamlık ikinci hattır.
 
@@ -240,17 +240,19 @@ Her aşama ayrı plan, ayrı onay ve ayrı birleştirmedir.
 | Başarım | Üçgen, çağrı, indirme sınırı; hedef kare hızı | Tarayıcı sınaması + gerçek kartta ölçüm |
 | Lisans | Künye görünür; her varlığın kaynağı listede | Birim sınaması (bugün var) |
 
+## Verilen kararlar (1 Ocak 2027)
+
+1. **Oynanış: keşif ve yaşam.** Serbest dolaşma, yer tanıma, içeri girme, oturma, çay içme, keşif defteri. Görev ve kazanç yok; Faz 8 yalnız keşif defterini kapsar.
+2. **İşletme adları: ad gerçek, logo yok.** Mahalle esnafının adı, kendi tasarladığımız tabelada yazar. Zincir markalar benzetme adla kalır, logo kopyalanmaz. Yalnız güven puanı 0,7 üstü kayıtlar ya da gözlemle doğrulananlar adını alır; emin olunmayan yer yalnız türüyle gösterilir.
+3. **İç mekân: 5–6 seçilmiş yer.** Aday: pastane, çay ocağı, bakkal, berber, cami avlusu ve girişi. Diğer dükkânlar derinlikli vitrinle kalır.
+4. **Öncelik: Meydan – Merkez Camii – hastane – 1. Karadut hattı.** Onaylanınca kurallar bütün haritaya yayılır.
+
 ## Karar bekleyenler
 
-Önem sırasıyla; ilk dördü işin yönünü belirler.
-
-1. **Oynanış:** serbest keşif mi, görevler mi? Faz 8'i ve etkileşimlerin türünü belirler.
-2. **Gerçek işletme adları:** tabelada gerçek ad mı, benzer kurmaca ad mı? Proje herkese açık.
-3. **İç mekân:** hangi yerlere girilebilsin? Her gerçek iç mekân ayrı modelleme işidir.
-4. **Öncelik:** önce tek hat tam kalitede mi, bütün harita birlikte mi?
-5. **Çavuşoğlu Pastanesi'nin yeri** ve simge yapıların fotoğrafları.
-6. **Doğruluk:** kat sayısı ve cephe rengi hangi sokaklarda birebir olmalı?
-7. **Sınır:** bugünkü 4,1 × 3,55 km yeter mi?
-8. **Kare hızı hedefi:** 60 mı, 30 mı? Gerçek kartta ölçümden sonra.
-9. **İnsanlar:** öncelik kalabalık mı, tek tek inandırıcı davranış mı?
-10. **Mevsim:** kar dahil dört mevsim mi, yalnız ilkbahar–yaz mı?
+1. **Çavuşoğlu Pastanesi'nin yeri**; açık veride yok.
+2. **Fotoğraflar:** öncelikli hattaki simge yapıların ve cephelerin görünüşü. Yoksa bina sınıfının kuralı kullanılır.
+3. **Kare hızı:** gerçek ekran kartında ölçüm, ardından hedef (60 ya da 30).
+4. **Doğruluk:** kat sayısı ve cephe rengi hangi sokaklarda birebir olmalı? Öneri: yalnız öncelikli hat.
+5. **Sınır:** bugünkü 4,1 × 3,55 km yeter mi? Öneri: evet, önce içi dolsun.
+6. **İnsanlar:** kalabalık mı, tek tek inandırıcı davranış mı? Faz 5'ten önce.
+7. **Mevsim:** kar dahil dört mevsim mi? Faz 7'den önce.
