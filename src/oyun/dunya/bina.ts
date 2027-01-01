@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { APARTMANLAR, TABELALAR, tabelaSec, TURLER } from "../../ortak/dukkan";
 import type { Malzemeler } from "./malzeme";
 import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
 import type { Aciklik, BinaPlani, Cephe } from "./plan";
+import { cepheKodu } from "./uzak-cephe";
 import { balkonZari, BASAMAK_EN, BODRUM_H, CAMASIR, SAHANLIK } from "./plan";
 
 /** Golge dusuren parcalar; kucukler golge gecisine girmez. */
@@ -187,6 +188,22 @@ function kiremitCati(p: BinaPlani, kiremit: Yuzey, sacak: Yuzey) {
   });
   return { r1, r2, h1 };
 }
+/** Yuksek blogun catisindaki asansor ve merdiven kulesi: uzaktan da gorunen cati cizgisi. */
+export const catiKulesi = (p: Nokta[], h: number): [x: number, z: number, yari: number, boy: number] | undefined => {
+  const o = ortalama(p),
+    R = 2.3;
+  if (
+    h < 17 ||
+    ![
+      [-R, -R],
+      [R, -R],
+      [R, R],
+      [-R, R],
+    ].every(([x, z]) => icinde([o[0] + x, o[1] + z], p))
+  )
+    return;
+  return [o[0], o[1], R, h > 30 ? 3.6 : 2.7];
+};
 /** Duz cati: cokgen yuzey ve 0,9 m korkuluk duvari. */
 function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean) {
   const o = y.k.length / 3,
@@ -209,6 +226,47 @@ function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean)
       s = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]);
     if (s > 0) y.s.push(o + a, o + b, o + c);
     else y.s.push(o + a, o + c, o + b);
+  }
+  const kule = catiKulesi(p.ust, p.h);
+  if (kule) {
+    const [x, z, R, H] = kule,
+      K: Nokta[] = [
+        [x - R, z - R],
+        [x + R, z - R],
+        [x + R, z + R],
+        [x - R, z + R],
+      ],
+      uv = [
+        [0.02, 0],
+        [0.02, 0],
+        [0.02, 0.1],
+        [0.02, 0.1],
+      ];
+    K.forEach((b, i) => {
+      const a = K[(i + 1) % 4];
+      y.dortgen(
+        [
+          [a[0], p.h, a[1]],
+          [b[0], p.h, b[1]],
+          [b[0], p.h + H, b[1]],
+          [a[0], p.h + H, a[1]],
+        ],
+        [(a[0] + b[0]) / 2 - x, 0, (a[1] + b[1]) / 2 - z].map((v) => v / R) as [number, number, number],
+        uv,
+        renk,
+      );
+    });
+    y.dortgen(
+      [
+        [K[3][0], p.h + H, K[3][1]],
+        [K[2][0], p.h + H, K[2][1]],
+        [K[1][0], p.h + H, K[1][1]],
+        [K[0][0], p.h + H, K[0][1]],
+      ],
+      [0, 1, 0],
+      uv,
+      gri,
+    );
   }
   if (!korkuluk) return;
   for (const c of p.cepheler) {
@@ -504,13 +562,14 @@ export function uzakParcala(planlar: BinaPlani[]) {
   for (const p of planlar) {
     const r = new THREE.Color(p.renk),
       subasman = new THREE.Color(0x8d8a84).lerp(r, 0.25),
-      bas = [cephe.k.length, kiremit.k.length];
+      bas = [cephe.k.length, kiremit.k.length],
+      kod = cepheKodu(p.i, p.kat, p.dukkan);
     for (const c of p.cepheler) {
       const uv = c.tur === "bitisik" || !c.n ? 0 : 1,
         y0 = p.taban || (c.alt.bodrum ? -c.alt.bosluk - 0.5 : 0),
         L = c.L;
       // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
-      const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02),
+      const U = (x: number) => (uv ? kod + ((x - c.bosluk) / c.bolme) * 0.5 : 0.02),
         V = (h: number) => (h - p.zeminH) / p.katH;
       cephe.dortgen(
         [nokta(c, 0, y0, 0), nokta(c, L, y0, 0), nokta(c, L, p.h, 0), nokta(c, 0, p.h, 0)],

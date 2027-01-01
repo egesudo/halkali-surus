@@ -26,6 +26,20 @@ if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vi
   if (gl.x > 0.0005) { vec2 D = gl.yz / gl.x * 20.0; float y = gw.y - gl.w / gl.x, h = max(${BOY.toFixed(1)} - y, 0.7), r2 = dot(D, D), d0 = r2 + ${(BOY * BOY).toFixed(2)}, d1 = r2 + h * h; vec3 gn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
     float nl = max(dot(gn, vec3(D.x, h, D.y) / sqrt(d1)), 0.0) * 0.86 + 0.14, e = gl.x * min(5.0, d0 * sqrt(d0) / (${BOY.toFixed(1)} * d1)) * nl * smoothstep(9.4, 6.8, y);
     reflectedLight.directDiffuse += vec3(1.0, 0.74, 0.46) * geceYer.w * e * BRDF_Lambert(material.diffuseColor); } }`;
+// Puruzlu yuzeyde parlak yansima dagilmis isikla ayni gorunur: cevre resmi ikinci kez okunmaz
+{
+  const C = THREE.ShaderChunk as Record<string, string>,
+    eski = "radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );";
+  if (!C.lights_fragment_maps.includes("puruz")) {
+    if (!C.lights_fragment_maps.includes(eski)) throw new Error("yansima parcasi bulunamadi");
+    C.lights_fragment_maps = C.lights_fragment_maps.replace(
+      eski,
+      `float puruz = smoothstep( 0.6, 0.78, material.roughness );
+		if ( puruz < 1.0 ) radiance += mix( getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ), iblIrradiance * RECIPROCAL_PI, puruz );
+		else radiance += iblIrradiance * RECIPROCAL_PI;`,
+    );
+  }
+}
 // Malzemeler cok yerde kurulur; hepsi ayni ek kodu alsin diye kanca burada, tek yerdedir.
 {
   const P = THREE.Material.prototype as unknown as { geceli?: boolean },

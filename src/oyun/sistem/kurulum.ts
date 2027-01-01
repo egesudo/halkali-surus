@@ -129,7 +129,7 @@ export async function kur(
     k.aspect = w / h;
     k.updateProjectionMatrix();
     r.setSize(w, h, false);
-    isik.boyutla(w, h);
+    isik.boyutla(w, h, r.getPixelRatio() / Math.min(devicePixelRatio, 1.5));
   };
   const gece = new GeceIsiklari();
   let simdiki = ilk,
@@ -140,9 +140,9 @@ export async function kur(
     carpan = oran ?? carpan;
     const a = AYARLAR[simdiki];
     r.setPixelRatio(Math.min(devicePixelRatio, a.oran) * carpan);
+    if (basamak) isik.kur(a);
     boyutla();
     if (!basamak) return;
-    isik.kur(a);
     gece.kur(a.farGolgesi);
     otlar?.kapat();
     otlar = a.ot && new Otlar(a.ot, cevre.cimKotu, cevre.yuklu);

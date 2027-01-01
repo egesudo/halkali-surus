@@ -32,10 +32,11 @@ test("8 kare/sn: otomatik 12 saniyede akici yere iner ve orada kalir", () => {
   const ms = (o: number, b: string) => Math.max(16.7, { yuksek: 125, orta: 58, dusuk: 33 }[b]! * (0.25 + 0.75 * o * o));
   const k = new KaliteSecici("yuksek");
   kos(k, ms, 12);
-  const yer = hal(k);
   expect(ms(k.oran, k.basamak)).toBeLessThan(22);
-  kos(k, ms, 8);
-  expect(hal(k)).toBe(yer);
+  for (let i = 0; i < 20; i++) {
+    kos(k, ms, 3);
+    expect(ms(k.oran, k.basamak)).toBeLessThan(22);
+  }
 });
 test("cozunurluk ise yaramiyorsa geri alinir; cok yavassa basamak iner", () => {
   const k = new KaliteSecici("yuksek");

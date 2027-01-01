@@ -18,6 +18,7 @@ import type { KaliteAyari } from "./kalite";
 import "./gece";
 import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
+import { Keskinlik } from "./keskin";
 import { Alisma, IsikOlcer } from "./pozlama";
 import { ISLAK, YANSIMA_KATMANI } from "./yansima/islak";
 import { KupYansima } from "./yansima/kup";
@@ -44,6 +45,7 @@ export class Isik {
   private zaman = 0;
   readonly alisma = new Alisma();
   readonly olcer = new IsikOlcer();
+  private keskin = new Keskinlik();
   /** Saatin pozu ve o saatte beklenen ortalama parlaklik. */ private poz: [number, number] = [1, 0];
   private atik: { dispose(): void }[] = [];
   private yari = new THREE.HemisphereLight(0xbfd4ea, 0x8a8378, 0.35);
@@ -136,6 +138,7 @@ export class Isik {
       1 / (a.uzakGolge || 1),
     );
     this.birlesim?.dispose();
+    this.keskin = new Keskinlik();
     const b = (this.birlesim = new EffectComposer(this.r, { frameBufferType: THREE.HalfFloatType, multisampling: a.ornek }));
     const w = this.r.domElement.clientWidth || 1,
       h = this.r.domElement.clientHeight || 1;
@@ -166,6 +169,7 @@ export class Isik {
         ...(a.isima
           ? [new BloomEffect({ luminanceThreshold: 1.1, luminanceSmoothing: 0.3, intensity: 0.35, mipmapBlur: true })]
           : []),
+        this.keskin,
         new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
         new BrightnessContrastEffect({ brightness: 0.035, contrast: 0.2 }),
         new HueSaturationEffect({ saturation: 0.1 }),
@@ -179,7 +183,9 @@ export class Isik {
   get tampon(): THREE.WebGLRenderTarget | null {
     return this.birlesim?.inputBuffer ?? null;
   }
-  boyutla(w: number, h: number) {
+  /** oran: pencere pikseline gore cizim. */
+  boyutla(w: number, h: number, oran = 1) {
+    this.keskin.ayarla(oran);
     this.birlesim?.setSize(w, h, false);
   }
   /** Golge kutusunu bakilan yone kaydirir; doku karesine oturtulur ki golge kenari titremesin. */

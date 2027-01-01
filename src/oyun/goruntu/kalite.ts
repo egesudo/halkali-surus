@@ -55,7 +55,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     farGolgesi: false,
     yansima: false,
     damla: 2200,
-    ornek: 2,
+    ornek: 0,
     ao: false,
     isima: false,
     oran: 1.5,
@@ -157,7 +157,7 @@ export class KaliteSecici {
     this.once = undefined;
     if (o && ort > 22 && ort > o.ms * 0.95) {
       this.bosuna = true;
-      return ort > 28 && oto && i > 0 ? this.indir(i, ort) : this.degis(o.oran);
+      return ort > 28 && oto && i > 0 ? this.indir(i) : this.degis(o.oran);
     }
     // 46 karenin alti akici degildir; elle secimde yalniz 25 karenin altinda karisilir
     if (ort > (oto ? 21.7 : 40)) {
@@ -190,11 +190,11 @@ export class KaliteSecici {
     }
     if (oto && this.hizli >= 10 && !this.indi && i < SIRA.indexOf(this.tavan)) return this.degis(1, SIRA[i + 1]);
   }
-  /** Bir alt basamak ayni cozunurlukte yaklasik yari surede cizilir; kalan acik cozunurlukle kapatilir. */
-  private indir(i: number, ort: number) {
+  /** Bir alt basamak ayni cozunurlukte yaklasik yari surede cizilir; kalan acik cozunurlukle kapatilir. Sure verilmezse darbogaz piksel degildir. */
+  private indir(i: number, ort?: number) {
     this.indi = true;
     const alt = SIRA[i - 1],
-      gereken = Math.max(EN_AZ[alt], this.oran * Math.sqrt(HEDEF / (ort * 0.5)));
+      gereken = ort ? Math.max(EN_AZ[alt], this.oran * Math.sqrt(HEDEF / (ort * 0.5))) : 1;
     return this.degis(
       ORANLAR.find((q) => q <= gereken + 1e-6)!,
       alt,

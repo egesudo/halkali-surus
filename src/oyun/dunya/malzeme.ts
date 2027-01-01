@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { levhaCiz, type LevhaTuru } from "./levha-ciz";
+import { uzakCepheKur } from "./uzak-cephe";
 import { tuval, type Ciz } from "./tuval";
 import { VITRIN_OLCU, vitrinCiz } from "./vitrin";
+import { GURULTU, GURULTU_GLSL } from "../goruntu/gurultu";
 import { SayacliDepo } from "./depo";
 import { ikili } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
@@ -74,10 +76,9 @@ export function bosMalzemeler(): Malzemeler {
   };
 }
 
-const GURULTU = /* glsl */ `
+const TANIM = /* glsl */ `
 float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float gr(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){return gr(p)*.5+gr(p*2.13+7.)*.3+gr(p*4.7+19.)*.2;}`;
+${GURULTU_GLSL}`;
 
 /** Yaprak ve ot yatik bakista ayna gibi agarmaz: kenar parlamasi kisilir. */
 export const matYap = (s: { fragmentShader: string }) => {
@@ -100,7 +101,7 @@ export function ekle(
   koseBas = "",
 ) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, tekduze);
+    Object.assign(s.uniforms, tekduze, { gurDoku: GURULTU });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vDunya;${koseBas}`)
       .replace(
@@ -108,7 +109,7 @@ export function ekle(
         `#include <begin_vertex>\n#ifdef USE_INSTANCING\nvDunya=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;\n#else\nvDunya=(modelMatrix*vec4(position,1.)).xyz;\n#endif\n${kose}`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vDunya;${GURULTU}${bas}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vDunya;${TANIM}${bas}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\n${govde}`);
   };
   m.customProgramCacheKey = () => ad;
@@ -378,47 +379,8 @@ diffuseColor.rgb=r;}`;
   });
   S("rogar").color.set(0xffffff);
 
-  // Uzak cephe: bir bolme x bir kat; alfa 1 olan yerde kendi rengi, 0 olan yerde siva rengi
-  const uz = tuval(256, 128, (c, w, h) => {
-    c.clearRect(0, 0, w, h);
-    for (let i = 0; i < 2; i++) {
-      const x = i * 128;
-      if (i) {
-        c.fillStyle = "#6d6a64";
-        c.fillRect(x + 8, 8, 112, 6);
-        c.fillStyle = "#2b3238";
-        c.fillRect(x + 24, 26, 80, 94);
-        c.fillStyle = "#e3e4e2";
-        for (const k of [24, 62, 100]) c.fillRect(x + k, 26, 4, 94);
-        c.fillStyle = "rgba(60,62,64,.75)";
-        c.fillRect(x + 6, 74, 116, 4);
-        for (let k = 0; k < 18; k++) c.fillRect(x + 8 + k * 6.4, 76, 2, 44);
-        c.fillStyle = "#a9a498";
-        c.fillRect(x + 4, 119, 120, 7);
-      } else {
-        c.fillStyle = "#e6e7e5";
-        c.fillRect(x + 34, 28, 60, 60);
-        c.fillStyle = "#39434b";
-        c.fillRect(x + 38, 32, 25, 52);
-        c.fillStyle = "#4b555c";
-        c.fillRect(x + 66, 32, 24, 52);
-        c.fillStyle = "#b5b1a6";
-        c.fillRect(x + 31, 88, 66, 4);
-      }
-    }
-  });
-  uz.wrapS = uz.wrapT = THREE.RepeatWrapping;
-  S("uzakCephe").map = uz;
   ekle(S("uzakCephe"), "uzak", "diffuseColor.rgb*=.80+.25*fb(vec2((vDunya.x+vDunya.z)*.8,vDunya.y*.2));");
-  S("uzakCephe").onBeforeCompile = ((once) => (s: THREE.WebGLProgramParametersWithUniforms, rr: THREE.WebGLRenderer) => {
-    once.call(S("uzakCephe"), s, rr);
-    s.fragmentShader = s.fragmentShader
-      .replace("#include <map_fragment>", "vec4 sampledDiffuseColor=texture2D(map,vMapUv);")
-      .replace(
-        "#include <color_fragment>",
-        "diffuseColor.rgb=mix(vColor.rgb,sampledDiffuseColor.rgb,sampledDiffuseColor.a);{vec2 hc=floor(vec2(vMapUv.x*2.,vMapUv.y));float cm=step(.5,sampledDiffuseColor.a)*(1.-smoothstep(.06,.14,dot(sampledDiffuseColor.rgb,vec3(.33))));float hr=hs(hc+floor(vColor.rg*97.));totalEmissiveRadiance+=mix(vec3(1.,.66,.34),vec3(.8,.9,1.),step(.8,fract(hr*37.)))*cm*step(hr,gecePay.x)*geceIsik*(.35+.5*fract(hr*91.));}",
-      );
-  })(S("uzakCephe").onBeforeCompile);
+  dokular.push(uzakCepheKur(S("uzakCephe")));
 
   const levhalar = new SayacliDepo<THREE.Material>((l) => {
     (l as THREE.MeshStandardMaterial).map?.dispose();
