@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { bellekKur } from "./bellek";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
 import { gozlemDenetle, gozlemOku } from "./gozlem";
@@ -43,15 +44,24 @@ export function zeminGirdisi() {
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
   const dar = daralt(yol, binalar),
     geri = geriCek(binalar, dar);
-  const arazi = araziKur(dar, {
-    dem: demOku(),
-    raylar: h.raylar
+  const raylar = h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")
       .map((r) => r.p),
-    duzler: [
+    duzler = [
       ...yuzey.filter((q) => q.t === "su" || q.t === "saha" || q.t === "peron").map((q) => ({ p: q.p, su: q.t === "su" })),
       ...binalar.filter((b) => !b.taban && Math.abs(olcu(b.p)) > 1500).map((b) => ({ p: b.p })),
-    ],
+    ];
+  const arazi = araziKur(dar, {
+    dem: demOku(),
+    raylar,
+    duzler,
+    bellek: bellekKur(
+      [dar, raylar, duzler],
+      [
+        ...["veri/arazi.json", "araclar/arazi.ts", "araclar/yollar.ts"],
+        ...["arazi", "zemin", "bicim", "geo"].map((d) => `src/ortak/${d}.ts`),
+      ],
+    ),
   });
   return {
     h,
