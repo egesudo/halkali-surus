@@ -7,6 +7,7 @@ import type { Malzemeler } from "./malzeme";
 import { nesneBirlestir, nesneOlcu } from "./nesne";
 import type { BinaPlani } from "./plan";
 import { camiAvlusu, sahaPlani } from "./saha";
+import type { Koridor } from "./koridor";
 import { camiKapisi } from "./simge";
 import type { AdliParca, YolSonucu } from "./yol";
 
@@ -47,6 +48,7 @@ export function donatiKur(
   esya: EsyaPlani,
   yol: YolSonucu,
   icerde: (q: Nokta) => boolean,
+  arac: Koridor,
   m: Malzemeler,
 ): THREE.Mesh[] {
   const [u, v] = p.ad.split("_").map(Number),
@@ -76,8 +78,8 @@ export function donatiKur(
   const avlu = camiAvlusu(
     planlar
       .filter((b) => b.tur === "cami" && Math.abs(alan(b.ust)) > 120)
-      .map((b) => ({ cepheler: b.cepheler, kapi: camiKapisi(b) })),
-    (q, r) => burada(q) && bos(q, r),
+      .map((b) => ({ cepheler: b.cepheler, kapi: camiKapisi(b, planlar) })),
+    (q, r) => burada(q) && bos(q, r) && !arac(q[0], q[1], r),
     (a, b) => {
       const n = Math.ceil(uzaklik(a, b) / 0.6);
       return Array.from({ length: n + 1 }, (_, i): Nokta => [
