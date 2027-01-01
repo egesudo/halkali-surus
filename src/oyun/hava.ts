@@ -69,6 +69,16 @@ export class Hava {
       this.islak = this.yagmur;
     }
   }
+  /** Simdiki hali ve secimi saklar; donen islev geri koyar. */
+  sakla(): () => void {
+    const { oto, kalan } = this,
+      hal = this.hal();
+    return () => {
+      Object.assign(this, hal);
+      this.oto = oto;
+      this.kalan = kalan;
+    };
+  }
   hal(): HavaHali {
     const { tur, kapali, yagmur, sis, islak } = this;
     return { tur, kapali, yagmur, sis, islak };

@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "harita": "tsx araclar/isle.ts",
+    "kaynak": "tsx araclar/kaynak-haritasi.ts",
     "varlik": "NODE_USE_ENV_PROXY=1 tsx araclar/varlik/index.ts",
     "tasit": "tsx araclar/varlik/tasit-cevir.ts",
     "yasam": "tsx araclar/varlik/yasam-cevir.ts",

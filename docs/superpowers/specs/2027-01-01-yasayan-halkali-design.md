@@ -1,6 +1,6 @@
 # Yaşayan Halkalı: keşif raporu ve mimari öneri
 
-**Durum: onaylandı; Faz 1 planı `docs/superpowers/plans/2027-01-01-yasayan-halkali-faz-1-zemin.md`, uygulama onayı bekliyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
+**Durum: onaylandı; Faz 1 planı `docs/superpowers/plans/2027-01-01-yasayan-halkali-faz-1-zemin.md`, uygulandı; kalan fazlar kullanıcının onayıyla sırayla yürüyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
 
 Hedef: genel bir araba sürme denemesi değil; coğrafi olarak doğru, gerçekçi, gezilebilen ve etkileşimli bir Halkalı.
 
@@ -249,10 +249,12 @@ Her aşama ayrı plan, ayrı onay ve ayrı birleştirmedir.
 
 ## Karar bekleyenler
 
-1. ~~Çavuşoğlu Pastanesi'nin yeri~~: 1. Karadut Sokağı No: 14. Açık: tabelada "Çavuşoğlu" mu, "Çavuşoğulları" mı yazıyor?
+1. ~~Çavuşoğlu Pastanesi'nin yeri~~: 1. Karadut Sokağı No: 14; tabelada "Çavuşoğulları Pastanesi" yazar.
 2. **Fotoğraflar:** öncelikli hattaki simge yapıların ve cephelerin görünüşü. Yoksa bina sınıfının kuralı kullanılır.
 3. **Kare hızı:** gerçek ekran kartında ölçüm, ardından hedef (60 ya da 30).
 4. **Doğruluk:** kat sayısı ve cephe rengi hangi sokaklarda birebir olmalı? Öneri: yalnız öncelikli hat.
 5. **Sınır:** bugünkü 4,1 × 3,55 km yeter mi? Öneri: evet, önce içi dolsun.
 6. **İnsanlar:** kalabalık mı, tek tek inandırıcı davranış mı? Faz 5'ten önce.
-7. **Mevsim:** kar dahil dört mevsim mi? Faz 7'den önce.
+7. ~~Mevsim~~: dört mevsim, kar ve buz dahil; otomatikte gerçek takvim.
+
+**Yürütme yetkisi (1 Ocak 2027):** sınamaları geçen her faz sorulmadan ana dala birleşir. Ölçülen bir gerek varsa ücretsiz ve açık lisanslı paket kurulabilir, raporda yazılır. Fizik motoru ve temel yapı değişmez.

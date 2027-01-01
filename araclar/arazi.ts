@@ -20,7 +20,9 @@ interface Girdi {
   dem: Yukselti;
   raylar: Nokta[][];
   duzler: Duz[];
+  /** Agir iki adimin sonucunu saklar: girdisi ayni kalinca yeniden hesaplanmaz. */ bellek?: Bellek;
 }
+export type Bellek = (ad: string, hesapla: () => Float64Array) => Float64Array;
 /** Uydu yukseltisi, metre; hucreler arasinda kubik. */
 export function demOku(dosya = "veri/arazi.json"): Yukselti {
   const d = JSON.parse(readFileSync(dosya, "utf8")) as {
@@ -78,7 +80,7 @@ function siklastir(y: Yol, adim: number, no: { n: number }): Yol {
   return { ...y, dugum, p, y: h };
 }
 
-export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSonucu {
+export function araziKur(yollar: Yol[], { dem, raylar, duzler, bellek = (_, f) => f() }: Girdi): AraziSonucu {
   const no = { n: -1e9 },
     ray: Yol[] = raylar.map((p, i) => ({
       kimlik: -i - 1,
@@ -282,28 +284,33 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
         for (const q of [c, e]) q.x -= f / 2;
       }
     };
-  for (let tur = 0; tur < 60; tur++) {
-    for (let i = 0; i < 40; i++) egimle();
-    esle();
+  const coz = () => {
+    for (let tur = 0; tur < 60; tur++) {
+      for (let i = 0; i < 40; i++) egimle();
+      esle();
+      acikla();
+      for (let i = 0; i < 6; i++) {
+        esle();
+        yay(0.2);
+      }
+    }
+    // Esleme, egim ve aciklik birlikte oturur; sonunda yalniz egim ile aciklik kalir
+    for (let i = 0; i < 2500; i++) {
+      esle();
+      if (i < 1800) yay(0.05);
+      if (i > 1000) {
+        kurbala(i < 2100 ? 0.3 : 0.06);
+        esle();
+      }
+      egimle();
+      if (i % 5 === 0) acikla();
+    }
+    for (let i = 0; i < 1500 && egimle() > 0.01; i++) if (i % 10 === 0) acikla();
     acikla();
-    for (let i = 0; i < 6; i++) {
-      esle();
-      yay(0.2);
-    }
-  }
-  // Esleme, egim ve aciklik birlikte oturur; sonunda yalniz egim ile aciklik kalir
-  for (let i = 0; i < 2500; i++) {
-    esle();
-    if (i < 1800) yay(0.05);
-    if (i > 1000) {
-      kurbala(i < 2100 ? 0.3 : 0.06);
-      esle();
-    }
-    egimle();
-    if (i % 5 === 0) acikla();
-  }
-  for (let i = 0; i < 1500 && egimle() > 0.01; i++) if (i % 10 === 0) acikla();
-  acikla();
+    return Float64Array.from([...d.values()].map((n) => n.x));
+  };
+  const cozum = bellek("dugum", coz);
+  [...d.values()].forEach((n, i) => (n.x = cozum[i]));
 
   // 2. Alan: yolun yakininda kesit, uzaginda uydu yukseltisi
   const H = 20,
@@ -360,7 +367,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
   };
 
   const sular = duz.filter((q) => q.su).map((q) => q.p),
-    alan = sevle(ham, sular, sik, (q) => Math.abs(d.get(q)!.y) < 3);
+    alan = sevle(ham, sular, sik, (q) => Math.abs(d.get(q)!.y) < 3, bellek);
 
   // 3. Kotlu yolun goreli kotu: kesit - alan. Zemine degen uclari sifir kalir
   const izgara = izgaraAlan(alan),
@@ -431,7 +438,7 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler }: Girdi): AraziSo
  * Yol disindaki topragi SEV egimine kadar yumusatir: 2,5 m'lik izgarada komsu iki nokta arasindaki fazla fark
  * iki uca bolusturulur, yolun altindaki ve sudaki noktalar yerinde kalir. Izgaranin disinda alan oldugu gibi okunur.
  */
-function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: number) => boolean): Yukselti {
+function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: number) => boolean, bellek: Bellek): Yukselti {
   const l = yollar.flatMap((y) => y.p);
   if (!l.length) return alan;
   // Izgara oynanan alani 100 m asar; disarida kalan yollar yalniz uzak goruntudedir
@@ -443,63 +450,67 @@ function sevle(alan: Yukselti, sular: Nokta[][], yollar: Yol[], yerde: (dugum: n
     z1 = Math.ceil(Math.min(k[3], SINIR.z1) / ARALIK) + PAY,
     en = x1 - x0 + 1,
     boy = z1 - z0 + 1,
-    h = new Float32Array(en * boy),
-    sabit = new Uint8Array(en * boy);
-  for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) h[j * en + i] = alan((x0 + i) * ARALIK, (z0 + j) * ARALIK);
-  for (const y of yollar) {
-    if (y.kot < 0) continue;
-    // Rampanin kenari yarigin yamacina bitisik: bir sira genis tutulur ki asfaltin kiyisi yukari kivrilmasin
-    const r = y.g / 2 + ARALIK * (y.y.some((v) => Math.abs(v) > 0.05) ? 0.7 : 0.5);
-    for (let i = 1; i < y.p.length; i++) {
-      if (!yerde(y.dugum[i - 1]) && !yerde(y.dugum[i])) continue;
-      const [a, b, c, e] = kutu([y.p[i - 1], y.p[i]]);
-      for (let v = Math.max(z0, Math.floor((b - r) / ARALIK)); v <= Math.min(z1, (e + r) / ARALIK); v++)
-        for (let u = Math.max(x0, Math.floor((a - r) / ARALIK)); u <= Math.min(x1, (c + r) / ARALIK); u++)
-          if (izUzakligi([u * ARALIK, v * ARALIK], y.p[i - 1], y.p[i])[0] <= r) sabit[(v - z0) * en + u - x0] = 1;
-    }
-  }
-  for (const p of sular) {
-    const [a, b, c, e] = kutu(p).map((v) => v / ARALIK);
-    for (let v = Math.max(z0, Math.ceil(b)); v <= Math.min(z1, e); v++)
-      for (let u = Math.max(x0, Math.ceil(a)); u <= Math.min(x1, c); u++)
-        if (icinde([u * ARALIK, v * ARALIK], p)) sabit[(v - z0) * en + u - x0] = 1;
-  }
-  kavsakYumusat(h, sabit, en, x0, z0, yollar);
-  // Yalniz oynayan bloklar ve komsulari yeniden gezilir
-  const B = 16,
-    bu = Math.ceil(en / B),
-    bv = Math.ceil(boy / B),
-    enCok = SEV * ARALIK;
-  let is = new Uint8Array(bu * bv).fill(1);
-  const duzelt = (p: number, q: number) => {
-    const f = h[q] - h[p],
-      t = Math.abs(f) - enCok,
-      say = 2 - sabit[p] - sabit[q];
-    if (t <= 0.005 || !say) return false;
-    const k = (Math.sign(f) * t) / say;
-    if (!sabit[p]) h[p] += k;
-    if (!sabit[q]) h[q] -= k;
-    return true;
-  };
-  for (let tur = 0, var_ = true; tur < 4000 && var_; tur++) {
-    var_ = false;
-    const yeni = new Uint8Array(bu * bv);
-    for (let v = 0; v < bv; v++)
-      for (let u = 0; u < bu; u++) {
-        if (!is[v * bu + u]) continue;
-        let oynadi = false;
-        for (let j = v * B; j < Math.min(boy - 1, v * B + B); j++)
-          for (let i = u * B; i < Math.min(en - 1, u * B + B); i++) {
-            const p = j * en + i;
-            if (duzelt(p, p + 1)) oynadi = true;
-            if (duzelt(p, p + en)) oynadi = true;
-          }
-        if (!oynadi) continue;
-        var_ = true;
-        for (let b = Math.max(0, v - 1); b <= Math.min(bv - 1, v + 1); b++)
-          for (let a = Math.max(0, u - 1); a <= Math.min(bu - 1, u + 1); a++) yeni[b * bu + a] = 1;
+    h = bellek("alan", () => Float64Array.from(izgaraCoz()));
+  function izgaraCoz() {
+    const h = new Float32Array(en * boy),
+      sabit = new Uint8Array(en * boy);
+    for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) h[j * en + i] = alan((x0 + i) * ARALIK, (z0 + j) * ARALIK);
+    for (const y of yollar) {
+      if (y.kot < 0) continue;
+      // Rampanin kenari yarigin yamacina bitisik: bir sira genis tutulur ki asfaltin kiyisi yukari kivrilmasin
+      const r = y.g / 2 + ARALIK * (y.y.some((v) => Math.abs(v) > 0.05) ? 0.7 : 0.5);
+      for (let i = 1; i < y.p.length; i++) {
+        if (!yerde(y.dugum[i - 1]) && !yerde(y.dugum[i])) continue;
+        const [a, b, c, e] = kutu([y.p[i - 1], y.p[i]]);
+        for (let v = Math.max(z0, Math.floor((b - r) / ARALIK)); v <= Math.min(z1, (e + r) / ARALIK); v++)
+          for (let u = Math.max(x0, Math.floor((a - r) / ARALIK)); u <= Math.min(x1, (c + r) / ARALIK); u++)
+            if (izUzakligi([u * ARALIK, v * ARALIK], y.p[i - 1], y.p[i])[0] <= r) sabit[(v - z0) * en + u - x0] = 1;
       }
-    is = yeni;
+    }
+    for (const p of sular) {
+      const [a, b, c, e] = kutu(p).map((v) => v / ARALIK);
+      for (let v = Math.max(z0, Math.ceil(b)); v <= Math.min(z1, e); v++)
+        for (let u = Math.max(x0, Math.ceil(a)); u <= Math.min(x1, c); u++)
+          if (icinde([u * ARALIK, v * ARALIK], p)) sabit[(v - z0) * en + u - x0] = 1;
+    }
+    kavsakYumusat(h, sabit, en, x0, z0, yollar);
+    // Yalniz oynayan bloklar ve komsulari yeniden gezilir
+    const B = 16,
+      bu = Math.ceil(en / B),
+      bv = Math.ceil(boy / B),
+      enCok = SEV * ARALIK;
+    let is = new Uint8Array(bu * bv).fill(1);
+    const duzelt = (p: number, q: number) => {
+      const f = h[q] - h[p],
+        t = Math.abs(f) - enCok,
+        say = 2 - sabit[p] - sabit[q];
+      if (t <= 0.005 || !say) return false;
+      const k = (Math.sign(f) * t) / say;
+      if (!sabit[p]) h[p] += k;
+      if (!sabit[q]) h[q] -= k;
+      return true;
+    };
+    for (let tur = 0, var_ = true; tur < 4000 && var_; tur++) {
+      var_ = false;
+      const yeni = new Uint8Array(bu * bv);
+      for (let v = 0; v < bv; v++)
+        for (let u = 0; u < bu; u++) {
+          if (!is[v * bu + u]) continue;
+          let oynadi = false;
+          for (let j = v * B; j < Math.min(boy - 1, v * B + B); j++)
+            for (let i = u * B; i < Math.min(en - 1, u * B + B); i++) {
+              const p = j * en + i;
+              if (duzelt(p, p + 1)) oynadi = true;
+              if (duzelt(p, p + en)) oynadi = true;
+            }
+          if (!oynadi) continue;
+          var_ = true;
+          for (let b = Math.max(0, v - 1); b <= Math.min(bv - 1, v + 1); b++)
+            for (let a = Math.max(0, u - 1); a <= Math.min(bu - 1, u + 1); a++) yeni[b * bu + a] = 1;
+        }
+      is = yeni;
+    }
+    return h;
   }
   return (x, z) => {
     const u = x / ARALIK - x0,

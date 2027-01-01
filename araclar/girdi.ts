@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
+import { bellekKur } from "./bellek";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
+import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
 import { alanTuru } from "./parcala";
 import odak from "../veri/odak.json";
 import { alan as olcu, izdusur } from "../src/ortak/geo";
 import { araziKur, demOku } from "./arazi";
+import { acikYerler } from "./yerler";
 import { yolKur } from "./yollar";
 import { daralt, type Yuzey } from "./zemin";
 
@@ -29,23 +32,36 @@ export function zeminGirdisi() {
       yuzey.filter((q) => q.t === "yesil" || q.t === "su" || q.t === "saha").map((q) => q.p),
     );
   h.binalar.push(...ek);
-  const binalar = binaKur(
-    h,
-    d,
-    odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
-  );
+  const gozlem = gozlemOku(),
+    binalar = binaKur(
+      h,
+      d,
+      odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
+      gozlem,
+      acikYerler(),
+    );
+  gozlemDenetle(gozlem, new Set(binalar.map((b) => b.kimlik)));
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
   const dar = daralt(yol, binalar),
     geri = geriCek(binalar, dar);
-  const arazi = araziKur(dar, {
-    dem: demOku(),
-    raylar: h.raylar
+  const raylar = h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")
       .map((r) => r.p),
-    duzler: [
+    duzler = [
       ...yuzey.filter((q) => q.t === "su" || q.t === "saha" || q.t === "peron").map((q) => ({ p: q.p, su: q.t === "su" })),
       ...binalar.filter((b) => !b.taban && Math.abs(olcu(b.p)) > 1500).map((b) => ({ p: b.p })),
-    ],
+    ];
+  const arazi = araziKur(dar, {
+    dem: demOku(),
+    raylar,
+    duzler,
+    bellek: bellekKur(
+      [dar, raylar, duzler],
+      [
+        ...["veri/arazi.json", "araclar/arazi.ts", "araclar/yollar.ts"],
+        ...["arazi", "zemin", "bicim", "geo"].map((d) => `src/ortak/${d}.ts`),
+      ],
+    ),
   });
   return {
     h,

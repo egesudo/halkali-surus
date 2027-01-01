@@ -415,6 +415,10 @@ export class Cevre {
     const ad = parcaAdi(x, z);
     return !this.ag.var(ad) || !!this.parcalar.get(ad)?.carpisma;
   }
+  /** Gorunen butun parcalar kurulu, bekleyen is yok. */
+  tamam(x: number, z: number) {
+    return !this.isler.length && this.temel.parcalar.every((ad) => uzak(ad, x, z) >= this.yaricap || this.parcalar.has(ad));
+  }
   private yanlar(x: number, z: number, pay: number): Yuklu[] {
     const r: Yuklu[] = [],
       a = Math.floor((x - pay) / PARCA),

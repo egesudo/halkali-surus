@@ -378,7 +378,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
       vurgu = new THREE.Color(p.vurgu),
       subasman = new THREE.Color(0x8d8a84).lerp(renk, 0.25),
       zeminRenk = r(30) < 0.4 ? vurgu : renk.clone().multiplyScalar(0.88);
-    let turKondu = false;
+    let bilinen = 0;
     p.cepheler.forEach((c, ci) => {
       const yon = new THREE.Matrix4().makeBasis(
         new THREE.Vector3(c.u[0], 0, c.u[1]),
@@ -453,12 +453,11 @@ export function yakinParcala(planlar: BinaPlani[]) {
             n = tabelaSec(
               sabitRastgele(p.i, 50 + ci * 7 + no),
               sabitRastgele(p.i, 700 + ci * 7 + no),
-              // Haritada turu yazan dukkan cephenin ilk yerindedir
-              p.dukkanTuru !== undefined && !turKondu ? p.dukkanTuru : undefined,
+              // Turu bilinen dukkanlar cephenin ilk yerlerindedir
+              p.dukkanTurleri?.[bilinen++],
               onceki,
             );
             no++;
-            turKondu ||= p.dukkanTuru !== undefined;
             onceki = TABELALAR[n][2];
           }
           onceVitrin = q;

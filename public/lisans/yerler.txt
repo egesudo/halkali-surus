@@ -1,0 +1,11 @@
+İşletme türleri, adları ve yerleri (veri/yerler.json, harita/yerler.json)
+
+Overture Maps Foundation, places, sürüm 2026-12-16.0
+- Meta, Microsoft, Uberall: CDLA-Permissive-2.0
+- AllThePlaces: CC0-1.0
+- Foursquare: Apache License 2.0 (apache-2.0.txt)
+  Copyright 2024 Foursquare Labs, Inc. All rights reserved.
+
+Yapılan değişiklikler (1 Ocak 2027): oyun alanı dışındaki, güven puanı 0,7 ve altındaki ve dükkân olmayan kayıtlar çıkarıldı;
+yalnız kimlik, ad, tür, konum, güven puanı ve veri kümesi adı alındı; türler oyunun türlerine çevrildi; harf bozuklukları
+onarıldı; kayıtlar OpenStreetMap ile birleştirilip binalara bağlandı.

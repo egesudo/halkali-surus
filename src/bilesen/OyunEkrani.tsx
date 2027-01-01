@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ayarOku, ayarYaz, ILK_AYAR, type Ayar } from "@/oyun/ayarlar";
 import type { Devam, Durum, Oyun } from "@/oyun/oyun";
+import { metin } from "@/oyun/olcum";
 import Ayarlar from "./Ayarlar";
 import Dokunma from "./Dokunma";
 import { BuyukHarita, KucukHarita } from "./KucukHarita";
@@ -10,6 +11,11 @@ import s from "./OyunEkrani.module.css";
 const EMEK = [
   ["Harita", "© OpenStreetMap katkıcıları (ODbL)", "https://www.openstreetmap.org/copyright"],
   ["Eksik binaların izleri", "Overture Maps Foundation, Microsoft (ODbL)", "https://docs.overturemaps.org/attribution/"],
+  [
+    "İşletme türleri ve yerleri",
+    "Overture Maps Foundation: Meta, Microsoft, Uberall (CDLA-Permissive 2.0), Foursquare (Apache 2.0), AllThePlaces (CC0)",
+    "https://docs.overturemaps.org/attribution/",
+  ],
   [
     "Arazi yüksekliği",
     "Copernicus DEM: © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018; AB ve ESA, COPERNICUS programı",
@@ -29,6 +35,8 @@ export default function OyunEkrani() {
     [a, setA] = useState<Ayar>(ILK_AYAR),
     [saat, setSaat] = useState(0),
     [kurulum, setKurulum] = useState(0),
+    [olcum, setOlcum] = useState<{ durak: number; toplam: number } | { metin: string; kopya?: string }>(),
+    olcumIptal = useRef<AbortController>(null),
     sonAyar = useRef<Ayar>(null),
     devam = useRef<Devam>(undefined),
     kopus = useRef(0);
@@ -108,6 +116,16 @@ export default function OyunEkrani() {
       ayarYaz(sonAyar.current);
       if (y.kalite && y.kalite !== a.kalite) yeniden();
     };
+  const olc = () => {
+    const o = oyun.current,
+      c = (olcumIptal.current = new AbortController());
+    if (!o) return;
+    kapat();
+    setOlcum({ durak: 1, toplam: 5 });
+    void o
+      .olc((durak, toplam) => setOlcum({ durak, toplam }), c.signal)
+      .then((r) => setOlcum(r ? { metin: metin(r) } : undefined));
+  };
   useEffect(() => {
     if (d.pencere && !oyunPenceresi.current?.open) oyunPenceresi.current?.showModal();
   }, [d.pencere]);
@@ -181,7 +199,38 @@ export default function OyunEkrani() {
           {acik?.harita && <KucukHarita harita={acik.harita} saat={d.saat} ac={() => acik.girdi.olay("harita")} />}
           {d.sessiz && <p className={s.sessiz}>Ses kapalı, M açar</p>}
           {d.bilgi && <p className={s.bilgi}>{d.bilgi}</p>}
-          {d.agir ? (
+          {olcum ? (
+            <div className={`${s.kart} ${"metin" in olcum ? s.sonuc : ""}`} role="status">
+              {"metin" in olcum ? (
+                <>
+                  <pre>{olcum.metin}</pre>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigator.clipboard.writeText(olcum.metin).then(
+                        () => setOlcum({ ...olcum, kopya: "Kopyalandı" }),
+                        () => setOlcum({ ...olcum, kopya: "Kopyalanamadı, yazıyı seçip kopyala" }),
+                      )
+                    }
+                  >
+                    {olcum.kopya ?? "Kopyala"}
+                  </button>{" "}
+                  <button type="button" className={s.ikinci} onClick={() => setOlcum(undefined)}>
+                    Kapat
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Hız ölçülüyor, {olcum.durak} / {olcum.toplam}
+                  </p>
+                  <button type="button" onClick={() => olcumIptal.current?.abort()}>
+                    İptal
+                  </button>
+                </>
+              )}
+            </div>
+          ) : d.agir ? (
             <div className={s.kart} role="alert">
               <p>Seçtiğin görüntü kalitesi bu bilgisayara ağır geliyor. Otomatik, akıcı çalışan en iyi görüntüyü kendi bulur.</p>
               <button
@@ -254,7 +303,7 @@ export default function OyunEkrani() {
             />
           ) : (
             <>
-              <Ayarlar a={a} saat={saat} cizen={d.cizen} degis={degis} />
+              <Ayarlar a={a} saat={saat} cizen={d.cizen} degis={degis} olc={olc} />
               <button>Kapat</button>
             </>
           )}

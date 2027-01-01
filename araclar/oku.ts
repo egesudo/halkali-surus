@@ -33,7 +33,8 @@ interface HamOge {
 
 export const kutuda = (p: Nokta) => sinirda(p);
 
-const alanMi = (t: Etiket) => !!t.leisure || !!t.landuse || !!t.natural || t.amenity === "parking" || t.railway === "platform";
+const ALAN = ["parking", "school", "university", "college", "hospital", "kindergarten"];
+const alanMi = (t: Etiket) => !!t.leisure || !!t.landuse || !!t.natural || ALAN.includes(t.amenity) || t.railway === "platform";
 
 const elemanlar = (dosya: string): HamOge[] => JSON.parse(gunzipSync(readFileSync(dosya)).toString()).elements;
 

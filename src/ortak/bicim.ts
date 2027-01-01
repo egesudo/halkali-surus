@@ -10,7 +10,8 @@ export interface BinaKaydi {
   d?: number[][];
   a?: number;
   h: number;
-  /** Alti dukkan: 1 turu bilinmiyor, 2 + n: ortak/dukkan.ts'teki n. tur. */ s?: number;
+  /** Alti dukkan: bilinen turleri (ortak/dukkan.ts'teki sira), en guvenilir basta; bos dizi: turu bilinmiyor. */ s?: number[];
+  /** Yuksekligin kaynagi, KAYNAKLAR sirasi: 0 gozlem, 1 OSM; yoksa kuralla tahmin. */ k?: 0 | 1;
 }
 /** once/sonra: komsu dugum (ek yerinde kose acisi ayni ciksin); m0: yolun basindan uzaklik, metre. */
 export interface YolParcasi {

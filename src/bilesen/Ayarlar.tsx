@@ -22,11 +22,13 @@ export default function Ayarlar({
   saat,
   cizen,
   degis,
+  olc,
 }: {
   a: Ayar;
   saat: number;
   cizen?: EkranKarti;
   degis(a: Partial<Ayar>): void;
+  /** Hiz olcumunu baslatir. */ olc(): void;
 }) {
   const oneri = cizen && kartUyarisi(cizen);
   return (
@@ -128,6 +130,15 @@ export default function Ayarlar({
         <input type="checkbox" checked={a.gosterge} onChange={(e) => degis({ gosterge: e.target.checked })} />
         Kare hızını ve ekran kartını göster
       </label>
+      <fieldset className={s.goruntu}>
+        <legend>Hız ölçümü</legend>
+        <div className={s.sec}>
+          <button type="button" onClick={olc}>
+            Hız ölçümü yap
+          </button>
+        </div>
+        <p>Beş yerde kare hızını ölçer, yaklaşık bir dakika sürer. Bitince olduğun yere dönersin.</p>
+      </fieldset>
     </div>
   );
 }
