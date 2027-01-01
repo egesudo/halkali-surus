@@ -1,4 +1,4 @@
-// Dukkan yuzleri: ture gore simge, dort tabela bicimi, vitrin cami yazilari, afis, duvar ilani ve kaldirim tahtasi cizimleri.
+// Dukkan yuzleri: ture gore simge, dort tabela bicimi, vitrin cami yazilari, afis ve kaldirim tahtasi cizimleri.
 import { TABELALAR, TURLER } from "../../ortak/dukkan";
 
 type C = CanvasRenderingContext2D;
@@ -309,18 +309,9 @@ export const AFISLER = [
   "KİRALIK DAİRE|2+1, kombili|Sahibinden|#ffffff|#c4121d",
   "SAZ VE BAĞLAMA KURSU|Her yaş için|Yeni dönem kayıtları|#7a4a1c|#ffe9c2",
 ];
-export const ILANLAR = [
-  "HALKALI NAKLİYAT|Asansörlü evden eve taşıma|#e8e2d2|#b3202a",
-  "YILDIZ SÜRÜCÜ KURSU|Ehliyet burada alınır|#1d3f86|#ffffff",
-  "GÜNEŞ MOBİLYA|Yemek odası, koltuk takımı|#d9a026|#3a1f12",
-  "ÇINAR KOLEJİ|Anaokulu, ilkokul, ortaokul|#1f5f46|#f6f0d8",
-  "ŞİFA DİŞ POLİKLİNİĞİ|Hafta içi her gün|#f2f5f6|#14708a",
-  "BEREKET YAPI MARKET|Boya, hırdavat, seramik|#c8501e|#fff6e0",
-];
 export const DUVAR_ATLASI = {
   ayak: [4, 200, 300],
   afis: [4, 256, 360],
-  ilan: [2, 768, 448],
 } as const;
 export function duvarCiz(c: C, tur: keyof typeof DUVAR_ATLASI, satir: string, i: number, w: number, h: number, yazi: Yazi) {
   const q = satir.split("|");
@@ -337,37 +328,22 @@ export function duvarCiz(c: C, tur: keyof typeof DUVAR_ATLASI, satir: string, i:
     q.slice(1).forEach((s, k) => yazi(c, s, w / 2, 122 + k * 50, w - 44, 29, "#eceae0"));
     return;
   }
-  const [ad, alt, son, zemin, renk] = tur === "afis" ? q : [q[0], q[1], "", q[2], q[3]];
+  const [ad, alt, son, zemin, renk] = q;
   c.fillStyle = zemin;
   c.fillRect(0, 0, w, h);
-  if (tur === "afis") {
-    c.fillStyle = renk;
-    c.globalAlpha = 0.16;
-    for (let k = 0; k < 5; k++) c.fillRect(0, 130 + k * 26, w, 12);
-    c.globalAlpha = 1;
-    c.beginPath();
-    c.arc(w / 2, 186, 54, 0, 7);
-    c.fill();
-    simge(c, ["firin", "tamir", "petshop", "giyim", "kirtasiye", "emlak", "emlak", "kafe"][i % 8], w / 2, 186, 32, zemin);
-    const k = ad.split(" "),
-      b = Math.ceil(k.length / 2);
-    [k.slice(0, b).join(" "), k.slice(b).join(" ")].forEach((s, j) => s && yazi(c, s, w / 2, 38 + j * 48, w - 24, 50, renk));
-    yazi(c, alt, w / 2, 274, w - 26, 27, renk);
-    c.fillStyle = renk;
-    c.fillRect(0, h - 56, w, 56);
-    yazi(c, son, w / 2, h - 27, w - 26, 25, zemin);
-    return;
-  }
-  c.strokeStyle = renk;
-  c.lineWidth = 12;
-  c.strokeRect(20, 20, w - 40, h - 40);
+  c.fillStyle = renk;
+  c.globalAlpha = 0.16;
+  for (let k = 0; k < 5; k++) c.fillRect(0, 130 + k * 26, w, 12);
+  c.globalAlpha = 1;
+  c.beginPath();
+  c.arc(w / 2, 186, 54, 0, 7);
+  c.fill();
+  simge(c, ["firin", "tamir", "petshop", "giyim", "kirtasiye", "emlak", "emlak", "kafe"][i % 8], w / 2, 186, 32, zemin);
   const k = ad.split(" "),
     b = Math.ceil(k.length / 2);
-  [k.slice(0, b).join(" "), k.slice(b).join(" ")].forEach((s, j) => yazi(c, s, w / 2, 116 + j * 122, w - 90, 128, renk));
+  [k.slice(0, b).join(" "), k.slice(b).join(" ")].forEach((s, j) => s && yazi(c, s, w / 2, 38 + j * 48, w - 24, 50, renk));
+  yazi(c, alt, w / 2, 274, w - 26, 27, renk);
   c.fillStyle = renk;
-  c.fillRect(20, h - 112, w - 40, 74);
-  yazi(c, alt, w / 2, h - 74, w - 90, 48, zemin);
-  // Eskimis boya: dikey akintilar ve dokulmeler
-  c.fillStyle = "rgba(120,112,100,.28)";
-  for (let n = 0; n < 60; n++) c.fillRect((n * 197) % w, (n * 89) % h, 2 + (n % 4), 14 + ((n * 31) % 70));
+  c.fillRect(0, h - 56, w, 56);
+  yazi(c, son, w / 2, h - 27, w - 26, 25, zemin);
 }

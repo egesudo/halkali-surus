@@ -41,7 +41,7 @@ Ekran görüntüsündeki gösterge nedeni söylüyordu: oyun, bilgisayarın gü�
 
 - **Bulvar:** gidilen yöndeki gerçek semtleri yazan baş üstü mavi levhalar, köprü lambaları, beton bariyer kesiti, boru korkuluk, köprüde lastik izi, daha tarafsız asfalt.
 - **İşletmeler:** 24 türün simgesi, dört tabela biçimi, harf oranı korunan yazı; tabelaya uyan 16 iç mekân (kasapta et, emlakçıda ilan panosu, berberde koltuk); cam folyosu ve açılış saati; kaldırım tahtası. Tabelası hiç çizilmeyen tek vitrinler düzeldi.
-- **Binalar:** uzaktaki kulelerde altı cephe çeşidi, balkon, zemin kat dükkânı, çatı kulesi; yakındaki penceresiz duvarlarda boyalı ilan, afiş, sayaç panosu. Bütün adlar uydurmadır.
+- **Binalar:** uzaktaki kulelerde altı cephe çeşidi, balkon, zemin kat dükkânı, çatı kulesi; yakındaki apartmanların zemin katında afiş ve sayaç panosu. Bütün adlar uydurmadır.
 - **DeVille:** bagajın altındaki yırtık görünen koyu boşluk boyalı yüzeyle kapandı; krom çıta, tampon burunları, plaka yuvası.
 
 ## 5. Yapılmayan ve açık kalan

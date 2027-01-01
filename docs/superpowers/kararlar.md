@@ -200,4 +200,4 @@ Ayrıntı ve ölçümler: `docs/rapor-asama-11.md`.
 - "Orta"da çoklu örnekleme kapandı, kenarları son işlem yumuşatır - uzak cephelerde biraz titreme pahasına akıcılık
 - Yön levhaları yalnız gidilen yönde kalan gerçek semtleri yazar - yer adı gerçektir, levhanın yeri uydurmadır
 - Yan yana olmayan iki vitrin iki ayrı dükkân sayılır - tabelasız vitrin kalmasın diye
-- Afiş ve duvar ilanlarındaki adlar uydurma, telefon numarası yok
+- Afişler yalnız konut duvarına asılır, cami ve kamu binasına asılmaz; adlar uydurma, telefon numarası yok

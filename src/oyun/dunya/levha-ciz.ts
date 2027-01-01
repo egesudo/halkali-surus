@@ -22,8 +22,7 @@ export type LevhaTuru =
   | "pano"
   | "yon"
   | "ayak"
-  | "afis"
-  | "ilan";
+  | "afis";
 
 // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
 const tabelaAtlasi = (l: string[], tur: AtlasTuru, yazi: Yazi) => {
@@ -59,7 +58,7 @@ const tabelaAtlasi = (l: string[], tur: AtlasTuru, yazi: Yazi) => {
 };
 const tabelaSec = (l: THREE.Material, n: number, tur: AtlasTuru) => {
   const [sutun] = ATLAS[tur],
-    isik = { dukkan: 0.75, yan: 0.9, apartman: 0.12, ayak: 0.05, afis: 0.03, ilan: 0.03 }[tur],
+    isik = { dukkan: 0.75, yan: 0.9, apartman: 0.12, ayak: 0.05, afis: 0.03 }[tur],
     satir = Math.ceil(n / sutun),
     oran = TABELA_HUCRE[0] / TABELA_HUCRE[1];
   l.customProgramCacheKey = () => `levha-${tur}-${n}`;
@@ -274,7 +273,7 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
                       : tabelaAtlasi(metin.split("\n"), tur as AtlasTuru, yazi);
   const l = new THREE.MeshStandardMaterial({
     map: d,
-    roughness: tur === "dukkan" ? 0.5 : tur === "afis" || tur === "ilan" || tur === "ayak" ? 0.9 : 0.35,
+    roughness: tur === "dukkan" ? 0.5 : tur === "afis" || tur === "ayak" ? 0.9 : 0.35,
     metalness: 0.05,
     side: THREE.FrontSide,
   });
