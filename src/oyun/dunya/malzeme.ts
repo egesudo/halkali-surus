@@ -8,6 +8,7 @@ import { CAM_HUCRE, camYazisi } from "./dukkan-yuzu";
 import { sigdir } from "./levha-ciz";
 import { VITRIN_OLCU, vitrinCiz } from "./vitrin";
 import { GURULTU, GURULTU_GLSL } from "../goruntu/gurultu";
+import { ISLAK, KAR_GLSL, SU_GLSL } from "../goruntu/yansima/islak";
 import { butonMalzemesi } from "./buton";
 import { SayacliDepo } from "./depo";
 import { ikili } from "../yukle";
@@ -84,13 +85,39 @@ diffuseColor.rgb*=vIc.x*icGuc.x*vec3(1.,.90,.74)+vIc.y*icGuc.y*vec3(.86,.94,1.)+
   m.customProgramCacheKey = () => "ic-mekan";
   return m;
 }
+/** Kar tutma payi: 1 tam ortulur; basilan ve gecilen yer yer yer acik kalir. */
+const KAR_PAYI: Partial<Record<keyof Malzemeler, number>> = {
+  asfalt: 0.5,
+  boya: 0.5,
+  yama: 0.5,
+  buton: 0.5,
+  rogar: 0.3,
+  kaldirim: 0.78,
+  hissedilir: 0.78,
+  yaya: 0.78,
+  bordur: 0.85,
+  avlu: 0.9,
+  dokme: 0.9,
+  kaucuk: 0.95,
+  cim: 1,
+  arsa: 1,
+  toprak: 1,
+  saha: 1,
+  siva: 1,
+  beton: 0.95,
+  kiremit: 1,
+  parca: 0.9,
+  parcaSiva: 0.95,
+  metal: 0.9,
+  uzakCephe: 1,
+};
 /** Dokusuz, duz renkli malzemeler: testte ve doku inene kadar kullanilir. */
 export function bosMalzemeler(): Malzemeler {
   const d = (color: number, roughness = 0.9, ek: THREE.MeshStandardMaterialParameters = {}) =>
       new THREE.MeshStandardMaterial({ color, roughness, ...ek }),
     cik = { transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, depthWrite: false };
   const levha = d(0xffffff, 0.45);
-  return {
+  const m: Malzemeler = {
     asfalt: d(0x55565a),
     bordur: d(0xa8a59c),
     kaldirim: d(0x98948b),
@@ -127,6 +154,8 @@ export function bosMalzemeler(): Malzemeler {
     levha: () => levha,
     levhaBirak() {},
   };
+  for (const [k, pay] of Object.entries(KAR_PAYI)) (m[k as keyof Malzemeler] as THREE.Material).userData.kar = pay;
+  return m;
 }
 
 const TANIM = /* glsl */ `
@@ -140,9 +169,11 @@ export const matYap = (s: { fragmentShader: string }) => {
     "material.specularF90 *= 0.12; material.specularColor *= 0.6;\n#include <lights_fragment_begin>",
   );
 };
+/** Otun hali. x: kuruma, y: taze yesil, z: boy carpani, w: kar. */
+export const OT_MEVSIM = { value: new THREE.Vector4(0, 0, 1, 0) };
 /** Cim rengi: yer ve uzerindeki ot kumeleri ayni yerde ayni rengi alir. */
 export const CIM_GLSL = /* glsl */ `
-vec3 cimRengi(vec2 p){float a=fb(p*.085),b=fb(p*.43+31.),c=gr(p*2.1+5.);vec3 r=mix(vec3(.052,.092,.020),vec3(.105,.150,.034),b*.75+c*.25);return mix(r,vec3(.215,.185,.082),smoothstep(.50,.72,a*.7+b*.3)*.7);}`;
+uniform vec4 otMevsim;vec3 cimRengi(vec2 p){float a=fb(p*.085),b=fb(p*.43+31.),c=gr(p*2.1+5.);vec3 r=mix(vec3(.052,.092,.020),vec3(.105,.150,.034),b*.75+c*.25);r=mix(r,r*vec3(.95,1.35,.7),otMevsim.y*.6);float k=smoothstep(.50,.72,a*.7+b*.3)*.7;return mix(r,vec3(.235,.195,.088),max(k,otMevsim.x*(.55+.5*smoothstep(.3,.6,b))));}`;
 /** Malzemeye dunya konumlu gurultu ekler; govde diffuseColor'u degistirir. */
 export function ekle(
   m: THREE.MeshStandardMaterial,
@@ -154,7 +185,7 @@ export function ekle(
   koseBas = "",
 ) {
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, tekduze, { gurDoku: GURULTU });
+    Object.assign(s.uniforms, tekduze, { gurDoku: GURULTU, otMevsim: OT_MEVSIM });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vDunya;${koseBas}`)
       .replace(
@@ -436,7 +467,11 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
   izD.wrapT = THREE.RepeatWrapping;
   Object.assign(S("iz"), { map: izD, opacity: 0.55 });
   S("iz").color.set(0xffffff);
-  ekle(S("iz"), "iz", "diffuseColor.a*=.6+.5*fb(vDunya.xz*.5);");
+  // Karin altinda kalan iz ve catlak gorunmez
+  const ORTU = "diffuseColor.a*=1.-karOrtu(vDunya.xz+vDunya.y*.37,karHali.x*.5);",
+    ORTU_BAS = `\nuniform vec4 karHali;${SU_GLSL}${KAR_GLSL}`,
+    karli = { karHali: ISLAK.karHali };
+  ekle(S("iz"), "iz", `diffuseColor.a*=.6+.5*fb(vDunya.xz*.5);${ORTU}`, ORTU_BAS, karli);
   const catD = tuval(512, 512, (c, w) => {
     c.lineCap = "round";
     for (let i = 0; i < 9; i++) {
@@ -459,6 +494,7 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
   });
   Object.assign(S("catlak"), { map: catD, opacity: 0.9 });
   S("catlak").color.set(0xffffff);
+  ekle(S("catlak"), "catlak", ORTU, ORTU_BAS, karli);
   const rogar =
     (yuk: boolean): Ciz =>
     (c, w) => {

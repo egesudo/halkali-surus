@@ -21,6 +21,7 @@ export class Yayalar {
   isikli = false;
   /** Saat verilirse herkesin bir isi olur; verilmezse yalniz gezinirler. */ saat?: number;
   /** 0 pazar. */ hafta = 1;
+  /** Yagisli ya da soguk hava: kimse banka oturmaz. */ kotuHava = false;
   /** Oyuncunun oturdugu yer: yaya oraya oturmaz. */ dolu2?: { x: number; z: number };
   /** Bu karede kalan yol aramasi. */ private hak = 0;
   /** Gecidin yaya isigi; isiksizsa undefined. */ isik: (g: Gecit) => boolean | undefined = () => undefined;
@@ -120,6 +121,7 @@ export class Yayalar {
   }
   private bosta(u: Ugrak, y?: Yaya) {
     return (
+      !(this.kotuHava && u.tur === "bank") &&
       (!this.dolu2 || Math.hypot(this.dolu2.x - u.ix, this.dolu2.z - u.iz) > 0.5) &&
       !this.liste.some(
         (o) =>

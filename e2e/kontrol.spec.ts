@@ -29,7 +29,7 @@ const BAKIS = {
 test("bakislar aydinlik, renkli ve karsit", async ({ page }) => {
   const hata: string[] = [];
   page.on("pageerror", (e) => hata.push(e.message));
-  await page.goto("/?debug&kalite=orta");
+  await page.goto("/?debug&kalite=orta&mevsim=ilkbahar");
   await expect(page.getByText("km/s")).toBeVisible({ timeout: 80_000 });
   await page.evaluate(() => (window as unknown as { __oyun: O }).__oyun.r.setAnimationLoop(null));
   await page.addStyleTag({ content: "main > *:not(canvas) { display: none !important; }" });

@@ -1,5 +1,6 @@
 // Kullanicinin secimleri; yalniz bu cihazda saklanir.
 import { HAVA_ADLARI, type HavaSecimi } from "./hava";
+import { MEVSIM_ADLARI, mevsimHali, type MevsimSecimi } from "./mevsim";
 import type { Basamak } from "./goruntu/kalite";
 export interface Ayar {
   kalite: "oto" | Basamak;
@@ -7,6 +8,7 @@ export interface Ayar {
   /** Son saat; yoksa sabah. */ saat?: number;
   akis: boolean;
   hava: HavaSecimi;
+  mevsim: MevsimSecimi;
   /** ABS, cekis ve savrulma onleyici. */ yardim: boolean;
   vites: "oto" | "elle";
   /** Trafik ve yaya kalabaligi. */ yogunluk: Yogunluk;
@@ -23,11 +25,18 @@ export const ILK_AYAR: Ayar = {
   ses: 0.8,
   akis: true,
   hava: "oto",
+  mevsim: "oto",
   yardim: true,
   vites: "oto",
   yogunluk: "normal",
   gosterge: false,
 };
+/** Kar yalniz kisin yagar: karli hava secilince mevsim kisa gecer, baska mevsim secilince hava otomatige doner. */
+export function havaMevsim(a: Pick<Ayar, "hava" | "mevsim">, y: Partial<Ayar>, bugun?: Date): Partial<Ayar> {
+  const s = { ...a, ...y };
+  if (s.hava !== "karli" || mevsimHali(s.mevsim, bugun).kar > 0) return y;
+  return y.mevsim ? { ...y, hava: "oto" } : { ...y, mevsim: "kis" };
+}
 const YER = "halkali-ayar";
 /** Bozuk ya da eksik kayit ilk degerlere doner. */
 export function ayarCoz(m: string | null): Ayar {
@@ -40,6 +49,7 @@ export function ayarCoz(m: string | null): Ayar {
       saat: s(v?.saat, 0, 24),
       akis: typeof v?.akis === "boolean" ? v.akis : true,
       hava: typeof v?.hava === "string" && Object.hasOwn(HAVA_ADLARI, v.hava) ? v.hava : "oto",
+      mevsim: typeof v?.mevsim === "string" && Object.hasOwn(MEVSIM_ADLARI, v.mevsim) ? v.mevsim : "oto",
       yardim: v?.yardim !== false,
       vites: v?.vites === "elle" ? "elle" : "oto",
       yogunluk: typeof v?.yogunluk === "string" && Object.hasOwn(YOGUNLUK, v.yogunluk) ? v.yogunluk : "normal",

@@ -106,6 +106,7 @@ test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
     saat: 21.5,
     akis: false,
     hava: "sisli",
+    mevsim: "oto",
     yardim: true,
     vites: "oto",
     yogunluk: "normal",

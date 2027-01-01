@@ -12,6 +12,7 @@ import { Denetim } from "./sistem/denetim";
 import { sesAdimi } from "./sistem/duyum";
 import { EtkiSistemi } from "./sistem/etki";
 import { FizikSistemi } from "./sistem/fizik";
+import { mevsimSec } from "./sistem/mevsim";
 import { GorunumSistemi } from "./sistem/gorunum";
 import { kur } from "./sistem/kurulum";
 import { SokakSistemi } from "./sistem/sokak";
@@ -226,6 +227,7 @@ export async function oyunBaslat(
       if (a.akis !== undefined) zaman.akis = a.akis;
       if (a.yardim !== undefined) oy.surusSec({ yardim: a.yardim });
       if (a.vites !== undefined) oy.surusSec({ elle: a.vites === "elle" });
+      if (a.mevsim !== undefined) mevsimSec(b, a.mevsim);
       if (a.hava !== undefined) b.hava.sec(a.hava);
       if (a.yogunluk !== undefined) b.yogunluk = a.yogunluk;
       if (a.gosterge !== undefined) gosterge.ac(a.gosterge);

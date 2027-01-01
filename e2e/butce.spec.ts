@@ -53,7 +53,7 @@ const git = async (x: number, z: number) => {
   return [o.r.info.render.calls, o.r.info.render.triangles, o.oy.konum.y] as const;
 };
 const ac = async (page: import("@playwright/test").Page, ek: string) => {
-  await page.goto(`/?debug${ek}`);
+  await page.goto(`/?debug&mevsim=yaz${ek}`);
   await page.waitForFunction(
     () => {
       const o = (window as unknown as { __oyun?: O }).__oyun;

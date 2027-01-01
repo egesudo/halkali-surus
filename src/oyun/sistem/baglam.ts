@@ -16,6 +16,7 @@ import type { GirdiOkuyucu } from "../girdi/girdi";
 import type { OyunKolu } from "../girdi/oyun-kolu";
 import type { Yogunluk } from "../ayarlar";
 import type { Hava, HavaHali } from "../hava";
+import type { MevsimHali } from "../mevsim";
 import type { Isik } from "../goruntu/isik";
 import type { TakipKamera } from "../kamera";
 import type { EkranKarti } from "../goruntu/ekran-karti";
@@ -89,6 +90,7 @@ export interface Baglam {
   readonly gece: GeceIsiklari;
   readonly zaman: Zaman;
   readonly hava: Hava;
+  /** Yilin gununun degerleri; ayardan degisir. */ mevsim: MevsimHali;
   readonly ses: Ses;
   readonly girdi: GirdiOkuyucu;
   readonly kol: OyunKolu;

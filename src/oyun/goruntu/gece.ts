@@ -75,7 +75,7 @@ if (icYon.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * view
           )
             return;
           Object.assign(s.uniforms, GECE);
-          islakEkle(s, !!this.userData.suTutar);
+          islakEkle(s, !!this.userData.suTutar, this.userData.kar);
           s.fragmentShader = s.fragmentShader
             .replace("#include <common>", `#include <common>${TANIM}`)
             .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GOVDE}`);
@@ -83,7 +83,11 @@ if (icYon.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * view
       },
     });
     THREE.Material.prototype.customProgramCacheKey = function (this: M) {
-      return (this.userData.suTutar ? "su|" : "") + (this[OZEL] ?? "").toString();
+      return (
+        (this.userData.suTutar ? "su|" : "") +
+        (this.userData.kar ? `kar${this.userData.kar}|` : "") +
+        (this[OZEL] ?? "").toString()
+      );
     };
   }
 }

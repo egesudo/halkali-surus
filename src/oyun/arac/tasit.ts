@@ -32,6 +32,7 @@ export interface TasitCizimi {
   sinyal: number;
   surucu: boolean;
   /** Park etmis: ayrinti daha yakinda azalir. */ duruyor?: boolean;
+  /** Yeni birakilmis: ustunde kar birikmemis. */ karsiz?: boolean;
   direksiyon: number;
   tekerDonus: number;
   yatis?: number;
@@ -141,7 +142,7 @@ function atlas(): THREE.CanvasTexture {
 }
 /** Metalik boya, yol tozu ve lamba camlarinin ic yapisi; ince desen uzakta kendiliginden silinir. */
 const YUZEY = (no: (ad: string) => number) => /* glsl */ `
-float metalik = uYuz[vMal].y, mercek = 1.0, toz = 0.0, kimlik = fract(vNo0 * 0.37 + 0.43);
+float metalik = uYuz[vMal].y, mercek = 1.0, toz = 0.0, kar = 0.0, kimlik = fract(vNo0 * 0.37 + 0.43);
 float bakis = saturate(dot(normalize(vNormal), normalize(vViewPosition)));
 if (vMal == 0) {
   float ac = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
@@ -156,6 +157,15 @@ if (vMal == 0 || vMal == ${no("plastik")} || vMal == ${no("lastik")} || vMal == 
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.15, 0.125), toz * 0.62);
   roughnessFactor = mix(roughnessFactor, 0.85, toz);
   metalik *= 1.0 - toz;
+}
+if (karHali.x > 0.01) {
+  // Duranin ustu tam, gidenin tavani yer yer karlidir
+  float yu = (vec4(normalize(vNormal), 0.0) * viewMatrix).y, k = karHali.x * (vDurum.w < 0.2 ? 1.0 : 0.38);
+  kar = smoothstep(0.35, 0.72, yu) * smoothstep(0.0, 0.2, k * 1.2 - ezG(vYerel * 2.3 + kimlik * 9.0) * 0.7 - ezG(vYerel * 11.0) * 0.3);
+  if (vMal == ${no("lastik")} || vMal == ${no("jant")}) kar = 0.0;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.90), kar);
+  roughnessFactor = mix(roughnessFactor, 0.85, kar);
+  metalik *= 1.0 - kar;
 }
 if (vMal == ${no("stop")} || vMal == ${no("far")} || vMal == ${no("sinyal")} || (vMal == ${no("mercek")} && vYerel.z > 2.0)) {
   vec2 h = vYerel.xy * vec2(34.0, 30.0) * (vMal == ${no("mercek")} ? 2.2 : 1.0), f = abs(fract(h) - 0.5);
@@ -334,7 +344,7 @@ export class TasitModelleri {
           "#include <lights_physical_fragment>",
           "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vMal == 0 ? 0.78 * (1.0 - cizik) * (1.0 - 0.75 * toz) : vMal == " +
             no("kask") +
-            " ? 0.6 : 0.0;\n#endif",
+            " ? 0.6 : 0.0;\nmaterial.clearcoat *= 1.0 - kar;\n#endif",
         );
     };
     m.customProgramCacheKey = () => `tasit-${model}`;
@@ -625,7 +635,8 @@ export class TasitCizer {
       w[j * 4] = d.fren ? 1 : 0;
       w[j * 4 + 1] = d.far;
       w[j * 4 + 2] = yanar;
-      w[j * 4 + 3] = d.surucu ? 1 : 0;
+      // Surucu yarimdan buyukken gorunur; 0: ustunde kar birikebilir
+      w[j * 4 + 3] = d.surucu ? 1 : d.karsiz ? 0.4 : 0;
       g.aNo.array[j] = no;
     };
     k.opak.setMatrixAt(i, M);

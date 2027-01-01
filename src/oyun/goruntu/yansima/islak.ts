@@ -5,16 +5,20 @@ import * as THREE from "three";
 export const YANSIMA_KATMANI = 4;
 export const ISLAK = {
   /** x: islaklik, y: yagmur, z: zaman (sn), w: bulut ortusu. */ suHali: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** x: yerdeki kar, y: buz. */ karHali: { value: new THREE.Vector4(0, 0, 0, 0) },
   kupDoku: { value: null as THREE.Texture | null },
   /** xyz: yansima haritasinin yeri, w: acik mi. */ kupYer: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
+/** Kar ortusu: pay 1'den kucukse yer yer acik kalir (yol). Ayni yerde ust uste duran yuzeyler ayni sonucu gorur; SU_GLSL'den sonra gelir. */
+export const KAR_GLSL = /* glsl */ `
+float karOrtu(vec2 p,float k){if(k<.002)return 0.;float n=suG(p*.31+3.)*.56+suG(p*1.7)*.3+suG(p*6.3)*.14;return smoothstep(0.,.2,k*1.24-n);}`;
 /** Su birikintisinin yeri: zemin malzemesi ve ekran yansimasi ayni sonucu gorur. */
 export const SU_GLSL = /* glsl */ `
 float suH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float suG(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(suH(i),suH(i+vec2(1,0)),f.x),mix(suH(i+vec2(0,1)),suH(i+vec2(1,1)),f.x),f.y);}
 float su(vec2 p,float w){float n=suG(p*.21)*.62+suG(p*.67+7.3)*.28+suG(p*2.1)*.1,e=.82-.235*w;return smoothstep(e,e+.07,n)*smoothstep(.02,.2,w);}
 vec2 damla(vec2 p,float z,float y){vec2 r=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(2.6+float(k)*1.3)+float(k)*17.,i=floor(q);float s=suH(i),t=fract(z*(.9+.5*s)+s*7.);if(s>y*.85)continue;vec2 d=fract(q)-.3-.4*vec2(suH(i+5.),suH(i+9.));float u=length(d);r+=d/max(u,.02)*sin((u-t*.42)*46.)*smoothstep(.07,.0,abs(u-t*.42))*(1.-t);}return r;}`;
-const TANIM = `\nuniform vec4 suHali;uniform vec4 kupYer;uniform samplerCube kupDoku;${SU_GLSL}`,
+const TANIM = `\nuniform vec4 suHali;uniform vec4 karHali;uniform vec4 kupYer;uniform samplerCube kupDoku;${SU_GLSL}${KAR_GLSL}`,
   SU = /* glsl */ `
 if (suHali.x > 0.002) {
   vec3 sw = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, sn = (vec4(normal, 0.0) * viewMatrix).xyz;
@@ -32,6 +36,27 @@ if (suHali.x > 0.002) {
   roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.62), w * yu);
 #endif
 }
+float karli = 0.0;
+#ifdef KAR_PAYI
+if (karHali.x > 0.002) {
+  vec3 kw = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, kn = (vec4(normal, 0.0) * viewMatrix).xyz;
+  float ku = smoothstep(0.42, 0.78, kn.y), kc = ku > 0.0 ? ku * karOrtu(kw.xz + kw.y * 0.37, karHali.x * KAR_PAYI) : 0.0;
+  karli = kc;
+  if (kc > 0.0) {
+    float kd = suG(kw.xz * 2.3) * 0.6 + suG(kw.xz * 9.0) * 0.4;
+    // Cok basilan yerde kirlenir
+    vec3 kr = mix(vec3(0.80, 0.84, 0.90), vec3(0.50, 0.49, 0.48), clamp((1.0 - KAR_PAYI) * 1.3 * kd, 0.0, 1.0)) * (0.9 + 0.12 * kd);
+    diffuseColor.rgb = mix(diffuseColor.rgb, kr, kc);
+    roughnessFactor = mix(roughnessFactor, 0.82 - 0.4 * karHali.y * (1.0 - KAR_PAYI), kc);
+    metalnessFactor *= 1.0 - kc;
+    normal = normalize(mix(normal, normalize(vNormal), kc));
+  }
+#ifdef SU_TUTAR
+  // Acikta kalan yerde ince buz
+  roughnessFactor = mix(roughnessFactor, 0.16, 0.7 * karHali.y * ku * (1.0 - kc));
+#endif
+}
+#endif
 #include <lights_physical_fragment>`,
   KUP = /* glsl */ `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
@@ -53,12 +78,18 @@ if (kupYer.w > 0.0) {
   }
 }
 #endif`;
-/** Standart malzemenin golgelendiricisine islaklik ve arac yansimasi ekler. suTutar: birikinti olusan zemin. */
-export function islakEkle(s: THREE.WebGLProgramParametersWithUniforms, suTutar: boolean) {
+/** Standart malzemenin golgelendiricisine islaklik ve arac yansimasi ekler. suTutar: birikinti olusan zemin; kar: kar tutma payi. */
+export function islakEkle(s: THREE.WebGLProgramParametersWithUniforms, suTutar: boolean, kar = 0) {
   Object.assign(s.uniforms, ISLAK);
-  s.fragmentShader = (suTutar ? "#define SU_TUTAR\n" : "") + s.fragmentShader;
+  s.fragmentShader =
+    (suTutar ? "#define SU_TUTAR\n" : "") + (kar ? `#define KAR_PAYI ${kar.toFixed(2)}\n` : "") + s.fragmentShader;
   s.fragmentShader = s.fragmentShader
     .replace("#include <common>", `#include <common>${TANIM}`)
     .replace("#include <lights_physical_fragment>", SU)
-    .replace("#include <lights_fragment_maps>", KUP);
+    .replace("#include <lights_fragment_maps>", KUP)
+    // Kar tasin araligini doldurur
+    .replace(
+      "#include <aomap_fragment>",
+      THREE.ShaderChunk.aomap_fragment.replace(/aoMapIntensity/g, "(aoMapIntensity * (1.0 - karli))"),
+    );
 }

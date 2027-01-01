@@ -45,6 +45,25 @@ const TON = [undefined, 0xb9c4d6, 0xe0cdb4, 0xa9b0a4],
   /** Bu yagmurdan sonra semsiyeler acilir. */ SEMSIYE = 0.25,
   /** Ayni anda dusen en cok yaya. */ DUSEN_EN_COK = 4;
 
+const INCE = ["genc_erkek", "genc_kadin", "erkek_cocuk"],
+  KALIN: Record<string, number> = { montlu: 0.12, ceketli: 0.3, hirkali: 0.45, yelekli: 0.6, takim_elbiseli: 0.6 };
+/** Kisin ince, yazin kalin giyimli azalir; gecis mevsiminde hepsi birdir. */
+export const giysiPayi = (ad: string, derece: number) =>
+  derece < 11 ? (INCE.includes(ad) ? 0.4 : 1) : 1 + ((KALIN[ad] ?? 1) - 1) * Math.min(1, Math.max(0, (derece - 18) / 5));
+/** Kisin bere ve atki, yazin kimi kasket takar. Basortulu ve kasketlide yoktur. */
+export function mevsimlik(ad: string, no: number, derece: number): UstEsya[] {
+  const r = (t: number) => sabitRastgele(no, t),
+    l: UstEsya[] = [];
+  if (ad.startsWith("esarpli")) return l;
+  // Yelekli amcanin kasketi vardir
+  const bas = ad !== "yelekli";
+  if (derece < 11) {
+    if (bas && r(51) < 0.55) l.push("bere");
+    if (r(52) < 0.5) l.push("atki");
+  } else if (bas && derece > 22 && r(53) < (ad === "genc_kadin" || ad === "takim_elbiseli" ? 0.05 : 0.28)) l.push("sapka");
+  return l;
+}
+
 export class Insanlar {
   readonly grup = new THREE.Group();
   private kisi: Insan[] = [];
@@ -58,6 +77,7 @@ export class Insanlar {
   /** Kimin sokakta oldugu: kisi turunun bu saatteki payina gore sira. */ private sira: number[] = [];
   private yukDurusu = new Map<string, Map<string, THREE.Quaternion>>();
   /** 0..1 */ yagmur = 0;
+  /** Havanin sicakligi, derece; giysiyi belirler. */ sicaklik = 17;
   private constructor(
     readonly yuruyus: Yayalar,
     private modeller: InsanModeli[],
@@ -175,7 +195,7 @@ export class Insanlar {
     }
     let k = this.kol.get(p.model);
     if (!k) this.kol.set(p.model, (k = kolDurusu(p.model)));
-    p.tasi([]);
+    p.tasi(mevsimlik(KISILER[i % KISILER.length][0], i, this.sicaklik), i);
     const y = semsiyeYap(i, k.el);
     p.tut = k.q;
     p.grup.add(y);
@@ -193,6 +213,7 @@ export class Insanlar {
       if (yuk) l.push(yuk);
       p.tut = yuk && y.eylem !== "otur" ? this.yukKolu(p.model, yuk) : undefined;
     }
+    if (!this.semsiye.has(i)) l.push(...mevsimlik(KISILER[i % KISILER.length][0], i, this.sicaklik));
     p.tasi(l, i);
   }
   private yukKolu(m: InsanModeli, yuk: "torba" | "koli") {
@@ -205,7 +226,11 @@ export class Insanlar {
   private sirala() {
     const { saat, hafta, liste } = this.yuruyus;
     if (saat === undefined) return (this.sira = liste.map((_, i) => i));
-    const puan = liste.map((y, i) => (i + 0.5) / Math.max(0.01, rolPayi(y.rol ?? "calisan", saat, hafta)));
+    const puan = liste.map(
+      (y, i) =>
+        (i + 0.5) /
+        Math.max(0.01, rolPayi(y.rol ?? "calisan", saat, hafta) * giysiPayi(KISILER[i % KISILER.length][0], this.sicaklik)),
+    );
     this.sira = [];
     liste
       .map((_, i) => i)
