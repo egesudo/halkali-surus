@@ -520,7 +520,7 @@ export function simgeKur(
     if (al.t === "meydan") {
       const q = noktalar(al.p);
       if (!burada(ortalama(q))) continue;
-      const g = meydanKur(q, yol.yukseklik, bos);
+      const g = meydanKur(q, yol.yukseklik, bos, !!al.yalin);
       tas.push(...g.tas);
       celik.push(...g.celik);
       parlak.push(...g.su.map((s) => boyali(s, 0x2f5560)));

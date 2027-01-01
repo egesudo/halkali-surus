@@ -296,3 +296,10 @@ Ayrıntı: `docs/rapor-faz-8.md`.
 - Kayıt yerin adı, türü ve konumudur, sıra numarası değil - harita yeniden üretilince numaralar değişir
 - Fotoğraf yeri dolunca eskisi silinmez - oyuncunun işini oyun silmez
 - Yalnız açık veride adı olan yerler sayılır - uydurma ad gerçek kayıt gibi görünmesin
+
+## OSM paketi
+
+- Paket ikinci bir harita olarak çizilmez; ayrı kaynak dosyası olur, oyunla OSM kimliği üzerinden karşılaştırılır — kutusu oyunun haritasının içinde, aynı bina iki kez çizilirdi — yanlışsa GeoJSON'dan çizen katman sonradan eklenir
+- Sıfır noktası taşınmaz, iğne bugünkü düzende durur — kayıtlı konumlar, düzeltmeler ve sınamalar ona bağlı — yanlışsa bütün konumlar yeniden hesaplanır
+- Overpass'a ulaşılamayınca OpenStreetMap'in kendi sunucusu kullanılır ve çıktıda söylenir — aynı veritabanı — yanlışsa `npm run osm` Overpass açılınca kendiliğinden ona döner
+- Alan olarak çizilmiş yaya meydanına havuz ve saat konmaz, bank ve ağaç kasası bina duvarından 5 m uzakta durur — orada ne olduğunu harita söyler, cami kapısı açık kalmalı — yanlışsa yalnız eşya eksilir

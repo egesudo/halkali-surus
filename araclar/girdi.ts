@@ -15,7 +15,7 @@ import { daralt, type Yuzey } from "./zemin";
 
 /** Zemin hesabinin yan sureclere dosyayla gecen girdisi. */
 export type ZeminIsi = Pick<ReturnType<typeof zeminGirdisi>, "yollar" | "binalar" | "yuzey" | "gecit">;
-export function zeminGirdisi() {
+function binalariKur() {
   const h = oku("veri/ham"),
     d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) };
   // Tas doseli meydanlar: OSM parkinin etiketine alan turu eklenir
@@ -49,6 +49,16 @@ export function zeminGirdisi() {
       acikYerler(),
     );
   gozlemDenetle(gozlem, new Set(binalar.map((b) => b.kimlik)));
+  return { h, yuzey, yol, binalar };
+}
+/** Oyunun her OSM binasina verdigi yukseklik; gercek: haritada kati ya da yuksekligi yazili. */
+export function binaYukseklikleri(): Map<string, { h: number; gercek: boolean }> {
+  const { h, binalar } = binalariKur(),
+    tip = new Map(h.binalar.map((b) => [b.kimlik, b.tip]));
+  return new Map(binalar.map((b) => [`${tip.get(b.kimlik) ?? "ek"}/${b.kimlik}`, { h: b.h, gercek: b.gercek }]));
+}
+export function zeminGirdisi() {
+  const { h, yuzey, yol, binalar } = binalariKur();
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
   const dar = daralt(yol, binalar),
     geri = geriCek(binalar, dar);

@@ -271,12 +271,13 @@ export function meydanKur(
   p: Nokta[],
   kot: (x: number, z: number) => number,
   bos: (q: Nokta, r: number) => boolean,
+  yalin = false,
 ): MeydanSonucu {
   const s: MeydanSonucu = { tas: [], celik: [], su: [], engeller: [], agac: [], oturak: [] },
     o = ortalama(p),
     silindir = (r: number, h: number, q: Nokta, y: number, renk: number, n = 8, r2 = r) =>
       boyali(new THREE.CylinderGeometry(r2, r, h, n).rotateY(Math.PI / n).translate(q[0], kot(...q) + y + h / 2, q[1]), renk);
-  if (icinde(o, p) && bos(o, 3)) {
+  if (!yalin && icinde(o, p) && bos(o, 3)) {
     // Sekizgen havuz: distan ice kenar, su ve ortadaki tas canak
     const kenar = new THREE.Shape();
     for (let i = 0; i <= 8; i++) kenar.lineTo(2.6 * Math.cos((i * Math.PI) / 4), 2.6 * Math.sin((i * Math.PI) / 4));
@@ -296,7 +297,9 @@ export function meydanKur(
     s.su.push(new THREE.CircleGeometry(2.25, 16).rotateX(-Math.PI / 2).translate(o[0], kot(...o) + 0.42, o[1]));
     s.engeller.push({ x: o[0], z: o[1], r: 2.6, h: 0.6 });
   }
-  const uzak = [...icKenar(p, 6, 4)].sort((a, b) => uzaklik(b.q, o) - uzaklik(a.q, o)).find((k) => bos(k.q, 1));
+  const uzak = yalin
+    ? undefined
+    : [...icKenar(p, 6, 4)].sort((a, b) => uzaklik(b.q, o) - uzaklik(a.q, o)).find((k) => bos(k.q, 1));
   if (uzak) {
     const { q, a } = uzak,
       y = kot(...q);
@@ -325,7 +328,8 @@ export function meydanKur(
     s.engeller.push({ x: q[0], z: q[1], r: 0.3, h: 4 });
   }
   icKenar(p, 2.4, 5.5).forEach(({ q, a }, i) => {
-    if (!bos(q, 1.1) || (uzak && uzaklik(uzak.q, q) < 2.2) || uzaklik(q, o) < 4.4) return;
+    // Cami avlusunda ve bina onunde kapi yolu acik kalir
+    if (!bos(q, yalin ? 5 : 1.1) || (uzak && uzaklik(uzak.q, q) < 2.2) || uzaklik(q, o) < 4.4) return;
     const M = new THREE.Matrix4().makeRotationY(a).setPosition(q[0], kot(...q), q[1]),
       k = (w: number, h: number, d: number, x: number, y: number, z: number, r: number) =>
         boyali(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z).applyMatrix4(M), r);

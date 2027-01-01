@@ -14,6 +14,7 @@ export interface Yer {
   kaynak: Kaynak;
   guven: number;
   /** Binasi bilinen yer. */ bina?: number;
+  /** OSM nesnesi: node/123. */ osm?: string;
 }
 const turNo = (ad: string) => TURLER.findIndex((t) => t.ad === ad);
 /** Ayni yer sayilan iki kaydin en buyuk uzakligi; duvara uzaklik; bir binadaki en cok tur. */
@@ -53,6 +54,7 @@ export function osmYerleri(h: Ham): Yer[] {
         p: o.p.length > 2 ? ortalama(o.p) : o.p[0],
         kaynak: "osm",
         guven: 1,
+        ...(o.tip && { osm: `${o.tip}/${o.kimlik}` }),
         ...(o.etiket.building && { bina: o.kimlik }),
       },
     ];

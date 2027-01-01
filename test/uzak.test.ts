@@ -22,7 +22,7 @@ test("uzak sehir zemine oturur", () => {
     n = m.geometry.getAttribute("normal");
   let ust = 0,
     alt = 0;
-  for (let i = 0; i < p.count; i += 7) {
+  for (let i = 0; i < p.count; i++) {
     const y = p.getY(i) - A.oku(p.getX(i), p.getZ(i));
     // Duvar tabani yerin altinda, cati yerin ustunde
     if (n.getY(i) === 1 && y < 1) ust++;

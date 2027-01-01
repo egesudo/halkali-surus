@@ -55,6 +55,16 @@ test("meydan esyasi alanin icinde kalir ve ust uste binmez", () => {
     for (const [i, a] of s.engeller.entries())
       for (const b of s.engeller.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(a.r + b.r - 0.01);
   }
+  // Haritada yaya alani olan meydana havuz ve saat eklenmez
+  const y = meydanKur(
+    kare,
+    () => 0,
+    () => true,
+    true,
+  );
+  expect(y.su).toEqual([]);
+  expect(y.engeller.some((e) => e.h === 4 || e.r > 2)).toBe(false);
+  expect(y.agac.length).toBeGreaterThan(4);
 });
 test("carsi bolgesinde caddeye bakan bina dukkandir, arkadaki degil", () => {
   const b = (kimlik: number, z: number) => ({

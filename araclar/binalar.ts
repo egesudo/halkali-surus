@@ -58,6 +58,8 @@ const camiMi = (b: Oge) => b.etiket.building === "mosque" || b.etiket.amenity ==
 export function binaTuru(b: Oge, m2: number, cevre: { sanayi: boolean; kamu: boolean }): BinaTuru {
   const e = b.etiket;
   if (camiMi(b)) return "cami";
+  // Saat ya da can kulesi apartman degildir
+  if (e.man_made === "tower") return "kamu";
   if (KURUM.includes(e.amenity)) return "kamu";
   if (KONUT.includes(e.building)) return "konut";
   if (KAMU.includes(e.building)) return "kamu";

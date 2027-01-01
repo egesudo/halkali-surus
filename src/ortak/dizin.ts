@@ -2,8 +2,8 @@
 import { TURLER } from "./dukkan";
 import { sadeHarf } from "./yer";
 
-/** [ad, tur sirasi (DIZIN_TUR), x, z] */
-export type DizinKaydi = [ad: string, tur: number, x: number, z: number];
+/** [ad, tur sirasi (DIZIN_TUR), x, z, OSM nesnesi]. Son alan yalniz kaydi OpenStreetMap'te olanlarda vardir: "node/123". */
+export type DizinKaydi = [ad: string, tur: number, x: number, z: number, osm?: string];
 const DUKKAN: Record<string, string> = {
   market: "Market",
   bakkal: "Bakkal",
@@ -42,6 +42,10 @@ export const KAMU_TUR = [
   "İstasyon",
   "Spor sahası",
   "Sokak",
+  "Sağlık merkezi",
+  "Alışveriş merkezi",
+  "Kültür merkezi",
+  "İşletme",
 ] as const;
 /** Yerin turu, ekranda yazildigi gibi; once dukkan turleri. */
 export const DIZIN_TUR: string[] = [...TURLER.map((t) => DUKKAN[t.ad]), ...KAMU_TUR];

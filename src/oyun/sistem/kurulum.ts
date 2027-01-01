@@ -25,13 +25,16 @@ import { MEVSIM_ADLARI, type MevsimSecimi } from "../mevsim";
 import { isikDurumu, Zaman } from "../zaman";
 import { mevsimKur } from "./mevsim";
 import { Yolculuk } from "./yolculuk";
+import { izdusur } from "../../ortak/geo";
 import { Etkilesim } from "./etkilesim";
 import { Defter } from "../defter";
 import { Rehber } from "./rehber";
 import type { Baglam, Devam, Durum } from "./baglam";
 
-/** Baslangic: Yunus Emre Caddesi, kuzeye bakar. */
-export const BASLANGIC = { x: -447.4, z: -452, yon: Math.PI };
+/** Baslangic noktasi: veri/osm/map_anchor.geojson'daki igne, 1. Karadut Sokagi; oyuncu en yakin serite konur. */
+const IGNE = { enlem: 41.035503, boylam: 28.796936 },
+  [IGNE_X, IGNE_Z] = izdusur(IGNE.enlem, IGNE.boylam);
+export const BASLANGIC = { x: IGNE_X, z: IGNE_Z, yon: -0.46 };
 
 export interface Kurulum {
   b: Baglam;
