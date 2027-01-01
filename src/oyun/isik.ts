@@ -130,7 +130,7 @@ export class Isik {
       1 / (a.uzakGolge || 1),
     );
     this.birlesim?.dispose();
-    const b = (this.birlesim = new EffectComposer(this.r, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }));
+    const b = (this.birlesim = new EffectComposer(this.r, { frameBufferType: THREE.HalfFloatType, multisampling: a.ornek }));
     const w = this.r.domElement.clientWidth || 1,
       h = this.r.domElement.clientHeight || 1;
     b.addPass(new RenderPass(this.s, this.k));

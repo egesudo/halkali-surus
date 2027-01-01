@@ -96,6 +96,7 @@ export function tacMalzemesi(doku: THREE.Texture): THREE.MeshStandardMaterial {
     map: doku,
     vertexColors: true,
     alphaTest: 0.42,
+    alphaToCoverage: true,
     side: THREE.DoubleSide,
     roughness: 0.78,
     metalness: 0,

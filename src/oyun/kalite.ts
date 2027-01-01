@@ -11,6 +11,7 @@ export interface KaliteAyari {
   /** Oyuncunun farindan dusen golge. */ farGolgesi: boolean;
   /** Arac boyasinda cevre, islak yerde ekran yansimasi. */ yansima: boolean;
   /** Yagmur cizgisi sayisi. */ damla: number;
+  /** Coklu ornekleme: uzak pencere, tel ve cizgiler bir pikselden ince oldugunda titremesin. */ ornek: number;
   ao: boolean;
   isima: boolean;
   oran: number;
@@ -31,6 +32,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     farGolgesi: true,
     yansima: true,
     damla: 5200,
+    ornek: 4,
     ao: true,
     isima: true,
     oran: 1.5,
@@ -38,7 +40,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     yaricap: 480,
     yaya: 34,
     trafik: 46,
-    keskinlik: 8,
+    keskinlik: 16,
   },
   orta: {
     doku: "dusuk",
@@ -50,6 +52,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     farGolgesi: false,
     yansima: false,
     damla: 2200,
+    ornek: 2,
     ao: false,
     isima: false,
     oran: 1.5,
@@ -69,6 +72,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     farGolgesi: false,
     yansima: false,
     damla: 900,
+    ornek: 0,
     ao: false,
     isima: false,
     oran: 1,

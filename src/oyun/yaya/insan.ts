@@ -110,6 +110,7 @@ export class InsanModeli {
       const op = /opacity/i.test(m.name);
       if (op) {
         m.alphaTest = 0.4;
+        m.alphaToCoverage = true;
         m.transparent = false;
         m.side = THREE.DoubleSide;
       }
