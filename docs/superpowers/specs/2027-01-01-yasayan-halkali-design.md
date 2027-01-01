@@ -106,7 +106,9 @@ En büyük kazanç **Overture işletme verisidir**: bugün oyunda kullanılan 16
 | Overture, binalar | Eksik bina tabanı | ODbL | Kullanılıyor; **ek yükseklik vermediği ölçüldü** |
 | Overture, yerler | İşletme adı, türü, konumu | CDLA-Permissive 2.0, Apache 2.0, CC0 | Erişim denendi, çalışıyor |
 | Copernicus DEM | Arazi | Künyeyle serbest | Kullanılıyor |
-| Mapillary, KartaView, Wikimedia Commons | Sokak fotoğrafı | Çoğunlukla CC BY-SA | Ağ izni yok; kapsamı bilinmiyor |
+| Wikimedia Commons | Fotoğraf | Dosyaya göre, çoğunlukla CC BY-SA | Erişim var ama istek sınırına takıldı; 2,5 km içinde kayıt var, görülenler metro istasyonu panoları, sokak kapsamı bilinmiyor |
+| Mapillary | Sokak fotoğrafı | CC BY-SA | Ağ izni var; ücretsiz hesap anahtarı gerekiyor, kapsamı bilinmiyor |
+| KartaView | Sokak fotoğrafı | CC BY-SA | Ağ izni var; denemede yanıt vermedi |
 | Google, Yandex sokak görünümü | Fotoğraf | Kopyalama ve türetme izni yok | **Kullanılmayacak** |
 | Sahada çekilmiş fotoğraf | En doğru cephe bilgisi | Çekenin izni | İstenecek |
 
@@ -205,7 +207,7 @@ Claude tarafında:
 | superpowers | Kurulu | Plan, sınama ve hata ayıklama düzeni | Kullanılacak |
 | "Three.js Games and 3D Sites by Mint" | Kurulu değil; dizinde var, topluluk eklentisi | Tanımına göre 700 serbest (CC0) model arama | İsteğe bağlı; denenmedi |
 | "parallax-threejs" | Kurulu değil; dizinde var, topluluk eklentisi | Tanımına göre gölgelendirici hatası bulma, görüntü karşılaştırma | İsteğe bağlı; bugünkü sınamalar çoğunu yapıyor |
-| Ağ izni: Mapillary, KartaView, Wikimedia Commons | Kapalı | Lisanslı sokak fotoğrafı arama; Mapillary ayrıca ücretsiz anahtar ister | Yararlı; fotoğraf gelirse gerekmeyebilir |
+| Mapillary anahtarı | Yok | Lisanslı sokak fotoğrafı arama | İsteğe bağlı; yerinde çekilmiş fotoğraf gelirse gerekmez |
 
 ## N. Aşamalar
 
