@@ -35,11 +35,13 @@ export interface Kurulum {
   malzemeHazir: Promise<void>;
 }
 
+/** Oyun bu aracla baslar. */
+const ANA_ARAC: TasitAdi = "deville";
 const adresSecimi = (ad: string) => new URLSearchParams(location.search).get(ad);
 
 function ilkKimlik(devam?: Devam): Kimlik {
   if (devam?.kimlik) return devam.kimlik;
-  const ad = ((secenek("debug") && adresSecimi("tasit")) || "sedan") as TasitAdi;
+  const ad = ((secenek("debug") && adresSecimi("tasit")) || ANA_ARAC) as TasitAdi;
   return { ad, renk: new THREE.Color(ad === "sedan" ? 0x7d1a1d : TASITLAR[ad].renkler[0][0]), no: 7 };
 }
 

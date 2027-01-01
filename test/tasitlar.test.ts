@@ -75,6 +75,12 @@ const SINIF: Record<TasitAdi, [number, number][]> = {
     [10.5, 13.5],
     [1, 5],
   ],
+  deville: [
+    [3, 6],
+    [11, 16],
+    [11, 15],
+    [1.2, 6],
+  ],
   motosiklet: [
     [3.8, 7],
     [10.5, 16],
@@ -192,10 +198,11 @@ test("modeller: ucgen siniri, teker yerleri ayarla ayni, plaka ve surucu var", a
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder }),
     b = JSON.parse(readFileSync("public/varlik/model/tasit.json", "utf8")),
     no = (a: string) => b.palet.findIndex((q: { ad: string }) => q.ad === a);
-  for (const [s, en] of [
-    ["yuksek", 60000],
-    ["dusuk", 12000],
-    ["uzak", 5000],
+  // Ana arac sahnede tek ve hep yakin oldugu icin daha ayrintilidir
+  for (const [s, en, ana] of [
+    ["yuksek", 60000, 72000],
+    ["dusuk", 12000, 22000],
+    ["uzak", 5000, 9000],
   ] as const) {
     const l = (await io.read(`public/varlik/model/tasit-${s}.glb`)).getRoot().listMeshes();
     for (const t of Object.values(TASITLAR)) {
@@ -207,7 +214,7 @@ test("modeller: ucgen siniri, teker yerleri ayarla ayni, plaka ve surucu var", a
             .getCount() ?? 0) / 3,
         n = t.ayar.tekerler.length;
       expect(u("opak")).toBeGreaterThan(300);
-      expect(u("opak") + u("cam") + n * u("teker"), `${t.ad} ${s}`).toBeLessThanOrEqual(en);
+      expect(u("opak") + u("cam") + n * u("teker"), `${t.ad} ${s}`).toBeLessThanOrEqual(t.model === "deville" ? ana : en);
       const uv = l
           .find((m) => m.getName() === `${t.model}-opak`)!
           .listPrimitives()[0]

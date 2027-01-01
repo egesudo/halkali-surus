@@ -19,7 +19,7 @@ interface Dugum {
   z: number;
   k: number[];
 }
-interface Gecit {
+export interface Gecit {
   p: Nokta;
   a: number;
   g: number;

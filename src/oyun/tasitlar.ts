@@ -2,7 +2,7 @@
 import type { TasitAyari, TekerAyari } from "./fizik/arac";
 import type { KameraAyari } from "./kamera";
 
-export type TasitAdi = "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet";
+export type TasitAdi = "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet" | "deville";
 export interface TasitTanimi {
   ad: string;
   model: string;
@@ -88,6 +88,47 @@ const sedan: TasitAyari = {
   tutunma: 0.95,
 };
 export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
+  // Oyuncunun ana araci: V8, uc ileri otomatik, arkadan cekis, yumusak yay, dort kampana fren
+  deville: {
+    ad: "1964 Cadillac DeVille",
+    model: "deville",
+    renkler: [[0x0d4450, 1]],
+    olcu: { en: 2.02, boy: 5.72, yuk: 1.42 },
+    kamera: { uzak: 7.1, yuk: 1.5, goz: [1.2, 0.02] },
+    kapi: [1.5, 0.0],
+    ayar: {
+      kutle: 2100,
+      agirlikMerkezi: [0, 0.54, 0.34],
+      govde: [1.96, 0.72, 5.55, 0.68, -0.02],
+      eylemsizlik: [5300, 5700, 980],
+      tekerler: dort(0.79, 1.95, -1.34, 0.345, 2100, 0.34, {
+        cekis: "arka",
+        cokme: 0.15,
+        denge: [4500, 1500],
+        sonum: 0.36,
+        frenOn: 0.31,
+      }),
+      tork: [
+        [600, 390],
+        [1200, 460],
+        [2000, 510],
+        [2900, 530],
+        [3600, 495],
+        [4400, 405],
+        [5000, 290],
+        [5400, 0],
+      ],
+      vitesler: [2.48, 1.48, 1],
+      sonOran: 2.94,
+      geri: 2.08,
+      fren: 10600,
+      havaDirenci: 0.62,
+      maksAci: 0.64,
+      tutunma: 0.87,
+      atalet: 1.6,
+      devirler: { rolanti: 550, kesici: 5000, kalkis: 1800, yukari: [1900, 2700], asagi: [900, 1500], ara: 0.4 },
+    },
+  },
   sedan: {
     ad: "Sedan",
     model: "sedan",

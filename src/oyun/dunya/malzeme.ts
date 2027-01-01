@@ -81,6 +81,13 @@ float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float gr(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return gr(p)*.5+gr(p*2.13+7.)*.3+gr(p*4.7+19.)*.2;}`;
 
+/** Yaprak ve ot yatik bakista ayna gibi agarmaz: kenar parlamasi kisilir. */
+export const matYap = (s: { fragmentShader: string }) => {
+  s.fragmentShader = s.fragmentShader.replace(
+    "#include <lights_fragment_begin>",
+    "material.specularF90 *= 0.12; material.specularColor *= 0.6;\n#include <lights_fragment_begin>",
+  );
+};
 /** Cim rengi: yer ve uzerindeki ot kumeleri ayni yerde ayni rengi alir. */
 export const CIM_GLSL = /* glsl */ `
 vec3 cimRengi(vec2 p){float a=fb(p*.085),b=fb(p*.43+31.),c=gr(p*2.1+5.);vec3 r=mix(vec3(.052,.092,.020),vec3(.105,.150,.034),b*.75+c*.25);return mix(r,vec3(.215,.185,.082),smoothstep(.50,.72,a*.7+b*.3)*.7);}`;
@@ -247,6 +254,14 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vK
     CIM_GLSL,
   );
   leke("toprak");
+  {
+    const c = S("cim"),
+      once = c.onBeforeCompile;
+    c.onBeforeCompile = (s, r) => {
+      once.call(c, s, r);
+      matYap(s);
+    };
+  }
   // Bordur: renk ozniteligi sari-siyah boyayi tasir, asinma beton gosterir
   ekle(
     S("bordur"),

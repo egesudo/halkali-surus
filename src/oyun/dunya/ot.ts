@@ -1,7 +1,7 @@
 // Cimin uzerindeki ot kumeleri: kameranin cevresinde kayan kare izgara, tek cizim. Kare basina az sayida hucre yenilenir.
 import * as THREE from "three";
 import { sabitRastgele } from "../../ortak/geo";
-import { CIM_GLSL, ekle } from "./malzeme";
+import { CIM_GLSL, ekle, matYap } from "./malzeme";
 
 /** Hucre kenari, metre. */
 const HUCRE = 2;
@@ -21,7 +21,7 @@ function kume(): THREE.BufferGeometry {
       e = 0.1 + 0.16 * sabitRastgele(i, 6),
       c = Math.cos(a),
       s = Math.sin(a),
-      w = 0.011,
+      w = 0.0075,
       o = P.length / 3;
     for (const [y, g, d] of [
       [0, w, 0],
@@ -79,6 +79,7 @@ float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.3
     const once = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
       once.call(m, s, r);
+      matYap(s);
       s.fragmentShader = s.fragmentShader.replace(
         "#include <normal_fragment_begin>",
         "#include <normal_fragment_begin>\nnormal = normalize(vNormal);",
@@ -113,7 +114,7 @@ float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.3
             h = this.kot(x, z);
           if (h === undefined) this.mesh.setMatrixAt(y * this.a.n + q, this.bos);
           else {
-            const b = 0.1 + 0.17 * sabitRastgele(t, q * 4 + 2) ** 2;
+            const b = 0.07 + 0.13 * sabitRastgele(t, q * 4 + 2) ** 2;
             o.position.set(x, h - 0.01, z);
             o.rotation.y = sabitRastgele(t, q * 4 + 3) * 6.283;
             o.scale.set(0.8 + b * 2.2, b, 0.8 + b * 2.2);

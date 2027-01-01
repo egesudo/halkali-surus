@@ -42,7 +42,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     yaya: 34,
     trafik: 46,
     keskinlik: 16,
-    ot: { r: 24, n: 24 },
+    ot: { r: 20, n: 32 },
   },
   orta: {
     doku: "dusuk",

@@ -26,6 +26,7 @@ const IVME: Record<TasitAdi, number> = {
   kamyonet: 1.3,
   motosiklet: 2.1,
   otobus: 0.95,
+  deville: 1.7,
 };
 /** Dingil arasi, on tampon cikintisi, arka dingilin model merkezine uzakligi. */
 const DINGIL = (ad: TasitAdi): [number, number, number] => {

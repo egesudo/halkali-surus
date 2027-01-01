@@ -252,7 +252,7 @@ test("inilir, yurunur, yeniden binilir; ses acilir ve kapanir", async ({ page },
   await bas(/İn$/);
   await expect.poll(() => o((q) => !q.oy.arac)).toBe(true);
   const a = await o((q) => ({ x: q.oy.konum.x, z: q.oy.konum.z }));
-  await expect(page.getByRole("button", { name: /Bin: Sedan/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Bin: 1964 Cadillac DeVille/ })).toBeVisible();
   if (!telefon) {
     await page.keyboard.down("KeyA");
     await o((q) => q.ilerlet(1.5));
