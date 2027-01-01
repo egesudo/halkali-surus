@@ -269,13 +269,13 @@ export class GeceIsiklari {
   }
   ekle(
     ad: string,
-    direk: [number, number, number][],
+    direk: [number, number, number, number?][],
     pazar: number[],
     kot: (x: number, z: number) => number,
     binalar: Nokta[][] = [],
   ) {
     this.binalar.set(ad, binalar);
-    const l: Lamba[] = direk.map(([x, z, a]) => ({ x: x + 1.85 * Math.cos(a), z: z - 1.85 * Math.sin(a), y: kot(x, z) }));
+    const l: Lamba[] = direk.map(([x, z, a, y]) => ({ x: x + 1.85 * Math.cos(a), z: z - 1.85 * Math.sin(a), y: y ?? kot(x, z) }));
     for (let i = 0; i < pazar.length; i += 2)
       l.push({ x: pazar[i], z: pazar[i + 1], y: kot(pazar[i], pazar[i + 1]), gizli: true });
     this.parcalar.set(ad, l);

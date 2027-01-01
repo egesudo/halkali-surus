@@ -6,7 +6,7 @@ import { tuval } from "./tuval";
 /** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
 const ATLAS = { dukkan: [3, 1024, 136], yan: [6, 256, 178], apartman: [4, 384, 72] } as const;
 export type LevhaTuru =
-  "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali" | "hiz" | "park" | "pano";
+  "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali" | "hiz" | "park" | "pano" | "yon";
 
 // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
 type Yazi = (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => void;
@@ -139,89 +139,114 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
               f(128, 118, 150, 138);
               f(128, 118, 108, 138);
             })
-          : tur === "durak"
-            ? tuval(512, 256, (c, w, h) => {
-                c.fillStyle = "#17478c";
+          : tur === "yon"
+            ? tuval(1024, 408, (c, w, h) => {
+                // Mavi devlet yolu levhasi: beyaz cerceve, yerler ve ileri oku
+                c.fillStyle = "#f4f5f3";
                 c.fillRect(0, 0, w, h);
-                c.fillStyle = "#f3f4f2";
-                c.fillRect(0, 0, 128, h);
-                yazi(c, "D", 64, h / 2 + 8, 120, 170, "#17478c");
-                yazi(c, "OTOBÜS DURAĞI", 320, 62, 350, 40, "#cfe0f5");
-                yazi(c, metin.toLocaleUpperCase("tr"), 320, 150, 350, 62, "#ffffff");
+                c.fillStyle = "#14489a";
+                c.beginPath();
+                c.roundRect(9, 9, w - 18, h - 18, 26);
+                c.fill();
+                const l = metin.split("/");
+                l.forEach((s, i) => yazi(c, s, 600, (h * (i + 0.5)) / l.length + 6, 760, l.length > 1 ? 116 : 136, "#f6f7f5"));
+                c.fillStyle = "#f6f7f5";
+                c.beginPath();
+                for (const [x, y] of [
+                  [118, 66],
+                  [190, 168],
+                  [144, 168],
+                  [144, h - 62],
+                  [92, h - 62],
+                  [92, 168],
+                  [46, 168],
+                ])
+                  c.lineTo(x, y);
+                c.fill();
               })
-            : tur === "gar"
-              ? tuval(1024, 192, (c, w, h) => {
-                  c.fillStyle = "#f4f5f4";
+            : tur === "durak"
+              ? tuval(512, 256, (c, w, h) => {
+                  c.fillStyle = "#17478c";
                   c.fillRect(0, 0, w, h);
-                  c.fillStyle = "#1d3f86";
-                  c.fillRect(0, 0, w, 26);
-                  c.fillRect(0, h - 26, w, 26);
-                  yazi(c, metin.toLocaleUpperCase("tr"), w / 2, h / 2 + 4, w - 80, 118, "#1d3f86");
+                  c.fillStyle = "#f3f4f2";
+                  c.fillRect(0, 0, 128, h);
+                  yazi(c, "D", 64, h / 2 + 8, 120, 170, "#17478c");
+                  yazi(c, "OTOBÜS DURAĞI", 320, 62, 350, 40, "#cfe0f5");
+                  yazi(c, metin.toLocaleUpperCase("tr"), 320, 150, 350, 62, "#ffffff");
                 })
-              : tur === "kapali"
+              : tur === "gar"
                 ? tuval(1024, 192, (c, w, h) => {
-                    for (let i = -2; i < 12; i++) {
-                      c.fillStyle = i % 2 ? "#c21f26" : "#f3f2ee";
-                      c.beginPath();
-                      c.moveTo(i * 100, h);
-                      c.lineTo(i * 100 + 100, h);
-                      c.lineTo(i * 100 + 200, 0);
-                      c.lineTo(i * 100 + 100, 0);
-                      c.fill();
-                    }
-                    c.fillStyle = "#f3f2ee";
-                    c.fillRect(262, 40, 500, h - 80);
-                    yazi(c, "YOL KAPALI", w / 2, h / 2 + 4, 460, 88, "#1b1b1b");
+                    c.fillStyle = "#f4f5f4";
+                    c.fillRect(0, 0, w, h);
+                    c.fillStyle = "#1d3f86";
+                    c.fillRect(0, 0, w, 26);
+                    c.fillRect(0, h - 26, w, 26);
+                    yazi(c, metin.toLocaleUpperCase("tr"), w / 2, h / 2 + 4, w - 80, 118, "#1d3f86");
                   })
-                : tur === "hiz" || tur === "park"
-                  ? tuval(256, 256, (c, w) => {
-                      const daire = (r: number, f: string) => {
-                        c.fillStyle = f;
+                : tur === "kapali"
+                  ? tuval(1024, 192, (c, w, h) => {
+                      for (let i = -2; i < 12; i++) {
+                        c.fillStyle = i % 2 ? "#c21f26" : "#f3f2ee";
                         c.beginPath();
-                        c.arc(w / 2, w / 2, r, 0, 7);
+                        c.moveTo(i * 100, h);
+                        c.lineTo(i * 100 + 100, h);
+                        c.lineTo(i * 100 + 200, 0);
+                        c.lineTo(i * 100 + 100, 0);
                         c.fill();
-                      };
-                      c.fillStyle = "#c21722";
-                      c.fillRect(0, 0, w, w);
-                      daire(127, "#c21722");
-                      daire(98, tur === "hiz" ? "#f6f6f3" : "#1c4fa8");
-                      if (tur === "hiz") yazi(c, metin, w / 2, w / 2 + 8, 170, 138, "#111");
-                      else {
-                        c.strokeStyle = "#c21722";
-                        c.lineWidth = 26;
-                        c.beginPath();
-                        c.moveTo(58, 58);
-                        c.lineTo(w - 58, w - 58);
-                        c.stroke();
                       }
+                      c.fillStyle = "#f3f2ee";
+                      c.fillRect(262, 40, 500, h - 80);
+                      yazi(c, "YOL KAPALI", w / 2, h / 2 + 4, 460, 88, "#1b1b1b");
                     })
-                  : tur === "pano"
-                    ? tuval(1024, 536, (c, w, h) => {
-                        const [ad, alt, zemin, vurgu] = REKLAMLAR[Number(metin)].split("|"),
-                          g = c.createLinearGradient(0, 0, w, h);
-                        g.addColorStop(0, zemin);
-                        g.addColorStop(1, `#${new THREE.Color(zemin).multiplyScalar(0.55).getHexString()}`);
-                        c.fillStyle = g;
-                        c.fillRect(0, 0, w, h);
-                        // Kosede iri daireler ve altta vurgu seridi
-                        c.globalAlpha = 0.16;
-                        c.fillStyle = vurgu;
-                        for (const [x, y, r] of [
-                          [w * 0.94, h * 0.12, 210],
-                          [w * 0.8, h * 0.02, 130],
-                          [w * 0.04, h * 0.98, 170],
-                        ]) {
+                  : tur === "hiz" || tur === "park"
+                    ? tuval(256, 256, (c, w) => {
+                        const daire = (r: number, f: string) => {
+                          c.fillStyle = f;
                           c.beginPath();
-                          c.arc(x, y, r, 0, 7);
+                          c.arc(w / 2, w / 2, r, 0, 7);
                           c.fill();
+                        };
+                        c.fillStyle = "#c21722";
+                        c.fillRect(0, 0, w, w);
+                        daire(127, "#c21722");
+                        daire(98, tur === "hiz" ? "#f6f6f3" : "#1c4fa8");
+                        if (tur === "hiz") yazi(c, metin, w / 2, w / 2 + 8, 170, 138, "#111");
+                        else {
+                          c.strokeStyle = "#c21722";
+                          c.lineWidth = 26;
+                          c.beginPath();
+                          c.moveTo(58, 58);
+                          c.lineTo(w - 58, w - 58);
+                          c.stroke();
                         }
-                        c.globalAlpha = 1;
-                        c.fillStyle = vurgu;
-                        c.fillRect(0, h - 96, w, 96);
-                        yazi(c, ad, w / 2, h * 0.38, w - 90, 150, "#ffffff");
-                        yazi(c, alt, w / 2, h - 46, w - 70, 56, zemin);
                       })
-                    : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
+                    : tur === "pano"
+                      ? tuval(1024, 536, (c, w, h) => {
+                          const [ad, alt, zemin, vurgu] = REKLAMLAR[Number(metin)].split("|"),
+                            g = c.createLinearGradient(0, 0, w, h);
+                          g.addColorStop(0, zemin);
+                          g.addColorStop(1, `#${new THREE.Color(zemin).multiplyScalar(0.55).getHexString()}`);
+                          c.fillStyle = g;
+                          c.fillRect(0, 0, w, h);
+                          // Kosede iri daireler ve altta vurgu seridi
+                          c.globalAlpha = 0.16;
+                          c.fillStyle = vurgu;
+                          for (const [x, y, r] of [
+                            [w * 0.94, h * 0.12, 210],
+                            [w * 0.8, h * 0.02, 130],
+                            [w * 0.04, h * 0.98, 170],
+                          ]) {
+                            c.beginPath();
+                            c.arc(x, y, r, 0, 7);
+                            c.fill();
+                          }
+                          c.globalAlpha = 1;
+                          c.fillStyle = vurgu;
+                          c.fillRect(0, h - 96, w, 96);
+                          yazi(c, ad, w / 2, h * 0.38, w - 90, 150, "#ffffff");
+                          yazi(c, alt, w / 2, h - 46, w - 70, 56, zemin);
+                        })
+                      : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
   const l = new THREE.MeshStandardMaterial({
     map: d,
     roughness: tur === "dukkan" ? 0.5 : 0.35,

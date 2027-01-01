@@ -14,6 +14,7 @@ import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../arac/park";
 import { duraklar, kapilar } from "../yaya/ugrak";
+import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
@@ -185,6 +186,10 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    const bulvar = bulvarKur(p, yol, icerde, this.m, esya.engeller, esya.agac);
+    for (const o of bulvar.mesh) yol.gorsel.add(o);
+    esya.engeller.push(...bulvar.engeller);
+    esya.direk.push(...bulvar.direk);
     const levhalar = levhaKur(p, yol, icerde, arac, this.m, esya.engeller);
     for (const o of levhalar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...levhalar.engeller);

@@ -6,6 +6,7 @@ import { BOMBE, GECIT_BOYU } from "../../ortak/zemin";
 import { Arazi } from "../../ortak/arazi";
 import { bol, yasla } from "./bol";
 import { kotluYol } from "./kat";
+import type { DuvarUstu } from "./bulvar";
 import type { Malzemeler } from "./malzeme";
 import { boy, kenar, ornekle } from "./serit";
 
@@ -19,6 +20,7 @@ export interface YolSonucu {
   kot(x: number, z: number, ust?: number): number;
   asfaltta(x: number, z: number): boolean;
   yuzey: KotVerisi;
+  /** Kopru ve rampa duvarlarinin ustunde donanim yerleri. */ duvarUstu: DuvarUstu[];
   arazi: Arazi;
 }
 /** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim, 3 toprak, 0 oteki. */
@@ -214,7 +216,8 @@ export function yolKur(
     cs: number[] = [],
     arazi = baglam.arazi ?? new Arazi();
   if (!baglam.arazi) for (const p of [...parcalar, ...baglam.parcalar]) arazi.ekle(p.ad, p.e);
-  const asfalt = new Map<number, number>(),
+  const duvarUstu: DuvarUstu[] = [],
+    asfalt = new Map<number, number>(),
     carp = (y: Yigin, sinif = 1) => {
       const o = ck.length / 3;
       if (sinif) for (let i = 0; i < y.s.length; i += 3) asfalt.set(cs.length + i, sinif);
@@ -294,14 +297,14 @@ export function yolKur(
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
     const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt, Float32Array.from(cg));
-    for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp);
+    for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp, duvarUstu);
   }
   const kose = Float32Array.from(ck),
     sira = Uint32Array.from(cs),
     yuzey = kotDizini(kose, sira, asfalt, Float32Array.from(cg)),
     { yukseklik, kot, asfaltta } = kotCoklu([yuzey, ...baglam.kotlar], arazi);
   if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, { kot, yukseklik, arazi }, koy, gorsel);
-  return { gorsel, carpisma: { kose, sira }, yukseklik, kot, asfaltta, yuzey, arazi };
+  return { gorsel, carpisma: { kose, sira }, yukseklik, kot, asfaltta, yuzey, arazi, duvarUstu };
 }
 
 /** Bordur tasinin ust yuzune, en yakin yuz kosesinin uzunluk ve boya bilgisini tasir. */

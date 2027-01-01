@@ -1,4 +1,5 @@
 // Sokak direkleri, agaclar, cop konteynerleri ve dukkan onu esyalari.
+import { kolAcisi } from "./bulvar";
 import type { Koridor } from "./koridor";
 import * as THREE from "three";
 import { camKur, tacGeo, tacMalzemesi, tacSaati } from "./tac";
@@ -17,7 +18,7 @@ export interface Engel {
   h: number;
 }
 export interface EsyaPlani {
-  direk: [x: number, z: number, aci: number][];
+  /** y: ayagin mutlak kotu; yoksa zemin. */ direk: [x: number, z: number, aci: number, y?: number][];
   /** Ayni sokagin ardisik direkleri. */ hat: number[][];
   /** cins: 0 genis yaprakli, 1 fistik cami. */ agac: [x: number, z: number, olcek: number, aci: number, cins?: number][];
   konteyner: [x: number, z: number, aci: number][];
@@ -88,7 +89,7 @@ export function esyaPlani(
             if (!sira) e.hat.push((sira = []));
             sira.push(e.direk.length);
           }
-          e.direk.push([k[0], k[1], Math.atan2(q.y[1] * yn, -q.y[0] * yn)]);
+          e.direk.push([k[0], k[1], kolAcisi(q.y, yn)]);
           tut(k, 0.1, 8);
         }
       }
@@ -284,10 +285,12 @@ export class Esyalar {
       m: Object.fromEntries(
         KUCUK.map((k) => [
           k,
-          p[k].map(([x, z, a]) =>
+          p[k].map(([x, z, a, y]) =>
             k === "konteyner" || k === "kasa"
               ? yatir(kot, x, z, a)
-              : new THREE.Matrix4().makeRotationY(a).setPosition(x, k === "masa" ? tabanKot(kot, x, z, 0.6) : kot(x, z), z),
+              : new THREE.Matrix4()
+                  .makeRotationY(a)
+                  .setPosition(x, k === "masa" ? tabanKot(kot, x, z, 0.6) : (y ?? kot(x, z)), z),
           ),
         ]),
       ) as Record<Kucuk, THREE.Matrix4[]>,
