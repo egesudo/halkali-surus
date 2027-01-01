@@ -277,3 +277,13 @@ Ayrıntı ve sayılar: `docs/rapor-faz-6.md`.
 - Ambulans ayrı model değil, giydirilmiş minibüs - yeni model dosyası indirilmez
 - Yolcuyken oyuncunun gövdesi aracın içinde taşınır, yeni kamera yazılmadı - araç kameraları aynen kullanılır
 - Görünmeyen duraklara baştan bekleyen konur - otobüs boş durağa gelmez
+
+## Yaşayan Halkalı, Faz 7 (mevsim ve hava)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-7.md`.
+
+- Mevsim, yılın gününden okunan eğrilerdir; dört ayrı ayar tablosu yok - otomatikte günden güne sıçrama olmaz
+- Kar ayrı ağ değil, dış yüzeylerin gölgelendiricisinde örtü - çağrı sayısı artmaz
+- Dökülen yaprağın yerine aynı yüzlerde dal dokusu çizilir - ağaç modeli çoğalmaz
+- Kar yalnız kışın; karlı hava seçilince mevsim değişir - yazın kar gibi tutarsız hal kurulamaz
+- Tarayıcı sınamaları mevsimi adreste sabitler - sonuç günün tarihine bağlı kalmaz

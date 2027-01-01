@@ -1,9 +1,10 @@
-// Gunun saati: gunesin yeri, isigin rengi, yanan pencere ve lambalar. Nisan sonu, Halkali (41,03 kuzey, 28,79 dogu, UTC+3).
+// Gunun saati: gunesin yeri, isigin rengi, yanan pencere ve lambalar. Halkali (41,03 kuzey, 28,79 dogu, UTC+3).
 import * as THREE from "three";
 
 const R = Math.PI / 180,
   ENLEM = 41.03 * R,
-  EGIM = 12 * R,
+  /** Yer ekseninin egikligi. */ EKSEN = Math.sin(23.44 * R),
+  /** Gok gorselinin cekildigi gunler: nisan sonu. */ NISAN = Math.asin(Math.sin(12 * R) / EKSEN),
   OGLE = 13.07;
 /** Baslangic saati: gokyuzu gorselindeki gunes bu saatte yerindedir. */
 export const ILK_SAAT = 10.75;
@@ -13,14 +14,15 @@ export const saatYaz = (s: number) => {
   const d = Math.floor((((s % 24) + 24) % 24) * 60 + 1e-6);
   return `${String(Math.floor(d / 60)).padStart(2, "0")}:${String(d % 60).padStart(2, "0")}`;
 };
-/** Gunese dogru birim yon: x dogu, y yukari, z guney. */
-export function gunesYonu(saat: number, o = new THREE.Vector3()): THREE.Vector3 {
+/** Gunese dogru birim yon: x dogu, y yukari, z guney. boylam: gunesin tutulum boylami (mevsim). */
+export function gunesYonu(saat: number, boylam = NISAN, o = new THREE.Vector3()): THREE.Vector3 {
   const H = (saat - OGLE) * 15 * R,
-    c = Math.cos(EGIM);
+    e = Math.asin(EKSEN * Math.sin(boylam)),
+    c = Math.cos(e);
   return o.set(
     -c * Math.sin(H),
-    Math.sin(ENLEM) * Math.sin(EGIM) + Math.cos(ENLEM) * c * Math.cos(H),
-    -(Math.cos(ENLEM) * Math.sin(EGIM) - Math.sin(ENLEM) * c * Math.cos(H)),
+    Math.sin(ENLEM) * Math.sin(e) + Math.cos(ENLEM) * c * Math.cos(H),
+    -(Math.cos(ENLEM) * Math.sin(e) - Math.sin(ENLEM) * c * Math.cos(H)),
   );
 }
 /** Ay alcaktayken ve yeni ayda gece isiginin geldigi yon. */
@@ -32,9 +34,8 @@ export function ayDurumu(gun: number): { evre: number; aydinlik: number } {
   return { evre, aydinlik: (1 - Math.cos(evre * 2 * Math.PI)) / 2 };
 }
 /** Ay gunesten evresi kadar geride dolanir; ayni tutulum cizgisi uzerinde sayilir. */
-function ayYonu(saat: number, evre: number): THREE.Vector3 {
-  const boylam = Math.asin(Math.sin(EGIM) / Math.sin(23.44 * R)) + evre * 2 * Math.PI,
-    e = Math.asin(Math.sin(23.44 * R) * Math.sin(boylam)),
+function ayYonu(saat: number, evre: number, gunes: number): THREE.Vector3 {
+  const e = Math.asin(EKSEN * Math.sin(gunes + evre * 2 * Math.PI)),
     H = (saat - OGLE) * 15 * R - evre * 2 * Math.PI,
     c = Math.cos(e);
   return new THREE.Vector3(
@@ -231,8 +232,8 @@ export const icIsigi = (d: Pick<IsikDurumu, "parlaklik" | "lamba">): [number, nu
   1.0 * d.parlaklik + 0.3 * d.lamba + 0.12,
   2.2 * d.parlaklik * (1 - d.lamba),
 ];
-export function isikDurumu(saat: number, gun = 0): IsikDurumu {
-  const gunes = gunesYonu(saat),
+export function isikDurumu(saat: number, gun = 0, boylam = NISAN): IsikDurumu {
+  const gunes = gunesYonu(saat, boylam),
     h = Math.asin(THREE.MathUtils.clamp(gunes.y, -1, 1)) / R;
   let i = 1;
   while (i < TABLO.length - 1 && h > TABLO[i][0]) i++;
@@ -250,7 +251,7 @@ export function isikDurumu(saat: number, gun = 0): IsikDurumu {
       h,
     );
   const { evre, aydinlik } = ayDurumu(gun + q / 24),
-    ay = ayYonu(q, evre),
+    ay = ayYonu(q, evre, boylam),
     // Ay ufka yakinken ve inceyken gece isigi kaynagini yitirir; kaybi gokyuzu isigi karsilar
     ayPayi =
       h > -3

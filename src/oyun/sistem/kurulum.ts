@@ -21,7 +21,9 @@ import { ParkAraclari } from "../arac/park-araclari";
 import { Ses } from "../ses";
 import { TASITLAR, type TasitAdi } from "../arac/tasitlar";
 import { secenek } from "../yukle";
+import { MEVSIM_ADLARI, type MevsimSecimi } from "../mevsim";
 import { isikDurumu, Zaman } from "../zaman";
+import { mevsimKur } from "./mevsim";
 import { Yolculuk } from "./yolculuk";
 import { Etkilesim } from "./etkilesim";
 import { Rehber } from "./rehber";
@@ -185,14 +187,16 @@ export async function kur(
     zaman.akis = false;
   }
   zaman.gun = devam?.gun ?? 0;
-  const istenenHava = adresSecimi("hava") ?? "",
-    hava = havaBaslat(istenenHava in HAVA_ADLARI ? (istenenHava as HavaSecimi) : secim.hava, devam?.hava);
+  const istenenMevsim = adresSecimi("mevsim") ?? "",
+    mevsim = mevsimKur(istenenMevsim in MEVSIM_ADLARI ? (istenenMevsim as MevsimSecimi) : secim.mevsim),
+    istenenHava = adresSecimi("hava") ?? "",
+    hava = havaBaslat(istenenHava in HAVA_ADLARI ? (istenenHava as HavaSecimi) : secim.hava, devam?.hava, mevsim);
   oy.surusSec({
     yardim: secim.yardim,
     elle: secim.vites === "elle",
-    zemin: (x, z, y) => zeminTutusu(cevre.zeminSinifi(x, z, y + 0.4), hava.islak),
+    zemin: (x, z, y) => zeminTutusu(cevre.zeminSinifi(x, z, y + 0.4), hava.islak, hava.ortu, hava.buz),
   });
-  const gun = havaUygula(isikDurumu(zaman.saat, zaman.gun), hava);
+  const gun = havaUygula(isikDurumu(zaman.saat, zaman.gun, mevsim.boylam), hava);
   isik.saat(gun);
   f.adim();
 
@@ -212,6 +216,7 @@ export async function kur(
     gece,
     zaman,
     hava,
+    mevsim,
     girdi,
     kol: new OyunKolu(girdi),
     bildir,

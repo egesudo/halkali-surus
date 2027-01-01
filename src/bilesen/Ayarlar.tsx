@@ -2,6 +2,7 @@
 import { YOGUNLUK, type Ayar, type Yogunluk } from "@/oyun/ayarlar";
 import { HAVA_ADLARI, type HavaSecimi } from "@/oyun/hava";
 import { kartUyarisi, type EkranKarti } from "@/oyun/goruntu/ekran-karti";
+import { MEVSIM_ADLARI, type MevsimSecimi } from "@/oyun/mevsim";
 import { saatYaz } from "@/oyun/zaman";
 import s from "./Ayarlar.module.css";
 
@@ -58,6 +59,18 @@ export default function Ayarlar({
         <input type="checkbox" checked={a.akis} onChange={(e) => degis({ akis: e.target.checked })} />
         Zaman ilerlesin
       </label>
+      <fieldset className={s.goruntu}>
+        <legend>Mevsim</legend>
+        <div className={s.sec}>
+          {(Object.entries(MEVSIM_ADLARI) as [MevsimSecimi, string][]).map(([v, ad]) => (
+            <label key={v}>
+              <input type="radio" name="mevsim" checked={a.mevsim === v} onChange={() => degis({ mevsim: v })} />
+              <span>{ad}</span>
+            </label>
+          ))}
+        </div>
+        <p>Otomatik, bugünün tarihini izler. Kar yalnız kışın yağar; hemen görmek için havadan Karlı seç.</p>
+      </fieldset>
       <fieldset className={s.goruntu}>
         <legend>Hava</legend>
         <div className={s.sec}>

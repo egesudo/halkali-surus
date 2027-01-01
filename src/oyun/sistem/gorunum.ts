@@ -7,7 +7,7 @@ import { ISLAK } from "../goruntu/yansima/islak";
 import { aracCizimi } from "../arac/tasit";
 import { odaYeri } from "../dunya/ic-mekan";
 import { GECE } from "../goruntu/gece";
-import { IC_ISIK } from "../dunya/malzeme";
+import { IC_ISIK, OT_MEVSIM } from "../dunya/malzeme";
 import { icIsigi, isikDurumu } from "../zaman";
 import type { Baglam } from "./baglam";
 
@@ -15,6 +15,7 @@ export class GorunumSistemi {
   /** L tusuyla secilen far; hava tam kararip acilinca unutulur. */
   private farSecimi?: boolean;
   private yagmur?: Yagmur;
+  private kar?: Yagmur;
   private basamak = "";
   private goz = new THREE.Vector3();
   private hiz = new THREE.Vector3();
@@ -23,7 +24,9 @@ export class GorunumSistemi {
   constructor(private b: Baglam) {
     b.kapatilacak.push(() => {
       this.yagmur?.kapat();
+      this.kar?.kapat();
       ISLAK.suHali.value.set(0, 0, 0, 0);
+      ISLAK.karHali.value.set(0, 0, 0, 0);
     });
   }
   farDegis = () => {
@@ -40,8 +43,8 @@ export class GorunumSistemi {
       { zaman, gece, k, trafik, oy, saat } = b,
       once = b.gun.far > 0.5;
     zaman.ilerle(dt);
-    b.hava.ilerle(dt, zaman.akis);
-    const D = (b.gun = havaUygula(isikDurumu(zaman.saat, zaman.gun), b.hava));
+    b.hava.ilerle(dt, zaman.akis, b.gun.gunes.y);
+    const D = (b.gun = havaUygula(isikDurumu(zaman.saat, zaman.gun, b.mevsim.boylam), b.hava));
     if (once !== D.far > 0.5) this.farUnut();
     b.isik.saat(D);
     const ic = icIsigi(D);
@@ -72,19 +75,25 @@ export class GorunumSistemi {
     ISLAK.suHali.value.x = hava.islak;
     ISLAK.suHali.value.y = hava.yagmur;
     ISLAK.suHali.value.w = gun.kapali;
+    ISLAK.karHali.value.set(hava.ortu, hava.buz, 0, 0);
+    OT_MEVSIM.value.w = hava.ortu;
     isik.merkez.copy(oy.konum);
-    if (b.trafik) b.trafik.t.hizCarpani = 1 - 0.22 * hava.yagmur - 0.25 * hava.sis;
+    if (b.trafik) b.trafik.t.hizCarpani = 1 - 0.22 * hava.yagmur - 0.25 * hava.sis - 0.3 * hava.ortu - 0.12 * hava.buz;
     if (this.basamak !== secici.basamak) {
       this.basamak = secici.basamak;
       this.yagmur?.kapat();
-      this.yagmur = new Yagmur(AYARLAR[secici.basamak].damla);
-      b.s.add(this.yagmur.mesh);
+      this.kar?.kapat();
+      const n = AYARLAR[secici.basamak].damla;
+      this.yagmur = new Yagmur(n);
+      this.kar = new Yagmur(Math.round(n * 1.4), true);
+      b.s.add(this.yagmur.mesh, this.kar.mesh);
     }
     if (dt > 0) this.hiz.copy(k.position).sub(this.goz).divideScalar(dt);
     if (this.hiz.lengthSq() > 60 * 60) this.hiz.set(0, 0, 0);
     this.goz.copy(k.position);
-    if (hava.yagmur > 0 && b.sayac % 12 === 0) this.ortulu = b.f.isin(k.position, { x: 0, y: 1, z: 0 }, 14) !== null;
+    if (hava.yagmur + hava.kar > 0 && b.sayac % 12 === 0) this.ortulu = b.f.isin(k.position, { x: 0, y: 1, z: 0 }, 14) !== null;
     this.yagmur!.guncelle(dt, k.position, this.hiz, hava.yagmur, this.ortulu, gun.sis, 0.05 * gun.lamba);
+    this.kar!.guncelle(dt, k.position, this.hiz, hava.kar, this.ortulu, gun.sis, 0.05 * gun.lamba);
   }
   tasitlariCiz = (oran: number) => {
     const { cizer, k, oy, trafik, park, gun, secici, ek } = this.b;

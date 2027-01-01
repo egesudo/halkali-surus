@@ -186,6 +186,7 @@ export class ParkAraclari {
     a.oynadi = true;
     a.cizim.direksiyon = direksiyon;
     a.cizim.hasar = hasar;
+    a.cizim.karsiz = true;
     if (ad === "motosiklet") a.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.13));
     this.birakilan.push(a);
     if (this.birakilan.length > BIRAKILAN_EN_COK) this.govdeSil(this.birakilan.shift()!);

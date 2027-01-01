@@ -1,10 +1,10 @@
-// Yayanin ustundeki kucuk esya: telefon, torba, koli, okul cantasi. Bicimler ortaktir, yeri bedene gore bir kez olculur.
+// Yayanin ustundeki kucuk esya: telefon, torba, koli, okul cantasi, bere, atki, sapka. Bicimler ortaktir, yeri bedene gore bir kez olculur.
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { InsanModeli } from "./insan";
 
-export type UstEsya = "telefon" | "telefonda" | "torba" | "koli" | "canta";
+export type UstEsya = "telefon" | "telefonda" | "torba" | "koli" | "canta" | "bere" | "atki" | "sapka";
 const boya = (g: THREE.BufferGeometry, r: number) => {
   const c = new THREE.Color(r),
     q = g.index ? g.toNonIndexed() : g;
@@ -67,8 +67,38 @@ const BICIM: Record<UstEsya, () => THREE.BufferGeometry[]> = {
     kutu(0.24, 0.012, 0.155, 0, 0.1, -0.092, 0x444444),
     halka(0.035, 0.008, 0, 0.195, -0.06, 0x555555),
   ],
+  // Basin ortasina gore: kubbe ve katlanan kenar
+  bere: () => [
+    boya(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.53).scale(0.107, 0.137, 0.124), 0xffffff),
+    boya(new THREE.CylinderGeometry(0.109, 0.111, 0.045, 18, 1, true).scale(1, 1, 1.15).translate(0, 0.004, 0), 0xc4c4c4),
+  ],
+  atki: () => [
+    boya(new THREE.TorusGeometry(0.08, 0.031, 8, 18).rotateX(Math.PI / 2 - 0.28).scale(1.02, 1.1, 1.05), 0xffffff),
+    boya(
+      new THREE.TorusGeometry(0.086, 0.028, 8, 18)
+        .rotateX(Math.PI / 2 - 0.12)
+        .scale(1, 1.1, 1.05)
+        .translate(0, -0.03, 0.004),
+      0xdadada,
+    ),
+  ],
+  sapka: () => [
+    boya(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.108, 0.125, 0.124), 0xffffff),
+    boya(
+      new THREE.CylinderGeometry(0.095, 0.095, 0.008, 16, 1, false, -Math.PI / 2, Math.PI)
+        .scale(1, 1, 1.05)
+        .rotateX(0.14)
+        .translate(0, 0.006, 0.105),
+      0xd9d9d9,
+    ),
+  ],
 };
-const RENK: Partial<Record<UstEsya, number[]>> = { canta: [0x2b4a7d, 0xa23b3b, 0x3f6f4f, 0x2a2b30, 0x6b3f7a] };
+const RENK: Partial<Record<UstEsya, number[]>> = {
+  canta: [0x2b4a7d, 0xa23b3b, 0x3f6f4f, 0x2a2b30, 0x6b3f7a],
+  bere: [0x2a2c33, 0x6e2b2f, 0x5c5f66, 0x24395c, 0x7a6a4f],
+  atki: [0x7c2f33, 0x3d4756, 0x8b7b5c, 0x2c2f36, 0x4a5d46],
+  sapka: [0xd8d2c2, 0x2b3a55, 0x8f2f2f, 0x3a3c40],
+};
 const GEO = new Map<UstEsya, THREE.BufferGeometry>(),
   MT = new Map<number, THREE.Material>();
 export function ustEsya(ad: UstEsya, no: number): THREE.Mesh {
@@ -79,10 +109,23 @@ export function ustEsya(ad: UstEsya, no: number): THREE.Mesh {
   if (!m) MT.set(renk, (m = new THREE.MeshStandardMaterial({ color: renk, vertexColors: true, roughness: 0.82 })));
   const o = new THREE.Mesh(g, m);
   o.name = `yuk-${ad}`;
-  o.castShadow = ad === "torba" || ad === "koli" || ad === "canta";
+  o.castShadow = ad !== "telefon" && ad !== "telefonda";
   return o;
 }
 
+/** Durustaki bedenin kosula uyan koselerinin kutusu. */
+function kose(ic: THREE.Object3D, al: (q: THREE.Vector3) => boolean): THREE.Box3 {
+  const k = new THREE.Box3(),
+    q = new THREE.Vector3();
+  ic.traverse((o) => {
+    const s = o as THREE.SkinnedMesh;
+    if (!s.isSkinnedMesh) return;
+    s.skeleton.update();
+    for (let i = 0; i < s.geometry.attributes.position.count; i++)
+      if (al(s.getVertexPosition(i, q).applyMatrix4(s.matrixWorld))) k.expandByPoint(q);
+  });
+  return k;
+}
 /** Esyanin baglanacagi kemik ve kemige gore yeri; model basina bir kez olculur. */
 export interface Baglama {
   kemik: string;
@@ -121,6 +164,23 @@ export function baglama(model: InsanModeli, ad: UstEsya): Baglama {
     const o = yer("Spine2"),
       n = yer("Neck");
     M.makeScale(1, model.boy / 1.75, 1).setPosition(0, (o.y + n.y) / 2 - 0.06, o.z - 0.06);
+  } else if (ad === "bere" || ad === "sapka") {
+    kemik = "Bip01_Head";
+    const b = yer("Head"),
+      bas = kose(ic, (q) => q.y > b.y && Math.hypot(q.x - b.x, q.z - b.z) < 0.17),
+      // Sapkanin oturdugu dilim: kas hizasindan tepeye
+      d = kose(ic, (q) => q.y > bas.max.y - 0.11 && Math.hypot(q.x - b.x, q.z - b.z) < 0.17),
+      o = d.getCenter(new THREE.Vector3()),
+      w = d.getSize(new THREE.Vector3());
+    M.makeScale((w.x / 2 + 0.007) / 0.107, 0.94, Math.min(1.1, (w.z / 2 + 0.007) / 0.124)).setPosition(
+      o.x,
+      bas.max.y - 0.112,
+      o.z,
+    );
+  } else if (ad === "atki") {
+    kemik = "Bip01_Neck";
+    const n = yer("Neck");
+    M.setPosition(n.x, n.y + 0.012, n.z + 0.014);
   } else {
     kemik = "Bip01_L_Hand";
     M.setPosition(avuc("L"));

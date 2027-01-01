@@ -6,7 +6,7 @@ import { TAHTALAR } from "./dukkan-yuzu";
 import { kolAcisi } from "./bulvar";
 import type { Koridor } from "./koridor";
 import * as THREE from "three";
-import { camKur, tacGeo, tacMalzemesi, tacSaati } from "./tac";
+import { camKur, tacGeo, tacGolgesi, tacMalzemesi, tacSaati } from "./tac";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noktalar } from "../../ortak/bicim";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
@@ -219,6 +219,8 @@ export interface AgacModeli {
 }
 export class Esyalar {
   readonly grup = new THREE.Group();
+  private yaprakGolge?: THREE.Material;
+  /** Uzak agac resmini yeniden ceker. */ private resimler: (() => void)[] = [];
   private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; cins: 0 | 1; yerel: THREE.Matrix4; renkli: boolean }[] = [];
   private kucuk: { o: THREE.InstancedMesh; ad: Kucuk; kat: number }[] = [];
   private parcalar = new Map<
@@ -339,7 +341,9 @@ export class Esyalar {
   /** Agac modeli ve yaprak dokusu indikten sonra cagrilir; uzaktakiler icin tek kare resim cekilir. */
   agacKur(yakin: THREE.Object3D, orta: THREE.Object3D, yaprak: THREE.Texture, r: THREE.WebGLRenderer) {
     const mt = tacMalzemesi(yaprak);
-    this.atik.push(mt, yaprak);
+    mt.userData.kar = 0.8;
+    this.yaprakGolge = tacGolgesi(yaprak);
+    this.atik.push(mt, yaprak, this.yaprakGolge);
     // Yapraksiz govde ve dallar modelden gelir; yaprak kumeleri modelin kendi yapraklarinin yerine oturur
     const ayir = (o: THREE.Object3D) => {
       const govde: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4][] = [],
@@ -374,6 +378,10 @@ export class Esyalar {
     ]);
     this.son.x = 1e9;
   }
+  /** Mevsim degisince uzaktaki agaclarin resmi yenilenir. */
+  mevsim() {
+    this.resimler.forEach((f) => f());
+  }
   private turKur(
     cins: 0 | 1,
     mt: THREE.Material,
@@ -386,7 +394,10 @@ export class Esyalar {
         i.castShadow = i.receiveShadow = true;
         i.frustumCulled = false;
         i.name = g === tac ? "yaprak" : "govde";
-        if (g === tac) i.onBeforeRender = tacSaati;
+        if (g === tac) {
+          i.onBeforeRender = tacSaati;
+          i.customDepthMaterial = this.yaprakGolge;
+        }
         this.agac.push({ ornek: i, tur: tur as 0 | 1, cins, yerel, renkli: g === tac });
         this.grup.add(i);
         this.atik.push(i, ...(g === tac ? [tac] : []));
@@ -411,13 +422,17 @@ export class Esyalar {
       k = new THREE.OrthographicCamera(-en / 2, en / 2, b.y / 2, -b.y / 2, 0.1, 50);
     k.position.set(ort.x, ort.y, ort.z + 20);
     s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a78, 3.1));
-    const eski = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.autoUpdate] as const;
-    r.setRenderTarget(h);
-    r.setClearColor(0x3f5230, 0);
-    r.clear();
-    r.render(s, k);
-    r.setRenderTarget(eski[0]);
-    r.setClearAlpha(eski[1]);
+    const cek = () => {
+      const eski = [r.getRenderTarget(), r.getClearAlpha()] as const;
+      r.setRenderTarget(h);
+      r.setClearColor(0x3f5230, 0);
+      r.clear();
+      r.render(s, k);
+      r.setRenderTarget(eski[0]);
+      r.setClearAlpha(eski[1]);
+    };
+    cek();
+    this.resimler.push(cek);
     // Arka yuz ayri levhadir: cift yuzlu malzeme normali ters cevirip agaci karartir
     const levha = new THREE.PlaneGeometry(en, b.y).translate(0, ort.y, 0),
       g = mergeGeometries(

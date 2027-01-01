@@ -171,14 +171,16 @@ export class SokakSistemi {
       })),
     ];
     if (insanlar) {
-      insanlar.yagmur = b.hava.yagmur;
+      insanlar.yagmur = b.hava.yagmur + 0.35 * b.hava.kar;
+      insanlar.sicaklik = b.mevsim.sicaklik;
+      insanlar.yuruyus.kotuHava = b.hava.yagmur > 0.2 || b.hava.ortu > 0.2;
       insanlar.yuruyus.saat = b.zaman.saat;
       insanlar.yuruyus.hafta = b.zaman.hafta;
       insanlar.yuruyus.dolu2 = b.oturma;
     }
     insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * YOGUNLUK[b.yogunluk].k * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);
-    yasam.yagmur(b.hava.yagmur);
+    yasam.yagmur(Math.max(b.hava.yagmur, b.hava.kar, b.hava.ortu));
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
     if (!kisi) return;
     const y = oy.yuruyen,

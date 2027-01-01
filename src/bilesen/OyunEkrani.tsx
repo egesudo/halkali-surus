@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ayarOku, ayarYaz, ILK_AYAR, type Ayar } from "@/oyun/ayarlar";
+import { ayarOku, ayarYaz, havaMevsim, ILK_AYAR, type Ayar } from "@/oyun/ayarlar";
 import type { Devam, Durum, Oyun } from "@/oyun/oyun";
 import { metin } from "@/oyun/olcum";
 import Ayarlar from "./Ayarlar";
@@ -108,8 +108,9 @@ export default function OyunEkrani() {
   const kapat = useCallback(() => {
       oyunPenceresi.current?.close();
     }, []),
-    degis = (y: Partial<Ayar>) => {
-      const n = { ...a, ...y };
+    degis = (istek: Partial<Ayar>) => {
+      const y = havaMevsim(a, istek),
+        n = { ...a, ...y };
       setA(n);
       if (y.saat !== undefined) setSaat(y.saat);
       oyun.current?.ayarla(y);

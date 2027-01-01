@@ -72,9 +72,10 @@ export class Otlar {
       `${CIM_GLSL}\nvarying float vBoyu;`,
       { otZaman: this.zaman, otMenzil: this.menzil },
       `vBoyu=position.y;{vec3 ip=instanceMatrix[3].xyz;float k=1.-smoothstep(otMenzil*.62,otMenzil*.97,distance(ip.xz,cameraPosition.xz));
-float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.35+ip.z*.2),cos(otZaman*1.3+ip.z*.4))+e*.5*sin(otZaman*5.+ip.x*3.);transformed*=k;}`,
-      "\nuniform float otZaman;uniform float otMenzil;varying float vBoyu;",
+float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.35+ip.z*.2),cos(otZaman*1.3+ip.z*.4))+e*.5*sin(otZaman*5.+ip.x*3.);transformed.y*=otMevsim.z;transformed*=k*(1.-.7*smoothstep(.3,.95,otMevsim.w));}`,
+      "\nuniform float otZaman;uniform float otMenzil;uniform vec4 otMevsim;varying float vBoyu;",
     );
+    m.userData.kar = 0.75;
     // Yapragin arka yuzu de gogu gorur: normal cevrilmez
     const once = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
