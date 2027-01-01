@@ -62,9 +62,10 @@ export class Yayalar {
       l.es = b;
       y.lider = a;
       l.dogal = y.dogal = Math.min(l.dogal, y.dogal);
-      this.ugrakBirak(l);
+      // Kapi icinde kurulan artik ikilidir, kapiya ugramaz: disarida bir yere alinir
+      if (l.ugrak) this.yerlestir(l, merkez, 8, 62);
+      if (!this.yanina(y, l) && y.ugrak) this.yerlestir(y, merkez, 8, 62);
       this.ugrakBirak(y);
-      this.yanina(y, l);
     }
   }
   /** Ag degisti: yuklenen ve silinen parcalar. Yolu silinen yaya yeniden yerlestirilir. */
@@ -610,7 +611,7 @@ export class Yayalar {
           if (t >= 0 && !yolda) {
             y.son = y.hedef;
             y.hedef = t;
-          }
+          } else if (!yolda) this.don(y, y.hedef);
         }
       } else y.takili = Math.max(0, y.takili - dt * 0.5);
       y.gercek = Math.hypot(nx - y.x, nz - y.z) / dt;
@@ -627,19 +628,24 @@ export class Yayalar {
     this.don(y);
   }
   /** Kacistan sonra en yakin ulasilabilir dugume doner. */
-  private don(y: Yaya) {
+  /** En yakin acik dugume yonelir; `haric` az once onu kapali cikan hedeftir. */
+  private don(y: Yaya, haric = -1) {
     // Yakindan uzaga ilk acik yol; aday sayisi sinirli: butun semti yoklamak kareyi 300 ms durduruyordu
     const aday: [u: number, i: number][] = [];
     for (const i of this.dolu) {
       const d = this.ag.dugum[i],
         u = Math.hypot(d.x - y.x, d.z - y.z);
-      if (u > 0.6 && u < DON_UZAK) aday.push([u, i]);
+      if (i !== haric && u > 0.6 && u < DON_UZAK) aday.push([u, i]);
     }
     aday.sort((a, b) => a[0] - b[0]);
     const acik = ([u, i]: [number, number]) => {
       const d = this.ag.dugum[i];
-      for (let t = 0.4; t < u; t += 0.5)
-        if (this.ag.asfaltta(y.x + ((d.x - y.x) * t) / u, y.z + ((d.z - y.z) * t) / u)) return false;
+      for (let t = 0.4; t < u; t += 0.5) {
+        const x = y.x + ((d.x - y.x) * t) / u,
+          z = y.z + ((d.z - y.z) * t) / u;
+        // Takildiktan sonra duvara da bakilir; yoksa ayni engelin arkasindaki komsu dugum secilir
+        if (this.ag.asfaltta(x, z) || (haric >= 0 && this.ag.dolu(x, z, 0.16))) return false;
+      }
       return true;
     };
     const no = aday.slice(0, DON_ADAY).find(acik)?.[1] ?? y.hedef;

@@ -120,7 +120,8 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
       ],
       vitesler: [2.48, 1.48, 1],
       sonOran: 2.94,
-      geri: 2.08,
+      // Gercegi 2,08; geri hizi sokakta sakin kalsin diye kisa
+      geri: 3.8,
       fren: 10600,
       havaDirenci: 0.62,
       maksAci: 0.64,

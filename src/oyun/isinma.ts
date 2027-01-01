@@ -24,7 +24,13 @@ export class Isinma {
     r.setRenderTarget(this.tampon());
     let biter: Promise<unknown>;
     try {
-      biter = r.compileAsync(o, this.k, o === s ? undefined : s);
+      const hedef = o === s ? undefined : s;
+      // Arka planda derleyemeyen kartta compileAsync her cagrida konsola uyari yazar; orada dogrudan derlenir
+      if (r.extensions.has("KHR_parallel_shader_compile")) biter = r.compileAsync(o, this.k, hedef);
+      else {
+        r.compile(o, this.k, hedef);
+        biter = Promise.resolve();
+      }
     } finally {
       r.setRenderTarget(eski);
     }

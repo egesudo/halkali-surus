@@ -179,3 +179,14 @@ Kullanıcı uzaktayken onun önceden verdiği onayla alınan kararlar. Her satı
 - İki rampanın köşede bıraktığı kama asfaltla dolar, dışı duvarla kapanır; geniş yolun dar yola bağlandığı alın da kapanır
 - Hemen ötesinde (1,6 m) aynı yükseklikte yol süren yere duvar gelmez - ilk denemede yolun ortasında kısa duvar parçaları kalmış, otobüsü durdurmuştu
 - `test/kenar.test.ts` açık kenarı ve şeride taşan duvarı ölçer - geri gelirse test kırmızı olur
+
+## Aşama 10 (motor yükseltmesi ve DeVille)
+
+Ayrıntı ve ölçümler: `docs/rapor-asama-10.md`.
+
+- React Three Fiber, drei, turf, proj4, Draco ve KTX2 eklenmedi - hiçbiri ölçülen bir sorunu çözmüyordu
+- Çoklu örnekleme açıldı (yüksek 4×, orta 2×) - uzak cephelerin titremesi için; ekran kartı yükü artar
+- Cephe kaplaması binanın renginden seçilir; komşu iki bina aynı renkteyse aynı kaplamayı alır
+- 1964 Cadillac DeVille kullanıcının açık isteğiyle gerçek adıyla yer alır; arma ve logo yok - diğer bütün markalar uydurma kalır
+- DeVille'in geri vites oranı 2,08 yerine 3,8 - geri hızı 60 km/sa'nın altında kalsın diye
+- DeVille trafikte ve parkta yok - ana araç tek kalsın diye

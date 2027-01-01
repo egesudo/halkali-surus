@@ -341,3 +341,40 @@ test("yolunu yitiren yaya en yakin acik dugume doner; butun semti yoklamaz", () 
     }
   }
 });
+test("geldigi yeri olmayan yaya onu kapali hedefte takilip kalmaz", () => {
+  // Hedef duvarin arkasinda: cevrede acik iki dugum daha var
+  const dugum = [
+      { x: 0, z: 6, k: [1] },
+      { x: -6, z: 0, k: [0, 2] },
+      { x: -12, z: 0, k: [1] },
+    ],
+    kucuk: YayaAgi = {
+      dugum,
+      gecit: [],
+      asfaltta: () => false,
+      dolu: (x, z, r) => Math.abs(x) < 3 + r && Math.abs(z - 2) < 0.3 + r,
+    },
+    y = new Yayalar(kucuk, 1, ["yetiskin"], { x: 0, z: 0 }, 3),
+    p = y.liste[0];
+  Object.assign(p, { x: 0, z: 0, yon: 0, son: -1, hedef: 0, hal: "yuru", takili: 0, ugrak: undefined });
+  let enUzak = 0;
+  for (let t = 0; t < 20; t += DT) {
+    y.adim(DT, []);
+    enUzak = Math.max(enUzak, Math.hypot(p.x, p.z));
+  }
+  expect(enUzak).toBeGreaterThan(5);
+});
+test("kapi icinde kurulan cift duvarin icinde kalmaz", () => {
+  const kapi = ugrakli();
+  for (let tohum = 1; tohum <= 25; tohum++) {
+    const y = new Yayalar(kapi, 24, TUR, merkez, tohum, [
+      [0, 9],
+      [1, 10],
+      [2, 11],
+    ]);
+    for (const i of [0, 1, 2, 9, 10, 11]) {
+      const p = y.liste[i];
+      expect(ag.dolu(p.x, p.z, 0.16), `tohum ${tohum} yaya ${i}`).toBe(false);
+    }
+  }
+});
