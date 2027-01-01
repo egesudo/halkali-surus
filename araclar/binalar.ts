@@ -13,6 +13,7 @@ export interface Bina {
   taban: number;
   h: number;
   gercek: boolean;
+  /** Kati yerinde sayildi. */ gozlem?: boolean;
   dukkan: boolean;
   /** Bilinen isletmeleri, en guvenilir basta. */ yerler: Yer[];
 }
@@ -148,6 +149,7 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
             ? taban + 0.8
             : Math.max(boy, taban + 3),
       gercek: !!(q.kat || q.y),
+      ...(q.g?.kat && { gozlem: true }),
       dukkan:
         yerler.has(q.b.kimlik) ||
         dukkan.some((n) => icinde(n, q.b.p)) ||

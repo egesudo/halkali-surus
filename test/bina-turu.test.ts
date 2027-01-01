@@ -25,3 +25,7 @@ test("universite kutuphanesi ve hastane kamu; okul, belediye, yurt fabrika degil
   expect(fabrika.length).toBeGreaterThan(100);
   expect(fabrika.filter((b) => turu(b) !== "sanayi").map((b) => b.kimlik)).toEqual([]);
 });
+test("yuksekligi bilinen her bina kaynagini tasir", () => {
+  const k = [...binalar.values()].filter((b) => b.k !== undefined);
+  expect(k.length).toBeGreaterThan(1000);
+});
