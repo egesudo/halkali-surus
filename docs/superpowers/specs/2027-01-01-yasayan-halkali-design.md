@@ -1,6 +1,6 @@
 # Yaşayan Halkalı: keşif raporu ve mimari öneri
 
-**Durum: öneri; dört temel karar verildi, uygulama onayı bekliyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
+**Durum: onaylandı; Faz 1 planı `docs/superpowers/plans/2027-01-01-yasayan-halkali-faz-1-zemin.md`, uygulama onayı bekliyor.** Bu belge yazılırken oyuna tek satır kod eklenmedi, hiçbir paket, eklenti ya da araç kurulmadı.
 
 Hedef: genel bir araba sürme denemesi değil; coğrafi olarak doğru, gerçekçi, gezilebilen ve etkileşimli bir Halkalı.
 
@@ -80,7 +80,7 @@ src/oyun/    dunya/cephe/ (yeni)     bina sınıfı başına cephe kuralı; bina
 | Halkalı Merkez Camii | 41,0362 / 28,7873 | OSM | Kubbe ve minare taban ölçüsünden türetilmiş |
 | Diğer camiler | Yaklaşık 30 kayıt (birkaçı aynı yapının ikinci kaydı) | OSM | Aynı yöntem |
 | 1. Karadut Sokağı | 41,0357 / 28,7969 | OSM | Özel düzenlendi |
-| **Çavuşoğlu Pastanesi** | **bulunamadı** | OSM, Overture (4.472 kayıt) ve web aramasında yok | Yok; yeri sorulacak |
+| Çavuşoğlu Pastanesi | 1. Karadut Sokağı No: 14; 41,0351 / 28,7968 | Adres bildirimi; Overture'da "Çavuşoğulları Pastahanesi" olarak var | Binası var (OSM 1177566516), türü bilinmeyen dükkân |
 
 ### Gerçek veri ne kadar dolu?
 
@@ -118,7 +118,7 @@ Overpass bu ortamdan bağlantıyı düşürüyor; aynı veri OSM'nin kendi adres
 
 ### Gerçek mi, tahmin mi?
 
-Her yer ve bina kaydı bir kaynak damgası taşır: `gozlem` (fotoğraf ya da bölgeyi bilen biri) > `osm` > `acik-veri` > `tahmin`. Üstteki alttakini ezer. Geliştirici görünümünde binalar bu damgaya göre renklenir; oyunda kurmaca bir işletme gerçekmiş gibi sunulmaz.
+Her yer ve bina kaydı bir kaynak damgası taşır: `gozlem` (fotoğraf ya da bölgeyi bilen biri) > `osm` > `acik-veri` > `tahmin`. Üstteki alttakini ezer. Binalar bu damgaya göre renklendirilmiş bir haritada gösterilir; oyunda kurmaca bir işletme gerçekmiş gibi sunulmaz.
 
 ## F. Haritadan üç boyuta
 
@@ -249,7 +249,7 @@ Her aşama ayrı plan, ayrı onay ve ayrı birleştirmedir.
 
 ## Karar bekleyenler
 
-1. **Çavuşoğlu Pastanesi'nin yeri**; açık veride yok.
+1. ~~Çavuşoğlu Pastanesi'nin yeri~~: 1. Karadut Sokağı No: 14. Açık: tabelada "Çavuşoğlu" mu, "Çavuşoğulları" mı yazıyor?
 2. **Fotoğraflar:** öncelikli hattaki simge yapıların ve cephelerin görünüşü. Yoksa bina sınıfının kuralı kullanılır.
 3. **Kare hızı:** gerçek ekran kartında ölçüm, ardından hedef (60 ya da 30).
 4. **Doğruluk:** kat sayısı ve cephe rengi hangi sokaklarda birebir olmalı? Öneri: yalnız öncelikli hat.
