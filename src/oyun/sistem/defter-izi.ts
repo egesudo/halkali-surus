@@ -4,16 +4,20 @@ import { MEVSIM_ADLARI } from "../mevsim";
 import { saatYaz } from "../zaman";
 import type { Baglam } from "./baglam";
 
-/** Ayni sokakta art arda bu kadar bakista kalinca gezilmis sayilir; isinlanirken gecilen sayilmaz. */
-const KALIS = 3,
+/** Bakis araligi, sn. Ayni sokakta art arda KALIS bakista kalinca gezilmis sayilir; isinlanirken gecilen sayilmaz. */
+const ARA = 0.5,
+  KALIS = 3,
   HAVA_ANI: Partial<Record<string, An>> = { yagmurlu: "yagmur", sisli: "sis", karli: "kar" };
 export class DefterIzi {
   private sokak = "";
   private kez = 0;
+  private sure = 0;
   constructor(private b: Baglam) {}
-  /** Yarim saniyede bir. */
-  adim(sokak: string) {
-    const { defter, hava, mevsim, gun, zaman } = this.b;
+  adim(dt: number) {
+    if ((this.sure += dt) < ARA) return;
+    this.sure = 0;
+    const { defter, hava, mevsim, gun, zaman, cevre, oy } = this.b,
+      sokak = cevre.sokakAdi(oy.konum.x, oy.konum.z);
     this.kez = sokak === this.sokak ? this.kez + 1 : 1;
     this.sokak = sokak;
     if (sokak && this.kez === KALIS) defter.sokakGor(sokak);
@@ -30,7 +34,7 @@ export class DefterIzi {
     b.fotoIste = false;
     return b.defter.fotoEkle({
       gun: Date.now(),
-      yer: b.rehber.burasi ?? (this.sokak || "Halkalı"),
+      yer: b.rehber.burasi ?? (b.cevre.sokakAdi(b.oy.konum.x, b.oy.konum.z) || "Halkalı"),
       an: `${MEVSIM_ADLARI[b.mevsim.mevsim]}, ${saatYaz(b.zaman.saat)}`,
       resim: fotoCek(b.r.domElement),
     });

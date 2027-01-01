@@ -129,7 +129,7 @@ export async function oyunBaslat(
     isik.ciz(dt);
     const foto = iz.foto();
     if (foto) denetim.uyar(foto);
-    if (b.sayac % 30 === 7 && !olcum?.suruyor && !serbestKamera) iz.adim(cevre.sokakAdi(oy.konum.x, oy.konum.z));
+    if (!olcum?.suruyor && !serbestKamera) iz.adim(dt);
     olcum?.kare(ms);
     gosterge.kare(ms);
   };
@@ -156,6 +156,7 @@ export async function oyunBaslat(
             takip.guncelle(denetim.hedef(), 1 / 60);
             sokak.guncelle(1 / 60);
             b.rehber.guncelle(1 / 60);
+            iz.adim(1 / 60);
             etki.guncelle(1 / 60);
           }
         }

@@ -18,8 +18,8 @@
 
 ## Adımlar
 
-- [ ] **1. Kayıt.** Aynı yer iki kez yazılmaz; harita yeniden üretilip yer birkaç metre kayınca kayıt kaybolmaz; bozuk ya da kapalı depoda oyun sürer.
-- [ ] **2. Bağlantılar.** Yürüyerek, araçla ve yol tarifiyle varılan yer deftere girer; her an oyunda gerçekten yaşanınca yazılır.
-- [ ] **3. Fotoğraf.** P o anki görüntüyü yer, tarih ve saatle kaydeder; en çok 40; silinebilir.
-- [ ] **4. Ekran.** K ile açılır; bölüm sayıları, gezilenlerin haritası, yakında görülmemiş yere yol tarifi.
-- [ ] **5. Sınama, resim, rapor.**
+- [x] **1. Kayıt.** Aynı yer iki kez yazılmaz; harita yeniden üretilip yer birkaç metre kayınca kayıt kaybolmaz; bozuk ya da kapalı depoda oyun sürer.
+- [x] **2. Bağlantılar.** Yürüyerek, araçla ve yol tarifiyle varılan yer deftere girer; her an oyunda gerçekten yaşanınca yazılır.
+- [x] **3. Fotoğraf.** P o anki görüntüyü yer, tarih ve saatle kaydeder; en çok 40; silinebilir.
+- [x] **4. Ekran.** K ile açılır; bölüm sayıları, gezilenlerin haritası, yakında görülmemiş yere yol tarifi.
+- [x] **5. Sınama, resim, rapor.**

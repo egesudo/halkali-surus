@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 // Kesif defteri: onunden gecilen yer yazilir, P fotograf ceker, K acar; sayfa yenilenince kayit durur.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+// Yazilimla cizen sunucuda kucuk ekran yeter
+test.use({ viewport: { width: 960, height: 600 } });
 test("yer, an ve fotograf deftere girer", async ({ page }) => {
   test.skip(test.info().project.name === "telefon");
   test.setTimeout(240_000);
@@ -10,22 +12,26 @@ test("yer, an ve fotograf deftere girer", async ({ page }) => {
   const ac = async () => {
     await page.goto("/?debug&kalite=dusuk&mevsim=ilkbahar&hava=acik&saat=11&trafiksiz");
     await page.waitForFunction(() => (window as any).__oyun?.b.rehber.dizin.length > 0, null, { timeout: 120_000 });
+    // Yazilimla cizen sunucuda dongu tuslari bekletir; kareler elle cizilir
+    await page.evaluate(() => (window as any).__oyun.r.setAnimationLoop(null));
   };
   await ac();
-  // Once pastanenin onune, sonra E ile yakindaki banka gerek kalmadan: yurunen yer taninir
+  // Once sokakta, sonra pastanenin onunde durulur
   const ad = await page.evaluate(async () => {
     const o = (window as any).__oyun,
       k = o.b.rehber.dizin.find((q: any) => q[0].startsWith("Çavuşoğulları"));
-    o.r.setAnimationLoop(null);
     if (o.oy.arac) o.girdi.olay("bin");
-    o.git(k[2], k[3]);
-    for (let i = 0; i < 160; i++) {
-      o.cevre.akit(k[2], k[3], 30);
-      await new Promise((r) => setTimeout(r, 5));
+    const s = o.b.rehber.dizin.find((q: any) => q[0] === "1. Karadut Sokağı");
+    for (const q of [s, k]) {
+      o.git(q[2], q[3]);
+      for (let i = 0; i < 160; i++) {
+        o.cevre.akit(q[2], q[3], 30);
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      o.ilerlet(2.5);
     }
     o.oy.yuruyen.yerlestir(new o.THREE.Vector3(k[2], o.cevre.yukseklik(k[2], k[3]) + 0.1, k[3]));
     o.ilerlet(1);
-    for (let i = 0; i < 100; i++) o.kare();
     return k[0];
   });
   await page.keyboard.press("KeyP");

@@ -287,3 +287,12 @@ Ayrıntı ve sayılar: `docs/rapor-faz-7.md`.
 - Dökülen yaprağın yerine aynı yüzlerde dal dokusu çizilir - ağaç modeli çoğalmaz
 - Kar yalnız kışın; karlı hava seçilince mevsim değişir - yazın kar gibi tutarsız hal kurulamaz
 - Tarayıcı sınamaları mevsimi adreste sabitler - sonuç günün tarihine bağlı kalmaz
+
+## Yaşayan Halkalı, Faz 8 (keşif defteri)
+
+Ayrıntı: `docs/rapor-faz-8.md`.
+
+- Görev ve ödül yok; defter yalnız kaydeder - kullanıcının seçtiği keşif ve yaşam yönü
+- Kayıt yerin adı, türü ve konumudur, sıra numarası değil - harita yeniden üretilince numaralar değişir
+- Fotoğraf yeri dolunca eskisi silinmez - oyuncunun işini oyun silmez
+- Yalnız açık veride adı olan yerler sayılır - uydurma ad gerçek kayıt gibi görünmesin
