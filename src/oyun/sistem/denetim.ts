@@ -49,7 +49,8 @@ export class Denetim {
     else if (o === "ses") {
       ses.sus(!ses.sessiz);
       bildir({ sessiz: ses.sessiz });
-    } else if (o !== "harita" || this.b.harita) {
+    } else if (o === "foto") this.b.fotoIste = true;
+    else if (o !== "harita" || this.b.harita) {
       girdi.birak();
       bildir({ pencere: o });
     }

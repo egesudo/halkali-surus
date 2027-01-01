@@ -1,0 +1,173 @@
+/* Satir yuksekligi defterin karesine esittir (--kare) */
+.kenar.kenar {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  border-bottom: 2px solid #1b3f8f;
+}
+.kenar.kenar button {
+  min-height: 0;
+  padding: 7px 18px 6px;
+  font-size: 18px;
+  color: #1d2b57;
+  background: #e3ecf6;
+  border: 2px solid #1b3f8f;
+  border-bottom: 0;
+}
+.kenar.kenar button[aria-selected="true"] {
+  color: #fff;
+  background: #1b3f8f;
+}
+.kenar.kenar .kapat {
+  margin-left: auto;
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+}
+.sayfa.sayfa {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 15px 6px 6px 4px;
+  font-size: 17px;
+}
+.sayfa.sayfa p {
+  margin: 0 0 var(--kare);
+}
+.sayfa.sayfa ul,
+.sayfa.sayfa ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yerler.yerler {
+  display: grid;
+  grid-template-columns: 262px minmax(200px, 1fr) minmax(0, 400px);
+  gap: 22px;
+  height: 100%;
+}
+.sayfa.sayfa .bolumler {
+  display: block;
+}
+.bolumler.bolumler button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 0;
+  padding: 11px 8px;
+  line-height: var(--kare);
+  text-align: left;
+  color: inherit;
+  background: none;
+  font-weight: 400;
+}
+.bolumler.bolumler button:hover {
+  background: #e3ecf6;
+}
+.bolumler.bolumler button[aria-pressed="true"] {
+  font-weight: 700;
+  background: #fff;
+  box-shadow: inset 5px 0 #b8232c;
+  padding-left: 16px;
+}
+.bolumler span {
+  flex: none;
+  margin-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.liste {
+  min-height: 0;
+  overflow: auto;
+}
+.sayfa.sayfa .yakin {
+  padding: 11px 12px;
+  background: #fff;
+  border: 1px solid #9db4d6;
+}
+.yakin.yakin b {
+  display: inline;
+}
+.yakin.yakin button {
+  display: block;
+  min-height: 0;
+  margin-top: 10px;
+  padding: 6px 14px;
+  color: #fff;
+  background: #1b3f8f;
+}
+.yakin em {
+  display: block;
+  font-style: normal;
+  color: #b8232c;
+}
+.liste.liste li {
+  padding-bottom: 11px;
+}
+.liste li span,
+.anlar li span {
+  color: #4a5a86;
+  font-size: 15px;
+}
+.iz {
+  display: block;
+  width: 100%;
+  border: 1px solid #1b3f8f;
+}
+.sayfa.sayfa .anlar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 11px 22px;
+}
+.anlar li {
+  position: relative;
+  padding-left: 34px;
+}
+/* Kareye atilan isaret */
+.anlar li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #1b3f8f;
+  background: #fff;
+}
+.oldu.oldu::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: -3px;
+  width: 7px;
+  height: 15px;
+  border: solid #b8232c;
+  border-width: 0 4px 4px 0;
+  rotate: 38deg;
+}
+.sayfa.sayfa .fotolar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px;
+}
+.fotolar li {
+  position: relative;
+  padding: 9px 9px 7px;
+  background: #fff;
+  box-shadow: 0 2px 7px rgb(29 43 87/0.28);
+}
+.fotolar img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+.fotolar.fotolar button {
+  position: absolute;
+  right: 6px;
+  bottom: 7px;
+  min-height: 0;
+  padding: 4px 10px;
+  background: #fff;
+  color: #b8232c;
+  text-decoration: underline;
+}

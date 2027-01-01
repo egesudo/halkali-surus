@@ -1,5 +1,6 @@
 import type { Girdi } from "../fizik/arac";
-export type Olay = "kamera" | "duzelt" | "bin" | "ses" | "harita" | "ayar" | "far" | "vitesArti" | "vitesEksi";
+export type Olay =
+  "kamera" | "duzelt" | "bin" | "ses" | "harita" | "ayar" | "defter" | "foto" | "far" | "vitesArti" | "vitesEksi";
 const TUS: Record<string, "gaz" | "fren" | "sol" | "sag" | "el" | "kos" | "korna"> = {
   KeyW: "gaz",
   ArrowUp: "gaz",
@@ -22,6 +23,8 @@ const OLAY: Record<string, Olay> = {
   KeyM: "ses",
   KeyN: "harita",
   KeyO: "ayar",
+  KeyK: "defter",
+  KeyP: "foto",
   KeyL: "far",
   KeyX: "vitesArti",
   KeyZ: "vitesEksi",

@@ -17,6 +17,8 @@ import { GorunumSistemi } from "./sistem/gorunum";
 import { kur } from "./sistem/kurulum";
 import { SokakSistemi } from "./sistem/sokak";
 import { varliklariYukle } from "./sistem/yukleme";
+import type { Defter } from "./defter";
+import { DefterIzi } from "./sistem/defter-izi";
 import { secenek } from "./yukle";
 import { saatYaz } from "./zaman";
 
@@ -26,6 +28,7 @@ export interface Oyun {
   kapat(): void;
   girdi: GirdiOkuyucu;
   readonly harita?: HaritaBilgisi;
+  readonly defter: Defter;
   yer(): Devam | undefined;
   ayarla(a: Partial<Ayar>): void;
   saat(): number;
@@ -67,6 +70,7 @@ export async function oyunBaslat(
   const kapandi: Oyun = {
     kapat,
     girdi,
+    defter: b.defter,
     ayarla() {},
     git() {},
     tarifVer: () => false,
@@ -90,6 +94,7 @@ export async function oyunBaslat(
   let serbestKamera = false,
     once = performance.now(),
     olcum: Olcum | undefined;
+  const iz = new DefterIzi(b);
   const gosterge = new Gosterge(b, hata || secim.gosterge);
   const kare = (t: number) => {
     const ms = t - once,
@@ -122,6 +127,9 @@ export async function oyunBaslat(
     if (b.sayac++ % 6 === 0) cevre.guncelle(k, AYARLAR[secici.basamak].yakin);
     r.info.reset();
     isik.ciz(dt);
+    const foto = iz.foto();
+    if (foto) denetim.uyar(foto);
+    if (!olcum?.suruyor && !serbestKamera) iz.adim(dt);
     olcum?.kare(ms);
     gosterge.kare(ms);
   };
@@ -148,6 +156,7 @@ export async function oyunBaslat(
             takip.guncelle(denetim.hedef(), 1 / 60);
             sokak.guncelle(1 / 60);
             b.rehber.guncelle(1 / 60);
+            iz.adim(1 / 60);
             etki.guncelle(1 / 60);
           }
         }
@@ -165,6 +174,7 @@ export async function oyunBaslat(
   return {
     kapat,
     girdi,
+    defter: b.defter,
     git: (x, z) => denetim.git(x, z),
     saat: () => zaman.saat,
     olc: async (ilerleme, iptal) => {

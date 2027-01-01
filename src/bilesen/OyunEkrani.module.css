@@ -294,6 +294,41 @@ p.oneri {
   box-sizing: border-box;
   padding: 14px 18px;
 }
+/* Kareli okul defteri: kirmizi kenar cizgisi, ustunde etiket */
+.pencere.defter {
+  --kare: 22px;
+  box-sizing: border-box;
+  width: min(1080px, 94vw);
+  max-width: none;
+  height: min(720px, 94dvh);
+  padding: 22px 26px 22px 74px;
+  border: 0;
+  border-left: 14px solid #1b3f8f;
+  color: #1d2b57;
+  background:
+    linear-gradient(90deg, transparent 52px, #d4545c 52px 54px, transparent 54px),
+    repeating-linear-gradient(0deg, #cfdfee 0 1px, transparent 1px var(--kare)),
+    repeating-linear-gradient(90deg, #cfdfee 0 1px, transparent 1px var(--kare)), #fdfefe;
+  line-height: var(--kare);
+}
+.pencere.defter[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pencere.defter form {
+  display: contents;
+}
+.pencere.defter h2 {
+  align-self: flex-start;
+  margin: 0 0 16px;
+  padding: 7px 22px 8px;
+  background: #fff;
+  border: 2px solid #1b3f8f;
+  outline: 2px solid #b8232c;
+  outline-offset: 2px;
+  font-size: 28px;
+  line-height: 1.1;
+}
 .sessiz {
   position: absolute;
   right: max(24px, env(safe-area-inset-right));

@@ -90,6 +90,7 @@ export class Yolculuk {
     this.gecen = 0;
     a.tut = true;
     ses.kapi();
+    if (a.ad === "otobus" || a.ad === "minibus" || a.ad === "taksi") this.b.defter.an(a.ad);
     const h = this.b.rehber.hedef;
     let yazi = a.ad === "otobus" ? "Kartını okuttun, iyi yolculuklar" : "Hoş geldin, buyur geç";
     if (a.ad === "taksi") {

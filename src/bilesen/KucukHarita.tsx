@@ -8,7 +8,7 @@ import s from "./KucukHarita.module.css";
 
 /** Kucuk haritanin yaricapinda gorunen yer, metre. */
 const YARICAP = 165;
-function boyutla(t: HTMLCanvasElement): [CanvasRenderingContext2D, number, number, number] {
+export function boyutla(t: HTMLCanvasElement): [CanvasRenderingContext2D, number, number, number] {
   const d = Math.min(2, devicePixelRatio),
     w = t.clientWidth,
     h = t.clientHeight,
@@ -119,7 +119,7 @@ export function KucukHarita({ harita, saat, ac }: { harita: HaritaBilgisi; saat?
   );
 }
 
-const uzaklikYaz = (u: number) =>
+export const uzaklikYaz = (u: number) =>
   u < 950 ? `${Math.max(10, Math.round(u / 10) * 10)} m` : `${(u / 1000).toFixed(1).replace(".", ",")} km`;
 interface Secilen {
   x: number;

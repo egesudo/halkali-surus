@@ -5,6 +5,7 @@ import type { Devam, Durum, Oyun } from "@/oyun/oyun";
 import { metin } from "@/oyun/olcum";
 import Ayarlar from "./Ayarlar";
 import Dokunma from "./Dokunma";
+import DefterSayfasi from "./Defter";
 import { BuyukHarita, KucukHarita } from "./KucukHarita";
 import YolTarifi from "./YolTarifi";
 import s from "./OyunEkrani.module.css";
@@ -172,8 +173,8 @@ export default function OyunEkrani() {
           )}
           <p key={d.mod} className={s.tuslar}>
             {yaya
-              ? "W A S D yürü, Shift koş, sürükleyerek bak, E bin, otur ya da al, N harita, O ayarlar"
-              : "W A S D sür, boşluk el freni, E in, H korna, L far, C kamera, R yola dön, N harita, O ayarlar"}
+              ? "W A S D yürü, Shift koş, sürükleyerek bak, E bin, otur ya da al, P fotoğraf, K defter, N harita, O ayarlar"
+              : "W A S D sür, boşluk el freni, E in, H korna, L far, C kamera, R yola dön, P fotoğraf, K defter, N harita, O ayarlar"}
           </p>
           {d.uyari ? (
             <p className={s.oneri} role="status">
@@ -290,13 +291,25 @@ export default function OyunEkrani() {
             Ayarlar
           </button>
         )}
+        {hazir && (
+          <button
+            type="button"
+            className={s.ayarDugme}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              oyun.current?.girdi.olay("defter");
+            }}
+          >
+            Defter
+          </button>
+        )}
       </p>
       <dialog
         ref={oyunPenceresi}
-        className={`${s.pencere} ${d.pencere === "harita" ? s.genis : ""}`}
+        className={`${s.pencere} ${d.pencere === "harita" ? s.genis : d.pencere === "defter" ? s.defter : ""}`}
         onClose={() => setD((e) => ({ ...e, pencere: undefined }))}
       >
-        <h2>{d.pencere === "harita" ? "Halkalı haritası" : "Ayarlar"}</h2>
+        <h2>{d.pencere === "harita" ? "Halkalı haritası" : d.pencere === "defter" ? "Keşif defteri" : "Ayarlar"}</h2>
         <form method="dialog">
           {d.pencere === "harita" && acik?.harita ? (
             <BuyukHarita
@@ -313,6 +326,16 @@ export default function OyunEkrani() {
               birak={() => {
                 acik.tarifBirak();
                 kapat();
+              }}
+            />
+          ) : d.pencere === "defter" && acik ? (
+            <DefterSayfasi
+              defter={acik.defter}
+              harita={acik.harita}
+              tarif={(x, z, ad) => {
+                const oldu = acik.tarifVer(x, z, ad);
+                if (oldu) kapat();
+                return oldu;
               }}
             />
           ) : (

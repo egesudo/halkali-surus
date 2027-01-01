@@ -8,7 +8,7 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Yeni kopyada önce `npm install`, `npm run harita` (harita dosyaları git dışında, `veri/` içinden üretilir). Doku ve modeller `public/varlik` içinde hazırdır; yeniden üretmek için `npm run varlik`, `npm run tasit`, `npm run yasam`
 - Vercel, `vercel.json` ile her yayında haritayı da üretir
 - `npm run dev` geliştirme, `npm run build` sunucusuz çıktı (`out/`), `npm run yayin` tek klasörlük paket (`yayin/`)
-- Adres seçenekleri: `?kalite=yuksek|orta|dusuk`, `&saat=21.5`, `&hava=acik|bulutlu|yagmurlu|sisli`, `&debug`
+- Adres seçenekleri: `?kalite=yuksek|orta|dusuk`, `&saat=21.5`, `&hava=acik|bulutlu|yagmurlu|sisli|karli`, `&mevsim=ilkbahar|yaz|sonbahar|kis`, `&debug`
 - `npx vitest run` ve `npx playwright test --trace off` sınamalar
 
 ## Neler var
@@ -18,6 +18,8 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Çarpışma: ezilen ve çizilen kaporta, kıvılcım, lastik izi ve dumanı, savrulan konteyner ve kasalar
 - Sokak: 24 tür dükkân, tabela ve apartman levhaları, hız ve park levhaları, ilan panoları, şantiyeler (adlar uydurma)
 - İnsan: ikili yürüyen, durakta bekleyen, dükkâna giren, yağmurda şemsiye açan; kaçan, çarpılınca düşüp kalkan yayalar
+- Mevsim: dört mevsim, kar ve buz; otomatikte gerçek takvimi izler
+- Keşif defteri (K): görülen yerler, yaşanan anlar, fotoğraflar (P)
 - Trafik: şerit değiştirme, yeşil dalga, saate ve sokağa göre yoğunluk; ayarlarda Sakin, Normal, Yoğun
 - Işık: gerçek güneş ve ay yolu, hava durumu, ıslak yolda yansıma, iki katlı gölge, sokak lambaları
 
