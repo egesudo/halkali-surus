@@ -144,18 +144,9 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
         if (simit(l, L * u, (y.g / 20 + 1.5) * (y.i % 2 ? 1 : -1), sabitRastgele(y.i, 122))) break;
 
   // Cay ocagi: dukkan onundeki masalarda oturanlar, kapida semaver
-  g.esya.masa.forEach(([x, z, a], i) => {
+  for (const [x, z, a] of g.esya.semaver) koy("semaver", [x, z], a);
+  g.esya.masa.forEach(([x, z, a]) => {
     const r = (t: number) => sabitRastgele(Math.round(x * 10) * 31 + Math.round(z * 10), 130 + t);
-    if (i % 2 === 0) {
-      for (const u of [1.35, -1.35]) {
-        const v = yerel([x, z], a, u * 1.15, -0.25);
-        if (r(0) < 0.8 && kaldirim(v, 0.4) && bos(v, 1)) {
-          koy("semaver", v, a);
-          dik(v, 0.45, 0.8);
-          break;
-        }
-      }
-    }
     (
       [
         [-0.62, 0.05, 1],

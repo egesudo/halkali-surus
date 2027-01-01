@@ -11,6 +11,8 @@ export interface BinaKaydi {
   a?: number;
   h: number;
   /** Alti dukkan: bilinen turleri (ortak/dukkan.ts'teki sira), en guvenilir basta; bos dizi: turu bilinmiyor. */ s?: number[];
+  /** Bilinen dukkanlarin gercek adlari, `s` ile ayni sirada; 0: adi yazilmaz. */ ad?: (string | 0)[];
+  /** Okul, hastane, cami gibi kamu yapisinin adi. */ kad?: string;
   /** Yuksekligin kaynagi, KAYNAKLAR sirasi: 0 gozlem, 1 OSM; yoksa kuralla tahmin. */ k?: 0 | 1;
   /** Sinifi, ortak/sinif.ts sirasi. */ c?: number;
   /** Site ya da kampus numarasi: ayni grubun bloklari benzer gorunur. */ g?: number;
@@ -44,7 +46,8 @@ export interface NoktaKaydi {
   p: [number, number];
   ad?: string;
 }
-export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "toprak" | "saha" | "su";
+export type ZeminTuru =
+  "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "kaucuk" | "toprak" | "saha" | "su";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
 export interface ZeminKaydi {
   m: ZeminTuru;
@@ -56,7 +59,7 @@ export interface GecitKaydi {
   a: number;
   g: number;
 }
-/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi, 2 duvar ustu parmaklik), sonra parcanin kosesinden cm olarak x, z. */
+/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi, 2 duvar ustu parmaklik, 3 saha tel orgusu), sonra parcanin kosesinden cm olarak x, z. */
 export type CizgiKaydi = number[];
 /** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
 export interface Parca {
@@ -80,8 +83,11 @@ export interface KabaArazi {
   h: number[];
 }
 export type AlanTuru = "meydan" | "su" | "yesil" | "saha" | "otopark" | "toprak" | "peron";
+/** Donatimi olan alan: oyun parki, yesil park, spor aleti kosesi, sahalar. */
+export type SahaTuru = "oyun" | "park" | "spor" | "basket" | "futbol" | "tenis" | "voleybol";
 export interface AlanKaydi {
   t: AlanTuru;
+  o?: SahaTuru;
   p: number[];
 }
 export interface Temel {

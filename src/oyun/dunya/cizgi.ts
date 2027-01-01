@@ -48,8 +48,22 @@ function levhaDuvar(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: numbe
   return g;
 }
 
+/** Cizgi boyunca esit aralikli noktalar; iki uc dahil. */
+function ornekNokta(l: Nokta[], ara: number): Nokta[] {
+  const s: Nokta[] = [l[0]];
+  let kalan = ara;
+  for (let i = 1; i < l.length; i++) {
+    const [a, b] = [l[i - 1], l[i]],
+      L = uzaklik(a, b);
+    let u = kalan;
+    for (; u < L; u += ara) s.push([a[0] + ((b[0] - a[0]) * u) / L, a[1] + ((b[1] - a[1]) * u) / L]);
+    kalan = u - L;
+  }
+  if (uzaklik(s.at(-1)!, l.at(-1)!) > 0.5) s.push(l.at(-1)!);
+  return s;
+}
 /** Cizgi boyunca tek yuzlu, iki yani gorunen parmaklik; u metre basina bir doku karesi. */
-function parmaklik(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number) {
+function parmaklik(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number, v0: number, v1: number) {
   const k: number[] = [],
     n: number[] = [],
     uv: number[] = [];
@@ -61,12 +75,12 @@ function parmaklik(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number
     const m = [-(b[1] - a[1]) / L, 0, (b[0] - a[0]) / L],
       [ya, yb] = [y(a), y(b)];
     for (const [q, h, s, t] of [
-      [a, ya + alt, u, 0],
-      [b, yb + alt, u + L, 0],
-      [b, yb + ust, u + L, 1],
-      [a, ya + alt, u, 0],
-      [b, yb + ust, u + L, 1],
-      [a, ya + ust, u, 1],
+      [a, ya + alt, u, v0],
+      [b, yb + alt, u + L, v0],
+      [b, yb + ust, u + L, v1],
+      [a, ya + alt, u, v0],
+      [b, yb + ust, u + L, v1],
+      [a, ya + ust, u, v1],
     ] as [Nokta, number, number, number][]) {
       k.push(q[0], h, q[1]);
       n.push(...m);
@@ -124,13 +138,18 @@ export function cizgiKur(
         levhaDuvar(l, y, -0.4, 1.95, 0.06, PERDE[Math.floor(r(0) * PERDE.length)]),
         levhaDuvar(l, y, 1.95, H, 0.09, BEYAZ),
       );
+    } else if (c[0] === 3) {
+      // Saha teli: direkler ve orgu
+      H = 3.2;
+      s.cit.push(parmaklik(l, y, 0.05, H, 0, 0.63));
+      for (const d of ornekNokta(l, 3.2)) s.tas.push(levhaDuvar([d, [d[0] + 0.07, d[1]]], y, -0.3, H + 0.05, 0.07, 0x3f6b52));
     } else if (c[0] === 2) {
       // Alcak duvar, ustunde demir parmaklik; iki ucta kapi babasi
       const renk = SIVA[Math.floor(r(0) * SIVA.length)],
         al = 0.45 + 0.25 * r(1);
       H = al + 1.25;
       s.tas.push(levhaDuvar(l, y, -0.4, al, 0.22, renk), levhaDuvar(l, y, al, al + 0.05, 0.3, KAPAK));
-      s.cit.push(parmaklik(l, y, al + 0.05, H));
+      s.cit.push(parmaklik(l, y, al + 0.05, H, 0.67, 1));
       for (const [q, t] of [
         [l[0], l[1]],
         [l.at(-1)!, l.at(-2)!],

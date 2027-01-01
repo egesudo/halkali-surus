@@ -52,6 +52,7 @@ const KARE: Record<ZeminTuru, number> = {
   cim: 3,
   arsa: 3,
   dokme: 4,
+  kaucuk: 4,
   toprak: 3,
   saha: 3,
   su: 8,

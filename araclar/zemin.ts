@@ -1,7 +1,15 @@
 // Yol, kaldirim ve avlu yuzeyleri: yollar enine genisletilip birlestirilir, sonra parca parca kesilir.
 import C from "clipper-lib";
-import { PARCA, type AlanTuru, type CizgiKaydi, type GecitKaydi, type ZeminKaydi, type ZeminTuru } from "../src/ortak/bicim";
-import { sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
+import {
+  PARCA,
+  type AlanTuru,
+  type CizgiKaydi,
+  type GecitKaydi,
+  type SahaTuru,
+  type ZeminKaydi,
+  type ZeminTuru,
+} from "../src/ortak/bicim";
+import { alan, sabitRastgele, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { BOMBE, BORDUR, BORDUR_GECIT, BORDUR_TASI, HALKA, KALDIRIM, kaldirimKotu, RAMPA } from "../src/ortak/zemin";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -16,6 +24,7 @@ export interface Yuzey {
   /** sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi. */ t: AlanTuru | "sert" | "bakimli";
   p: Nokta[];
   /** Cevresi duvar ve parmaklikla cevrili. */ cit?: boolean;
+  /** Donatimli alan, bkz. bicim.ts SahaTuru. */ o?: SahaTuru;
 }
 type Y = { X: number; Y: number }[];
 type Yollar = Y[];
@@ -233,7 +242,7 @@ function yerCizgileri(
   avlu: Yollar,
   santiye: Yollar,
   delik: Yollar,
-  cit: { alan: Yollar; engel: Yollar },
+  cit: { alan: Yollar; engel: Yollar; saha: Yollar },
   X: number,
   Z: number,
 ) {
@@ -263,6 +272,9 @@ function yerCizgileri(
       (n, i) => 34 + 26 * sabitRastgele(n, i),
       4,
     );
+  // Saha teli: cevrede bir iki kapi
+  for (const p of cit.saha)
+    yaz(3, cizgiKes([p], kare, birlestir(ote(K, 0.3), ote(bina, 0.6), delik)), (n, i) => 38 + 20 * sabitRastgele(n, i), 2.4);
   return w;
 }
 
@@ -430,6 +442,8 @@ export function zeminKur(
       for (const [m, p] of [
         ["su", tur("su")],
         ["saha", tur("saha")],
+        // Oyun parkinin zemini renkli kaucuk
+        ["kaucuk", al.filter((a) => a.o === "oyun").flatMap((a) => birlestir([cev(a.p)]))],
         ["toprak", tur("toprak")],
         ["yaya", tur("meydan")],
         ["cim", tur("yesil")],
@@ -456,6 +470,9 @@ export function zeminKur(
         tur("toprak"),
         birlestir(delik, vitrin),
         {
+          saha: al
+            .filter((a) => (a.o === "futbol" || a.o === "tenis" || a.o === "basket") && Math.abs(alan(a.p)) > 250)
+            .flatMap((a) => ote([cev(a.p)], 0.9)),
           alan: al.filter((a) => a.cit).map((a) => cev(a.p)),
           engel: birlestir(ote(yaya, 0.6), tur("saha", "meydan", "su"), vitrin),
         },

@@ -2,6 +2,7 @@ import {
   duz,
   parcaAdi,
   type AlanTuru,
+  type SahaTuru,
   type Kavsak,
   type NoktaTuru,
   type Parca,
@@ -22,7 +23,7 @@ export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.natural === "water" || t.leisure === "swimming_pool") return "su";
   if (["pitch", "track"].includes(t.leisure)) return "saha";
   if (
-    ["park", "garden", "playground"].includes(t.leisure) ||
+    ["park", "garden", "playground", "fitness_station"].includes(t.leisure) ||
     ["grass", "forest", "meadow", "farmland", "greenfield"].includes(t.landuse) ||
     ["wood", "scrub", "grassland"].includes(t.natural)
   )
@@ -32,6 +33,23 @@ export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.railway === "platform") return "peron";
 }
 
+/** Oyun aletleri, pota, kale gibi donatimi olan alanin turu. */
+export function sahaTuru(t: Record<string, string>): SahaTuru | undefined {
+  if (t.leisure === "playground") return "oyun";
+  if (t.leisure === "park") return "park";
+  if (t.leisure === "fitness_station") return "spor";
+  if (t.leisure !== "pitch") return;
+  const s = t.sport ?? "";
+  return s.startsWith("basketball")
+    ? "basket"
+    : s.startsWith("soccer")
+      ? "futbol"
+      : s === "tennis"
+        ? "tenis"
+        : s.endsWith("volleyball")
+          ? "voleybol"
+          : undefined;
+}
 /** Ozel bir alani olmayan yerin zemini: okul, carsi ve sanayi beton; site ve kampus bahce. */
 export function avluTuru(t: Record<string, string>, m2: number): { t: "sert" | "bakimli"; cit: boolean } | undefined {
   if (t.building) return;
@@ -77,6 +95,8 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       ...(b.taban && { a: dm(b.taban) }),
       h: dm(b.h),
       ...(b.dukkan && { s: b.yerler.map((y) => y.tur) }),
+      ...(b.dukkan && b.yerler.some((y) => y.ad) && { ad: b.yerler.map((y) => y.ad ?? (0 as const)) }),
+      ...(b.ad && { kad: b.ad }),
       c: sinifNo(b.sinif),
       ...(b.grup && { g: b.grup }),
       ...(b.gercek && { k: b.gozlem ? (0 as const) : (1 as const) }),
@@ -149,8 +169,9 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
     parcalar: [...parcalar.keys()],
     adlar,
     alanlar: h.alanlar.flatMap((a) => {
-      const t = alanTuru(a.etiket);
-      return t && !a.etiket.building && a.p.some(kutuda) ? [{ t, p: duz(a.p) }] : [];
+      const t = alanTuru(a.etiket),
+        o = sahaTuru(a.etiket);
+      return t && !a.etiket.building && a.p.some(kutuda) ? [{ t, ...(o && { o }), p: duz(a.p) }] : [];
     }),
     raylar: h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no" && r.p.some(kutuda))

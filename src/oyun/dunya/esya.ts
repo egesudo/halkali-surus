@@ -1,4 +1,7 @@
 // Sokak direkleri, agaclar, cop konteynerleri ve dukkan onu esyalari.
+import { onEsyasi } from "./dukkan-esyasi";
+import { dukkanlari, kapiX } from "./dukkanlar";
+import type { NesneAdi } from "./nesne";
 import { TAHTALAR } from "./dukkan-yuzu";
 import { kolAcisi } from "./bulvar";
 import type { Koridor } from "./koridor";
@@ -26,6 +29,8 @@ export interface EsyaPlani {
   kasa: [x: number, z: number, aci: number][];
   masa: [x: number, z: number, aci: number][];
   /** Dukkan onundeki ayakli tahta. */ ayak: [x: number, z: number, aci: number][];
+  /** Cay ocagi kapisinda: [x, z, aci]. */ semaver: [number, number, number][];
+  /** Dunya/nesne.ts bicimleri: ad, x, z, aci. */ nesne: [ad: NesneAdi, x: number, z: number, aci: number, olcek?: number][];
   engeller: Engel[];
 }
 
@@ -51,8 +56,20 @@ export function esyaPlani(
   kot: (x: number, z: number) => number,
   icerde: (q: Nokta) => boolean,
   /** Noktadan arac gecer mi: esya oraya konmaz. */ arac: Koridor = () => false,
+  /** Yerin mutlak yuksekligi: merdivenle cikilan dukkanin onune esya konmaz. */ yukseklik?: (x: number, z: number) => number,
 ): EsyaPlani {
-  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], ayak: [], engeller: [] },
+  const e: EsyaPlani = {
+      direk: [],
+      hat: [],
+      agac: [],
+      konteyner: [],
+      kasa: [],
+      masa: [],
+      ayak: [],
+      semaver: [],
+      nesne: [],
+      engeller: [],
+    },
     dolu = new Map<string, Nokta[]>();
   const bos = (q: Nokta, u: number) => {
     const a = Math.floor(q[0] / 8),
@@ -136,38 +153,35 @@ export function esyaPlani(
           }
         }
   }
-  for (const b of binalar)
-    if (b.dukkan)
-      for (const c of b.cepheler)
-        for (const v of c.acikliklar)
-          if (v.t === "vitrin") {
-            const r = sabitRastgele(b.i, 60 + Math.round(v.x0)),
-              x = (v.x0 + v.x1) / 2,
-              q = (o: number): Nokta => [
-                c.a[0] + c.u[0] * x + c.d[0] * (o - c.iceri),
-                c.a[1] + c.u[1] * x + c.d[1] * (o - c.iceri),
-              ],
-              a = Math.atan2(-c.u[1], c.u[0]);
-            if (r < 0.35) {
-              const k = q(0.55);
-              if (kot(...k) > 0.14 && !arac(...k, 0.45)) {
-                e.kasa.push([k[0], k[1], a]);
-                tut(k, 0.45, 0.9);
-              }
-            } else if (r < 0.6) {
-              const k = q(1.05);
-              if (kot(...k) > 0.14 && !arac(...k, 0.4)) {
-                e.masa.push([k[0], k[1], a]);
-                tut(k, 0.4, 0.8);
-              }
-            } else if (r < 0.85) {
-              const k = q(1.15);
-              if (kot(...k) > 0.14 && !arac(...k, 0.4) && bos(k, 2)) {
-                e.ayak.push([k[0], k[1], a + Math.PI / 2 + (r - 0.72) * 2]);
-                tut(k, 0.3, 1);
-              }
-            }
-          }
+  for (const b of binalar) {
+    if (!b.dukkan) continue;
+    // Kapi onu, basamak ve komsu vitrinin onu acik kalir
+    for (const d of dukkanlari(b)) {
+      const c = b.cepheler[d.cephe],
+        a = Math.atan2(-c.u[1], c.u[0]),
+        q = (x: number, o: number): Nokta => [
+          c.a[0] + c.u[0] * x + c.d[0] * (o - c.iceri),
+          c.a[1] + c.u[1] * x + c.d[1] * (o - c.iceri),
+        ];
+      const basamak = b.dukkanBasamak?.find((q) => q.cephe === d.cephe && Math.abs(q.x - kapiX(d)) < 0.1),
+        // Basamaklarin kapladigi aralik
+        uzun = basamak?.yan ? 1 + basamak.n * 0.3 : 1,
+        bos0 = basamak ? basamak.x - (basamak.yan < 0 ? uzun : 1) : Infinity,
+        bos1 = basamak ? basamak.x + (basamak.yan > 0 ? uzun : 1) : -Infinity;
+      for (const { ad, x, o, r, h } of onEsyasi(b.i, d)) {
+        if (x + r > bos0 && x - r < bos1) continue;
+        const k = q(x, o);
+        if (yukseklik && Math.abs(yukseklik(...k) - b.kot0 - d.taban) > 0.7) continue;
+        // Kendi cikmasinin alti disaridir
+        const cikmada = o < c.iceri + 0.05 && x > 0.3 && x < c.L - 0.3;
+        if (kot(...k) <= 0.14 || (!cikmada && icerde(k)) || arac(...k, Math.min(0.45, r)) || !bos(k, r + 0.25)) continue;
+        if (ad === "kasa" || ad === "masa" || ad === "semaver") e[ad].push([k[0], k[1], a]);
+        else if (ad === "ayak") e.ayak.push([k[0], k[1], a + Math.PI / 2 + (sabitRastgele(b.i, 77 + d.cephe) - 0.5) * 0.5]);
+        else e.nesne.push([ad, k[0], k[1], a]);
+        if (r) tut(k, Math.min(r, 0.5), h);
+      }
+    }
+  }
   return e;
 }
 

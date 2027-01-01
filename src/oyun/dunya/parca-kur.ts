@@ -9,6 +9,7 @@ import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
+import { donatiKur } from "./donati";
 import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
@@ -152,7 +153,14 @@ export class ParcaKurucu {
         ),
       peron = this.temel.alanlar.filter((a) => a.t === "peron").map((a) => noktalar(a.p)),
       agacsiz = (q: Nokta) => hat.some(([a, b, g]) => cizgiye(q, a, b) < g) || peron.some((r) => icinde(q, r));
-    const esya = esyaPlani([p], planlar, yol.kot, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), arac);
+    const esya = esyaPlani(
+      [p],
+      planlar,
+      yol.kot,
+      icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
+      arac,
+      yol.yukseklik,
+    );
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z]));
     esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
     const simge = simgeKur(
@@ -173,6 +181,7 @@ export class ParcaKurucu {
         q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200),
       ),
       icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]);
+    for (const o of donatiKur(p, this.temel, esya, yol, icerde, this.m)) yol.gorsel.add(o);
     const yasam = yasamPlani({
       parca: p,
       binalar: planlar,

@@ -1,6 +1,7 @@
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../src/ortak/geo";
 import type { BinaTuru } from "../src/ortak/bicim";
 import type { Gozlem } from "./gozlem";
+import { kamuAdlari } from "./kamu";
 import { birlestir, gozlemYerleri, osmYerleri, yerBagla, type Yer } from "./yerler";
 import { kutuda, type Ham, type Oge } from "./oku";
 import { cevreKur, sinifBul } from "./sinif";
@@ -17,6 +18,7 @@ export interface Bina {
   gercek: boolean;
   /** Kati yerinde sayildi. */ gozlem?: boolean;
   dukkan: boolean;
+  /** Kamu yapisinin levhasina yazilan adi. */ ad?: string;
   /** Bilinen isletmeleri, en guvenilir basta. */ yerler: Yer[];
   sinif: Sinif;
   /** Ayni site ya da kampus; 0: yok. */ grup: number;
@@ -135,7 +137,7 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
   const turler = l.map((q) => q.g?.tur ?? binaTuru(q.b, q.a, { sanayi: icindeMi(sanayi, q.m), kamu: icindeMi(kurum, q.m) })),
     yerler = turu(turler),
     cevre = cevreKur(h);
-  return l.map((q, i) => {
+  const son = l.map((q, i): Bina => {
     const t = q.b.etiket.building,
       kat = q.kat ?? katTahmin(q);
     const tur = turler[i];
@@ -167,4 +169,10 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
       grup: ["cami", "sanayi", "tekKat", "carsi", "isMerkezi"].includes(sinif) ? 0 : (c.grup ?? 0),
     };
   });
+  const adlar = kamuAdlari(h, son);
+  for (const b of son) {
+    const ad = adlar.get(b.kimlik);
+    if (ad) b.ad = ad;
+  }
+  return son;
 }
