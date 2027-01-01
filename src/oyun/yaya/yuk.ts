@@ -17,6 +17,26 @@ const boya = (g: THREE.BufferGeometry, r: number) => {
 };
 const kutu = (w: number, h: number, d: number, x: number, y: number, z: number, r: number) =>
   boya(new THREE.BoxGeometry(w, h, d).translate(x, y, z), r);
+/** Koseleri yuvarlak kutu. */
+const yumusak = (w: number, h: number, d: number, x: number, y: number, z: number, r: number) => {
+  const g = new THREE.BoxGeometry(w, h, d, 4, 5, 3),
+    p = g.attributes.position,
+    R = Math.min(w, h, d) * 0.42,
+    a = new THREE.Vector3(),
+    b = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    a.fromBufferAttribute(p, i);
+    b.set(
+      THREE.MathUtils.clamp(a.x, R - w / 2, w / 2 - R),
+      THREE.MathUtils.clamp(a.y, R - h / 2, h / 2 - R),
+      THREE.MathUtils.clamp(a.z, R - d / 2, d / 2 - R),
+    );
+    a.sub(b).normalize().multiplyScalar(R).add(b);
+    p.setXYZ(i, a.x, a.y, a.z);
+  }
+  g.computeVertexNormals();
+  return boya(g.translate(x, y, z), r);
+};
 const halka = (R: number, r: number, x: number, y: number, z: number, renk: number) =>
   boya(new THREE.TorusGeometry(R, r, 5, 12, Math.PI).translate(x, y, z), renk);
 /** Merkez elde ya da sirtta; torba elden asagi sarkar. */
@@ -42,8 +62,10 @@ const BICIM: Record<UstEsya, () => THREE.BufferGeometry[]> = {
     kutu(0.05, 0.1, 0.004, 0, 0.19, 0.252, 0xd9c9a0),
   ],
   canta: () => [
-    boya(new THREE.SphereGeometry(0.5, 12, 8).scale(0.3, 0.4, 0.17).translate(0, 0, -0.1), 0xffffff),
-    boya(new THREE.SphereGeometry(0.5, 10, 6).scale(0.22, 0.17, 0.08).translate(0, -0.07, -0.18), 0xdddddd),
+    yumusak(0.29, 0.4, 0.15, 0, 0, -0.09, 0xffffff),
+    yumusak(0.22, 0.17, 0.07, 0, -0.08, -0.185, 0xd0d0d0),
+    kutu(0.24, 0.012, 0.155, 0, 0.1, -0.092, 0x444444),
+    halka(0.035, 0.008, 0, 0.195, -0.06, 0x555555),
   ],
 };
 const RENK: Partial<Record<UstEsya, number[]>> = { canta: [0x2b4a7d, 0xa23b3b, 0x3f6f4f, 0x2a2b30, 0x6b3f7a] };
