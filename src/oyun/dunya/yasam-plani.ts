@@ -33,6 +33,7 @@ export interface YasamPlani {
   /** x, y, z, yon, olcek; y yerden degil mutlak. */ bayrak: number[];
   /** Tel parcalari: iki ucun x, y, z'si. */ tel: number[];
   /** Pazarin kendi ampulleri: x, z. */ isik: number[];
+  /** Oyuncunun oturabilecegi bos yerler: x, z, yon. */ oturak: number[];
   engeller: Engel[];
 }
 
@@ -62,7 +63,7 @@ export interface YasamGirdisi {
 }
 
 export function yasamPlani(g: YasamGirdisi): YasamPlani {
-  const s: YasamPlani = { nesne: {}, kisi: {}, suru: [], bayrak: [], tel: [], isik: [], engeller: [] },
+  const s: YasamPlani = { nesne: {}, kisi: {}, suru: [], bayrak: [], tel: [], isik: [], oturak: [], engeller: [] },
     { parca, kot, icerde, asfaltta } = g,
     tut: Nokta[] = [],
     engel = [...g.esya.engeller];
@@ -160,6 +161,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
           a + (yn * Math.PI) / 2,
           r(5 + j),
         );
+      else s.oturak.push(...yerel([x, z], a, u, v), a + (yn * Math.PI) / 2);
     });
   });
 

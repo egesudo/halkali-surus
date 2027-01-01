@@ -17,6 +17,14 @@ interface O {
   };
   r: import("three").WebGLRenderer;
 }
+interface IcMekan {
+  THREE: typeof import("three");
+  girdi: { olay(ad: string): void };
+  oy: { yuruyen?: { yerlestir(v: import("three").Vector3): void } };
+  b: {
+    cevre: { etkiYerleri(x: number, z: number, r: number): { x: number; y: number; z: number; tur: string; oda?: string }[] };
+  };
+}
 const YERLER: [string, number, number][] = [
   ["baslangic", -447, -452],
   ["Halkali Meydan", 672, -1000],
@@ -68,6 +76,33 @@ for (const parca of [0, 1, 2, 3])
       expect(ucgen, ad).toBeLessThan(SINIR.ucgen);
     }
   });
+test("ic mekanlar butceye sigar", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "telefon");
+  await ac(page, "&kalite=yuksek&saat=20&hava=acik");
+  for (const [ad, x, z] of [
+    ["pastane", 1371, -978],
+    ["cay ocagi", 757, -1091],
+  ] as const) {
+    await page.evaluate(`(${git.toString()})(${x},${z})`);
+    const [cagri, ucgen, oda] = await page.evaluate(
+      ([x, z]) => {
+        const o = (window as unknown as { __oyun: O & IcMekan }).__oyun,
+          y = o.b.cevre.etkiYerleri(x, z, 12).find((k) => k.oda && k.tur === "otur")!;
+        if (o.oy.arac) o.girdi.olay("bin");
+        o.ilerlet(0.2);
+        o.oy.yuruyen!.yerlestir(new o.THREE.Vector3(y.x, y.y + 0.05, y.z));
+        o.ilerlet(0.5);
+        for (let i = 0; i < 3; i++) o.kare();
+        return [o.r.info.render.calls, o.r.info.render.triangles, y.oda!] as const;
+      },
+      [x, z] as const,
+    );
+    console.log("ic", ad, cagri, ucgen, oda);
+    expect(cagri, ad).toBeGreaterThan(20);
+    expect(cagri, ad).toBeLessThan(SINIR.cagri);
+    expect(ucgen, ad).toBeLessThan(SINIR.ucgen);
+  }
+});
 test("en yogun ayar da butceye sigar", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon");
   await page.addInitScript(() => localStorage.setItem("halkali-ayar", JSON.stringify({ kalite: "yuksek", yogunluk: "yogun" })));

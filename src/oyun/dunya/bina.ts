@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { AFISLER } from "./dukkan-yuzu";
+import { odaCarpisma, odaYeri } from "./ic-mekan";
 import { ACIL, dukkanlari, KAMU, levhaNo } from "./dukkanlar";
 import { icMekan } from "./vitrin";
 import { APARTMANLAR, TABELALAR, TURLER } from "../../ortak/dukkan";
@@ -337,7 +338,8 @@ const metni = (l: [string, number][]) => l.map(([a, r]) => `${a.includes("|") ? 
 /** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
 const BETON = new THREE.Color(0xa9a59c),
   DEMIR = new THREE.Color(0x2f3336),
-  KOL = new THREE.Color(0xc9ccd0);
+  KOL = new THREE.Color(0xc9ccd0),
+  DOGRAMA = new THREE.Color(0x3a3430);
 /** Basamak kutulari: cephe duzleminde orta x, alt y, orta disa, en, boy, derinlik. */
 export function basamakKutulari(p: BinaPlani, b = p.basamak): [number, number, number, number, number, number][] {
   if (!b) return [];
@@ -362,7 +364,7 @@ export function basamakKutulari(p: BinaPlani, b = p.basamak): [number, number, n
   for (const x of [-0.92, 0, 0.92]) l.push([b.x + x, b.y, b.sahan - 0.04, 0.045, 0.9, 0.045]);
   return l;
 }
-type Koyucu = (ad: string, x: number, y: number, o: number, w: number, h: number, d: number, renk: THREE.Color) => void;
+type Koyucu = (ad: string, x: number, y: number, o: number, w: number, h: number, d: number, renk?: THREE.Color) => void;
 /** Apartmanin zemin katinda pencere aralarina afis ve sayac panosu. Cami ve kamu binasina asilmaz. */
 function duvarDibi(p: BinaPlani, c: Cephe, ci: number, ic: number, zemin: Aciklik[], koy: Koyucu) {
   if (p.tur !== "konut" || p.taban || p.kat < 3 || c.tur === "bitisik" || c.alt.bosluk > 0.6) return;
@@ -383,6 +385,24 @@ function duvarDibi(p: BinaPlani, c: Cephe, ci: number, ic: number, zemin: Acikli
     } else if (r(40 + i) < (c.tur === "sokak" ? 0.3 : 0.08))
       koy("afis", x, 1.78, -ic + 0.012, 0.92, 1.3, 0.012, new THREE.Color(Math.floor(r(80 + i) * AFISLER.length) / 255, 0, 0));
   }
+}
+/** Girilen dukkanin onu: saydam camlar, dogramalar; son gozde iceri acik duran cam kapi. */
+function acikVitrin(q: Aciklik, kapili: boolean, o: number, koy: Koyucu) {
+  const w = (q.x1 - q.x0) / 3,
+    h = q.y1 - q.y0,
+    z = o - GIRINTI + 0.04,
+    K = DOGRAMA,
+    dik = (x: number, o2 = z) => koy("kutu", x, q.y0 + h / 2, o2, 0.06, h, 0.07, K);
+  for (let i = 0; i <= 3; i++) dik(Math.min(q.x1 - 0.03, Math.max(q.x0 + 0.03, q.x0 + i * w)));
+  koy("kutu", (q.x0 + q.x1) / 2, q.y1 - 0.03, z, q.x1 - q.x0, 0.06, 0.07, K);
+  for (let i = 0; i < (kapili ? 2 : 3); i++) {
+    const x = q.x0 + (i + 0.5) * w;
+    koy("camPano", x, q.y0 + h / 2 + 0.1, z, w - 0.06, h - 0.25, 1, undefined);
+    koy("kutu", x, q.y0 + 0.13, z, w, 0.26, 0.06, K);
+  }
+  if (!kapili) return;
+  koy("kutu", q.x1 - w / 2, q.y0 + 2.14, z, w, 0.05, 0.07, K);
+  koy("camPano", q.x1 - w / 2, q.y0 + (2.16 + h) / 2, z, w - 0.06, h - 2.22, 1, undefined);
 }
 export function yakinParcala(planlar: BinaPlani[]) {
   const siva = new Yuzey(),
@@ -475,26 +495,33 @@ export function yakinParcala(planlar: BinaPlani[]) {
           h = q.y1 - q.y0,
           o = -(q.kat > 0 ? 0 : ic),
           s = (t: number) => sabitRastgele(p.i, 1000 + ci * 211 + Math.round(q.x0 * 7) + q.kat * 37 + t * 1009);
-        const pencere = q.t === "pencere" || q.t === "bodrum";
-        ekle(
-          pencere ? (koyuCam && q.t === "pencere" ? "vitrin" : "pencere") : q.t,
-          M(x, y, o - GIRINTI + 0.035, w, h, 1),
-          pencere || q.t === "kapi" || q.t === "kucuk" ? (koyuCam ? beyaz : cerceve) : q.t === "fabrika" ? vurguAcik : beyaz,
-        );
+        const pencere = q.t === "pencere" || q.t === "bodrum",
+          oda = q.t === "vitrin" ? p.odalar?.find((k) => k.dukkan === dukkanlari(p).indexOf(dukkani.get(q)!)) : undefined;
+        if (oda)
+          acikVitrin(q, dukkani.get(q)!.vitrinler.at(-1) === q, o, (ad, x, y, o, w, h, d, renk) =>
+            ekle(ad, M(x, y, o, w, h, d), renk),
+          );
+        else
+          ekle(
+            pencere ? (koyuCam && q.t === "pencere" ? "vitrin" : "pencere") : q.t,
+            M(x, y, o - GIRINTI + 0.035, w, h, 1),
+            pencere || q.t === "kapi" || q.t === "kucuk" ? (koyuCam ? beyaz : cerceve) : q.t === "fabrika" ? vurguAcik : beyaz,
+          );
         if (pencere && q.kat > 0 && p.sinif === "yeniApartman" && !c.boyasiz) ekle("sove", M(x, y, o, w, h, 1), soveRenk);
         if (q.t !== "vitrin" && q.t !== "fabrika") ekle("cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
         if (q.t === "vitrin") {
           const d = dukkani.get(q)!,
             n = d.tabela,
             tur = d.tur;
-          ekle(
-            "camDukkan",
-            M(x, y, o - GIRINTI + 0.02, w, h, 1),
-            new THREE.Color(Math.max(0, icMekan(TURLER[tur].ad)) / 255, tur / 255, 0),
-          );
+          if (!oda)
+            ekle(
+              "camDukkan",
+              M(x, y, o - GIRINTI + 0.02, w, h, 1),
+              new THREE.Color(Math.max(0, icMekan(TURLER[tur].ad)) / 255, tur / 255, 0),
+            );
           ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
           // Kapi kolu: son vitrinin sagdaki gozu kapidir
-          if (d.vitrinler.at(-1) === q)
+          if (!oda && d.vitrinler.at(-1) === q)
             ekle("kutu", M(q.x1 - w / 3 + 0.12, d.taban + 1.1, o - GIRINTI + 0.1, 0.035, 0.55, 0.045), KOL);
           if (d.vitrinler[0] === q) {
             const x2 = d.x1,
@@ -777,29 +804,56 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
       k.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]);
       s.push(o, o + 1, o + 2, o, o + 2, o + 3);
     });
+  const dortgen = (q: Nokta[], y: number[]) => {
+    const o = k.length / 3;
+    q.forEach((n, i) => k.push(n[0], y[i], n[1]));
+    s.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
   for (const p of planlar) {
     const y = p.kot0;
-    if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
+    if (p.odalar && !p.taban) odaliHalka(p, dortgen);
+    else if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
     for (const b of [...(p.basamak ? [p.basamak] : []), ...(p.dukkanBasamak ?? [])]) {
       const c = p.cepheler[b.cephe];
-      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b)
-        .slice(b.yan ? 0 : -1)
-        .filter((k) => k[5] > 0.05 || k[3] > 1))
-        halka(
-          [
-            [x - w / 2, o - d / 2],
-            [x + w / 2, o - d / 2],
-            [x + w / 2, o + d / 2],
-            [x - w / 2, o + d / 2],
-          ].map(([u, v]): Nokta => {
-            const q = nokta(c, u, 0, v - c.iceri);
-            return [q[0], q[2]];
-          }),
-          y + alt,
-          y + alt + Math.max(h, 0.5),
+      // Ustune basilir: her basamagin ust yuzu de vardir
+      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b).filter((k) => k[5] > 0.05 || k[3] > 1)) {
+        const q = [
+          [x - w / 2, o - d / 2],
+          [x + w / 2, o - d / 2],
+          [x + w / 2, o + d / 2],
+          [x - w / 2, o + d / 2],
+        ].map(([u, v]): Nokta => {
+          const n = nokta(c, u, 0, v - c.iceri);
+          return [n[0], n[2]];
+        });
+        halka(q, y + alt, y + alt + h);
+        dortgen(
+          q,
+          q.map(() => y + alt + h),
         );
+      }
     }
     if (p.kat > 1 || p.taban) halka(p.ust, y + (p.taban || p.zeminH), y + p.h);
   }
   return { kose: Float32Array.from(k), sira: Uint32Array.from(s) };
+}
+/** Zemin duvarlari; girilen dukkanin kapisi acik kalir, odanin kendi duvarlari eklenir. */
+function odaliHalka(p: BinaPlani, dortgen: (q: Nokta[], y: number[]) => void) {
+  const alt = p.kot0 - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5,
+    ust = p.kot0 + p.zeminH,
+    dik = (a: Nokta, b: Nokta, y0: number, y1: number) => dortgen([a, b, b, a], [y0, y0, y1, y1]);
+  p.zemin.forEach((a, i) => {
+    const b = p.zemin[(i + 1) % p.zemin.length],
+      l = p.odalar!.filter((o) => o.cephe === i).sort((x, y) => x.kapi[0] - y.kapi[0]);
+    let once = a;
+    for (const o of l) {
+      const [s, t] = o.kapi.map((x) => odaYeri(p, o, x - o.x0, 0));
+      dik(once, s, alt, ust);
+      dik(s, t, alt, p.kot0 + o.y0);
+      dik(s, t, p.kot0 + o.y0 + 2.14, ust);
+      once = t;
+    }
+    dik(once, b, alt, ust);
+  });
+  for (const o of p.odalar!) odaCarpisma(p, o, dik, (q, y) => dortgen(q, [y, y, y, y]));
 }

@@ -5,7 +5,10 @@ import { AYARLAR } from "../goruntu/kalite";
 import { Yagmur } from "../goruntu/yagmur";
 import { ISLAK } from "../goruntu/yansima/islak";
 import { aracCizimi } from "../arac/tasit";
-import { isikDurumu } from "../zaman";
+import { odaYeri } from "../dunya/ic-mekan";
+import { GECE } from "../goruntu/gece";
+import { IC_ISIK } from "../dunya/malzeme";
+import { icIsigi, isikDurumu } from "../zaman";
 import type { Baglam } from "./baglam";
 
 export class GorunumSistemi {
@@ -16,6 +19,7 @@ export class GorunumSistemi {
   private goz = new THREE.Vector3();
   private hiz = new THREE.Vector3();
   private ortulu = false;
+  private oda = false;
   constructor(private b: Baglam) {
     b.kapatilacak.push(() => {
       this.yagmur?.kapat();
@@ -40,11 +44,28 @@ export class GorunumSistemi {
     const D = (b.gun = havaUygula(isikDurumu(zaman.saat, zaman.gun), b.hava));
     if (once !== D.far > 0.5) this.farUnut();
     b.isik.saat(D);
+    const ic = icIsigi(D);
+    IC_ISIK.icGuc.value.set(...ic);
+    this.icYeri();
+    GECE.icYon.value.w = this.oda ? ic[0] + ic[1] * 0.12 : 0;
     this.havaAdimi(dt);
     const a = oy.arac,
       o = a && this.far ? { konum: a.araKonum(saat.oran), donus: a.araDonus(saat.oran), on: a.a.govde[2] / 2 } : undefined;
     gece.guncelle(k.position, D.lamba, D.ev, D.dukkan, [...(o ? [o] : []), ...(trafik?.farlar(k.position) ?? [])], o);
   };
+  /** Girilen dukkanin icindeki insan ve esya, sokagin degil dukkanin isigini alir. */
+  private icYeri() {
+    const { position: K } = this.b.k,
+      q = this.b.cevre.odalar(K.x, K.z, 30)[0];
+    this.oda = !!q;
+    if (!q) return;
+    const { p, oda } = q,
+      W = oda.x1 - oda.x0,
+      c = p.cepheler[oda.cephe],
+      m = odaYeri(p, oda, W / 2, oda.D / 2);
+    GECE.icYer.value.set(m[0], m[1], c.u[0], c.u[1]);
+    GECE.icYon.value.set(W / 2, oda.D / 2, p.kot0 + oda.y0, GECE.icYon.value.w);
+  }
   private havaAdimi(dt: number) {
     const { b } = this,
       { hava, k, isik, oy, secici, gun } = b;

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
-import { cizgiKur, meydanKur } from "./cizgi";
+import { cizgiKur, gecitAc, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
 import { santiyeKur } from "./santiye";
 import type { Malzemeler } from "./malzeme";
@@ -142,7 +142,39 @@ export function camiOlcu(ust: Nokta[], h: number): CamiOlcu {
   return { ...k, R, H: Math.max(21, Math.min(38, h * 1.7 + R * 2.1)), iki: A > 520 };
 }
 
-function cami(p: BinaPlani, bos: (q: Nokta, r: number) => boolean, engeller: Engel[]): { tas: G[]; parlak: G[] } {
+/** Cami kapisinin cephesi; yoksa -1. */
+export function camiKapisi(p: Pick<BinaPlani, "cepheler">, komsu: Pick<BinaPlani, "cepheler" | "zemin">[] = []): number {
+  const kible: Nokta = [0.47, 0.88];
+  let kapi = -1,
+    e = -9;
+  p.cepheler.forEach((c, i) => {
+    // Kapi yere yakin ve onu acik cephededir: ucurum tarafinda ya da komsu duvarina bakan yuzde olmaz
+    const s =
+      -(c.d[0] * kible[0] + c.d[1] * kible[1]) * 2 +
+      Math.min(1, c.L / 12) -
+      (c.alt && c.alt.bosluk > 2.3 ? 5 : 0) -
+      (c.tur === "arka" ? 0.8 : 0) -
+      ([2, 4, 6].some((u) => {
+        const q: Nokta = [c.a[0] + (c.u[0] * c.L) / 2 + c.d[0] * u, c.a[1] + (c.u[1] * c.L) / 2 + c.d[1] * u];
+        return komsu.some((b) => b.cepheler !== p.cepheler && icinde(q, b.zemin));
+      })
+        ? 4
+        : 0);
+    if (c.L > 4 && c.tur !== "bitisik" && s > e) {
+      e = s;
+      kapi = i;
+    }
+  });
+  return kapi;
+}
+function cami(
+  p: BinaPlani,
+  kapi: number,
+  bos: (q: Nokta, r: number) => boolean,
+  engeller: Engel[],
+  kot: (x: number, z: number) => number,
+): { tas: G[]; parlak: G[]; basamak: [Nokta, number, number, number, number, number][] } {
+  const basamak: [Nokta, number, number, number, number, number][] = [];
   const tas: G[] = [],
     parlak: G[] = [],
     o = camiOlcu(p.ust, p.h),
@@ -191,16 +223,6 @@ function cami(p: BinaPlani, bos: (q: Nokta, r: number) => boolean, engeller: Eng
       }
     }
   // Duvar saçağı ve iki sira pencere; kapi kibleden (guneydogu) uzak cephede
-  const kible: Nokta = [0.47, 0.88];
-  let kapi = -1,
-    e = -9;
-  p.cepheler.forEach((c, i) => {
-    const s = -(c.d[0] * kible[0] + c.d[1] * kible[1]) * 2 + Math.min(1, c.L / 12);
-    if (c.L > 4 && c.tur !== "bitisik" && s > e) {
-      e = s;
-      kapi = i;
-    }
-  });
   const ustP = kemer(0.95, 2.3, 0.14, CAMR),
     altP = [
       kutu(1.24, 1.9, 0.1, 0, -0.12, 0.03, ACIK),
@@ -231,6 +253,26 @@ function cami(p: BinaPlani, bos: (q: Nokta, r: number) => boolean, engeller: Eng
     }
     if (i !== kapi) return;
     koy(kapiG, c.L / 2, 0.15);
+    // Yamacta kapi yuksekte kalir: onune tam genislikte tas basamak
+    const on = (o: number): Nokta => [c.a[0] + (c.u[0] * c.L) / 2 + c.d[0] * o, c.a[1] + (c.u[1] * c.L) / 2 + c.d[1] * o],
+      dip = (o: number) => Math.min(...[-1.4, 0, 1.4].map((e) => kot(on(o)[0] + c.u[0] * e, on(o)[1] + c.u[1] * e))) - p.kot0;
+    let fark = 0.15 - dip(1.2);
+    // Zemin yola dogru alcalir: en alt basamak da bastigi yerden olculur
+    for (let i = 0; i < 3 && fark > 0.25; i++)
+      fark = Math.max(fark, 0.15 - dip(0.9 + (Math.ceil(fark / 0.17) - 1) * 0.29 + 0.15));
+    if (fark > 0.25 && fark < 2.6) {
+      const n = Math.ceil(fark / 0.17);
+      for (let k = 0; k < n; k++) {
+        const ust = 0.15 - (k * fark) / n,
+          d = 0.9 + k * 0.29;
+        koy(
+          [kutu(2.9 + k * 0.01, ust + 3 - (0.15 - fark), d, 0, 0, d / 2, k % 2 ? 0xc9c2b3 : 0xd3ccbe)],
+          c.L / 2,
+          0.15 - fark - 3,
+        );
+        basamak.push([on(d / 2), don, 2.9, d, 0.15 - fark - 0.5, ust]);
+      }
+    }
     // Son cemaat yeri: uc gozlu revak
     const D = 3.4,
       g = Math.min(3.6, (c.L - 0.6) / 3),
@@ -285,7 +327,7 @@ function cami(p: BinaPlani, bos: (q: Nokta, r: number) => boolean, engeller: Eng
     tas.push(...g);
     if (yerinde === q) engeller.push({ x: q[0], z: q[1], r: 1.6, h: 8 });
   }
-  return { tas, parlak };
+  return { tas, parlak, basamak };
 }
 
 const durakG = () => {
@@ -307,6 +349,7 @@ const durakCam = () => [
 
 export interface SimgeSonucu {
   /** Meydan kasalarindaki agaclar. */ agac: EsyaPlani["agac"];
+  /** Meydan banklari: x, z, yon. */ oturak: number[];
   mesh: THREE.Mesh[];
   engeller: Engel[];
   duvar: { k: number[]; s: number[] };
@@ -353,10 +396,27 @@ export function simgeKur(
       Math.abs(alan(b.ust)) > 90 &&
       !camiler.some((c) => c !== b && uzaklik(c.orta, b.orta) < 45 && Math.abs(alan(c.ust)) > Math.abs(alan(b.ust)))
     ) {
-      const g = cami(b, bos, engeller);
+      const g = cami(b, camiKapisi(b, planlar), bos, engeller, yol.yukseklik);
       for (const x of [...g.tas, ...g.parlak]) x.translate(0, b.kot0, 0);
       tas.push(...g.tas);
       parlak.push(...g.parlak);
+      // Basamaga yurunerek cikilir
+      for (const [q, a, w, d, alt, ust] of g.basamak) {
+        const o = D.k.length / 3;
+        for (const y of [alt, ust])
+          for (const [x, z] of [
+            [-w / 2, -d / 2],
+            [w / 2, -d / 2],
+            [w / 2, d / 2],
+            [-w / 2, d / 2],
+          ])
+            D.k.push(q[0] + x * Math.cos(a) + z * Math.sin(a), b.kot0 + y, q[1] - x * Math.sin(a) + z * Math.cos(a));
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          D.s.push(o + i, o + j, o + 4 + j, o + i, o + 4 + j, o + 4 + i);
+        }
+        D.s.push(o + 4, o + 5, o + 6, o + 4, o + 6, o + 7);
+      }
     }
 
   // Duraklar: en yakin yolun kaldirimi, yolcu yola bakar
@@ -426,8 +486,26 @@ export function simgeKur(
     }
 
   const [X, Z] = p.ad.split("_").map((v) => Number(v) * PARCA),
-    cz = cizgiKur(p.w ?? [], X, Z, yol.kot, yol.arazi.oku),
-    agac: EsyaPlani["agac"] = [];
+    cz = cizgiKur(
+      gecitAc(
+        p.w ?? [],
+        X,
+        Z,
+        // Bahce duvari cami kapisinin onunde acilir
+        camiler.flatMap((b) => {
+          const c = b.cepheler[camiKapisi(b, planlar)];
+          return c
+            ? [{ k: [c.a[0] + (c.u[0] * c.L) / 2, c.a[1] + (c.u[1] * c.L) / 2] as Nokta, d: c.d, yari: 1.9, uzun: 7 }]
+            : [];
+        }),
+      ),
+      X,
+      Z,
+      yol.kot,
+      yol.arazi.oku,
+    ),
+    agac: EsyaPlani["agac"] = [],
+    oturak: number[] = [];
   tas.push(...cz.tas);
   D.k.push(...cz.duvar.k);
   D.s.push(...cz.duvar.s);
@@ -441,6 +519,7 @@ export function simgeKur(
       parlak.push(...g.su.map((s) => boyali(s, 0x2f5560)));
       engeller.push(...g.engeller);
       agac.push(...g.agac);
+      oturak.push(...g.oturak);
     } else if (al.t === "toprak") {
       const q = noktalar(al.p);
       if (!q.some(([x, z]) => Math.abs(x - X - PARCA / 2) < 1200 && Math.abs(z - Z - PARCA / 2) < 1200)) continue;
@@ -522,7 +601,7 @@ export function simgeKur(
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
   birlestir(cz.cit, m.citle, "simge-cit");
-  return { mesh, engeller, duvar: D, agac, durak };
+  return { mesh, engeller, duvar: D, agac, durak, oturak };
 }
 
 /** Balast, travers, iki ray ve katener direkleri; asfaltta hat yola gomulur. */

@@ -288,7 +288,7 @@ test("haritadan gidilir; saat, ses ve kalite secimi saklanir", async ({ page }, 
   const h = page.getByLabel("Halkalı haritası");
   await expect(h).toBeVisible();
   const k = (await h.boundingBox())!;
-  expect(k.height).toBeGreaterThan(250);
+  expect(k.height).toBeGreaterThan(240);
   expect(k.y + k.height).toBeLessThan(page.viewportSize()!.height);
   await h.click({ position: { x: k.width * 0.6, y: k.height * 0.7 } });
   await page.screenshot({ path: `test-results/harita-${bilgi.project.name}.png` });
@@ -351,4 +351,75 @@ test("ayar satirlari ust uste binmez; elle viteste vites dugmeleri gelir", async
     await expect(page.getByRole("button", { name: /Vites \+/ })).toBeVisible();
     await page.screenshot({ path: "test-results/vites.png" });
   }
+});
+
+test("yer aranir, yol tarifi alinir, pastanede oturulur, kalkilir", async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === "telefon");
+  await ac(page, "?debug&trafiksiz&kalite=dusuk&saat=11&hava=acik");
+  type Yer = { x: number; y: number; z: number; yon: number; tur: string; oda?: string };
+  type O = {
+    git(x: number, z: number): void;
+    ilerlet(sn: number): void;
+    kare(): void;
+    ses: { sessiz: boolean };
+    THREE: typeof import("three");
+    oy: { arac?: object; konum: import("three").Vector3; yuruyen?: { yerlestir(v: import("three").Vector3): void } };
+    b: { oturma?: object; cevre: { etkiYerleri(x: number, z: number, r: number): Yer[] } };
+    cevre: { hazir(x: number, z: number): boolean; akit(x: number, z: number, ms?: number): void };
+  };
+  const o = <T>(f: (o: O) => T) => page.evaluate(`(${f.toString()})(window.__oyun)`) as Promise<T>;
+  // Aramadan once sokagin oteki ucunda: tarif hemen bitmesin
+  await o((q) => q.git(1330, -1100));
+  await expect
+    .poll(
+      () =>
+        o((q) => {
+          for (let i = 0; i < 12; i++) q.cevre.akit(1371, -978, 5);
+          return q.cevre.hazir(1371, -978) && q.b.cevre.etkiYerleri(1371, -978, 12).some((y) => y.oda === "pastane");
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await page.keyboard.press("KeyN");
+  const ara = page.getByRole("searchbox");
+  // Kutuya yazilan harfler oyunun tuslarini calistirmaz: M sesi kapatmaz, N haritayi kapatmaz
+  const sessiz = await o((q) => q.ses.sessiz);
+  await ara.pressSequentially("mnmrh");
+  await expect(ara).toHaveValue("mnmrh");
+  expect(await o((q) => q.ses.sessiz)).toBe(sessiz);
+  await expect(page.getByText("Bu adda bir yer yok", { exact: false })).toBeVisible();
+  await ara.fill("cavusoglu");
+  await expect(page.getByRole("button", { name: /Çavuşoğulları Pastanesi/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.screenshot({ path: `test-results/arama-${bilgi.project.name}.png` });
+  await page.getByRole("button", { name: "Yol tarifi" }).click();
+  await o((q) => {
+    for (let i = 0; i < 20; i++) q.ilerlet(0.02);
+    q.kare();
+  });
+  await expect(page.getByRole("button", { name: "Tarifi bırak" })).toBeVisible();
+  await o((q) => {
+    q.git(1371, -978);
+    q.ilerlet(0.5);
+  });
+  // Iner, iceri girer, bos sandalyeye oturur
+  await page.keyboard.press("KeyE");
+  await expect.poll(() => o((q) => !q.oy.arac)).toBe(true);
+  await o((q) => {
+    const y = q.b.cevre.etkiYerleri(1371, -978, 12).find((k) => k.oda === "pastane" && k.tur === "otur")!;
+    q.oy.yuruyen!.yerlestir(new q.THREE.Vector3(y.x + Math.sin(y.yon) * 0.5, y.y + 0.05, y.z + Math.cos(y.yon) * 0.5));
+    q.ilerlet(0.3);
+    // Ekrandaki oneri birkac karede bir yenilenir
+    for (let i = 0; i < 12; i++) q.kare();
+  });
+  await expect(page.getByText("Otur, çay iç")).toBeVisible();
+  await page.keyboard.press("KeyE");
+  await expect.poll(() => o((q) => !!q.b.oturma)).toBe(true);
+  await o((q) => {
+    q.ilerlet(1);
+    q.kare();
+  });
+  await page.screenshot({ path: `test-results/pastane-${bilgi.project.name}.png` });
+  await page.keyboard.press("KeyE");
+  await expect.poll(() => o((q) => !q.b.oturma)).toBe(true);
 });

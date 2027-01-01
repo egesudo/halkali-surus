@@ -6,6 +6,7 @@ import { metin } from "@/oyun/olcum";
 import Ayarlar from "./Ayarlar";
 import Dokunma from "./Dokunma";
 import { BuyukHarita, KucukHarita } from "./KucukHarita";
+import YolTarifi from "./YolTarifi";
 import s from "./OyunEkrani.module.css";
 
 const EMEK = [
@@ -151,12 +152,15 @@ export default function OyunEkrani() {
       )}
       {hazir && (
         <>
-          {d.sokak && (
-            <p className={s.sokak}>
-              <b>{d.sokak}</b>
-              <span>Halkalı</span>
-            </p>
-          )}
+          <div className={s.ust}>
+            {d.sokak && (
+              <p className={s.sokak}>
+                <b>{d.sokak}</b>
+                <span>Halkalı</span>
+              </p>
+            )}
+            <YolTarifi yol={d.yol} yer={d.yer} birak={() => oyun.current?.tarifBirak()} />
+          </div>
           {!yaya && (
             <p className={s.hiz}>
               <b>{Math.round(d.hiz)}</b> km/s{" "}
@@ -167,7 +171,7 @@ export default function OyunEkrani() {
           )}
           <p key={d.mod} className={s.tuslar}>
             {yaya
-              ? "W A S D yürü, Shift koş, sürükleyerek bak, E taşıta bin, N harita, O ayarlar"
+              ? "W A S D yürü, Shift koş, sürükleyerek bak, E bin, otur ya da al, N harita, O ayarlar"
               : "W A S D sür, boşluk el freni, E in, H korna, L far, C kamera, R yola dön, N harita, O ayarlar"}
           </p>
           {d.uyari ? (
@@ -298,6 +302,15 @@ export default function OyunEkrani() {
               harita={acik.harita}
               git={(x, z) => {
                 acik.git(x, z);
+                kapat();
+              }}
+              tarif={(x, z, ad) => {
+                const oldu = acik.tarifVer(x, z, ad);
+                if (oldu) kapat();
+                return oldu;
+              }}
+              birak={() => {
+                acik.tarifBirak();
                 kapat();
               }}
             />

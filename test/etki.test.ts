@@ -64,6 +64,7 @@ test("yayayken yola donmek geride kalan araci onarmaz; aractayken onarir", () =>
           return Reflect.get(o, k);
         },
       }),
+      etkilesim: { birak() {} },
     };
   const don = () => expect(() => Denetim.prototype.yolaDon.call({ b } as unknown as Denetim)).toThrow();
   hasar.ekle(new THREE.Vector3(0, 0.5, 2), new THREE.Vector3(0, 0, -1), 6);

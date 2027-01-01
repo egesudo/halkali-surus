@@ -8,6 +8,7 @@ import type { Denetim } from "./denetim";
 import type { EtkiSistemi } from "./etki";
 
 const YAYA_GOVDE: AracGovdesi = [0.5, 1.7, 0.5, 0.9, 0],
+  DURAN: Girdi = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false, kos: false },
   DUR = { x: 0, y: 0, z: 0 };
 
 /** Burnu ya da arkasi yuklenmemis parcanin uzerine cikacak arac bekler: tekeri bosa dusup devrilmesin. */
@@ -41,7 +42,9 @@ export class FizikSistemi {
       { x, z } = oy.konum;
     park.fizik(x, z);
     if (yuruyen) {
-      if (!this.denetim.bekliyor && cevre.hazir(x, z)) yuruyen.adim(g, takip.bakisYonu);
+      // Oturan oyuncu yurumek isteyince kalkar
+      if (this.b.oturma && Math.hypot(g.gaz - g.fren, g.direksiyon) > 0.3) this.b.etkilesim.kalk();
+      if (!this.denetim.bekliyor && cevre.hazir(x, z)) yuruyen.adim(this.b.oturma ? DURAN : g, takip.bakisYonu);
       const o = { konum: yuruyen.konum, yon: yuruyen.yon, hiz: oy.hizi(this.hiz), govde: YAYA_GOVDE, yaya: true };
       trafik?.fizik(o, ADIM);
       return f.adim();

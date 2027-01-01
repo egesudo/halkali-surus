@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SINIR } from "@/ortak/geo";
 import { ok, RENK } from "@/oyun/kroki";
+import { ara, DIZIN_TUR, kamuTur } from "@/ortak/dizin";
 import type { HaritaBilgisi } from "@/oyun/oyun";
 import s from "./KucukHarita.module.css";
 
@@ -18,6 +19,39 @@ function boyutla(t: HTMLCanvasElement): [CanvasRenderingContext2D, number, numbe
     t.height = H;
   }
   return [t.getContext("2d")!, w, h, d];
+}
+
+/** Yol tarifinin cizgisi: gidilen parca cizilmez. X, Z: harita metresinden tuvale. */
+function rotaCiz(
+  c: CanvasRenderingContext2D,
+  harita: HaritaBilgisi,
+  X: (x: number) => number,
+  Z: (z: number) => number,
+  en: number,
+) {
+  const r = harita.rota();
+  if (!r) return;
+  const { p, u, varis } = r.rota;
+  c.beginPath();
+  p.forEach(([x, z], i) => {
+    if (i + 1 < p.length && u[i + 1] < r.s) return;
+    c.lineTo(X(x), Z(z));
+  });
+  c.lineTo(X(varis[0]), Z(varis[1]));
+  c.lineJoin = c.lineCap = "round";
+  c.strokeStyle = "#fff";
+  c.lineWidth = en * 1.9;
+  c.stroke();
+  c.strokeStyle = "#2f6fe0";
+  c.lineWidth = en;
+  c.stroke();
+  c.beginPath();
+  c.arc(X(varis[0]), Z(varis[1]), en * 1.3, 0, Math.PI * 2);
+  c.fillStyle = "#b8232c";
+  c.fill();
+  c.strokeStyle = "#fff";
+  c.lineWidth = en * 0.5;
+  c.stroke();
 }
 
 /** Gidilen yon hep yukaridadir. */
@@ -56,6 +90,13 @@ export function KucukHarita({ harita, saat, ac }: { harita: HaritaBilgisi; saat?
         x1 - x0,
         z1 - z0,
       );
+      rotaCiz(
+        c,
+        harita,
+        (x) => x - k.x,
+        (z) => z - k.z,
+        (4.5 * d) / b,
+      );
       c.setTransform(d, 0, 0, d, w / 2, h * 0.62);
       ok(c, 9);
     };
@@ -78,10 +119,37 @@ export function KucukHarita({ harita, saat, ac }: { harita: HaritaBilgisi; saat?
   );
 }
 
-/** Butun Halkali; bir yere dokununca oraya gidilebilir. */
-export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: number, z: number): void }) {
+const uzaklikYaz = (u: number) =>
+  u < 950 ? `${Math.max(10, Math.round(u / 10) * 10)} m` : `${(u / 1000).toFixed(1).replace(".", ",")} km`;
+interface Secilen {
+  x: number;
+  z: number;
+  ad: string;
+}
+const SOKAK = kamuTur("Sokak");
+/** Butun Halkali: yer aranir ya da haritadan secilir; oraya yol tarifi alinir ya da dogrudan gidilir. */
+export function BuyukHarita({
+  harita,
+  git,
+  tarif,
+  birak,
+}: {
+  harita: HaritaBilgisi;
+  git(x: number, z: number): void;
+  /** Yol bulunamazsa false. */ tarif(x: number, z: number, ad: string): boolean;
+  birak(): void;
+}) {
   const t = useRef<HTMLCanvasElement>(null),
-    [yer, setYer] = useState<[number, number] | null>(null);
+    [yer, setYer] = useState<Secilen | null>(null),
+    [metin, setMetin] = useState(""),
+    [liste, setListe] = useState(false),
+    [yolYok, setYolYok] = useState(false),
+    sonuc = liste ? ara(harita.dizin(), metin, harita.konum().x, harita.konum().z) : [],
+    al = (y: Secilen) => {
+      setYer(y);
+      setYolYok(false);
+      setListe(false);
+    };
   useEffect(() => {
     const ciz = () => {
       if (!t.current) return;
@@ -119,8 +187,9 @@ export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: num
         yaz(ad, X(x), Z(z) - 13, 0, 13, "#1b3f8f", 700);
       }
       for (const a of adlar) if (a.s <= 3 || w > 620) yaz(a.ad, X(a.x), Z(a.z), a.aci, a.s <= 1 ? 13 : 11, RENK.yazi);
+      rotaCiz(c, harita, X, Z, 4);
       if (yer) {
-        const [x, z] = [X(yer[0]), Z(yer[1])];
+        const [x, z] = [X(yer.x), Z(yer.z)];
         c.beginPath();
         c.arc(x, z - 16, 9, Math.PI * 0.85, Math.PI * 2.15);
         c.lineTo(x, z);
@@ -142,10 +211,52 @@ export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: num
   }, [harita, yer]);
   const sec = (e: MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setYer([SINIR.x0 + ((e.clientX - r.left) / r.width) * SINIR.en, SINIR.z0 + ((e.clientY - r.top) / r.height) * SINIR.boy]);
+    const x = SINIR.x0 + ((e.clientX - r.left) / r.width) * SINIR.en,
+      z = SINIR.z0 + ((e.clientY - r.top) / r.height) * SINIR.boy,
+      y = harita
+        .dizin()
+        .filter((k) => k[1] !== SOKAK && Math.hypot(k[2] - x, k[3] - z) < 18)
+        .sort((a, b) => Math.hypot(a[2] - x, a[3] - z) - Math.hypot(b[2] - x, b[3] - z))[0];
+    al(y ? { x: y[2], z: y[3], ad: y[0] } : { x, z, ad: "Seçilen yer" });
   };
   return (
-    <>
+    <div className={s.duzen}>
+      <div className={s.arama}>
+        <input
+          type="search"
+          value={metin}
+          placeholder="Yer ya da sokak ara"
+          aria-label="Yer ya da sokak ara"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => {
+            setMetin(e.target.value);
+            setListe(true);
+          }}
+          onKeyDown={(e) => {
+            // Enter pencereyi kapatmasin: ilk sonucu secer
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const k = sonuc[0];
+            if (k) al({ x: k[2], z: k[3], ad: k[0] });
+          }}
+        />
+        {liste && metin.trim() && (
+          <ul>
+            {sonuc.map((k) => (
+              <li key={`${k[0]}${k[2]}${k[3]}`}>
+                <button type="button" onClick={() => al({ x: k[2], z: k[3], ad: k[0] })}>
+                  <b>{k[0]}</b>
+                  <span>
+                    {DIZIN_TUR[k[1]]}, {uzaklikYaz(Math.hypot(k[2] - harita.konum().x, k[3] - harita.konum().z))}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {!sonuc.length && <li className={s.bos}>Bu adda bir yer yok. Türünü de yazabilirsin: eczane, okul, park</li>}
+          </ul>
+        )}
+      </div>
       <canvas
         ref={t}
         className={s.buyuk}
@@ -155,14 +266,27 @@ export function BuyukHarita({ harita, git }: { harita: HaritaBilgisi; git(x: num
       />
       <p className={s.alt}>
         {yer ? (
-          <button type="button" onClick={() => git(...yer)}>
-            Buraya git
-          </button>
+          <>
+            <b className={s.secilen}>{yolYok ? "Oraya giden yol bulunamadı" : yer.ad}</b>
+            <button type="button" onClick={() => setYolYok(!tarif(yer.x, yer.z, yer.ad))}>
+              Yol tarifi
+            </button>
+            <button type="button" onClick={() => git(yer.x, yer.z)}>
+              Buraya git
+            </button>
+          </>
         ) : (
-          <span>Gitmek istediğin yere dokun</span>
+          <>
+            <span className={s.secilen}>Bir yer ara ya da haritadan seç</span>
+            {harita.rota() && (
+              <button type="button" onClick={birak}>
+                Tarifi bırak
+              </button>
+            )}
+          </>
         )}
         <button type="submit">Kapat</button>
       </p>
-    </>
+    </div>
   );
 }

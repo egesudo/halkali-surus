@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { uzaklik } from "../src/ortak/geo";
 import { KAYNAKLAR, type YerKaydi } from "../src/ortak/yer";
 import { kabaArazi, parcaArazi } from "./arazi";
+import { dizinKur, durakGar } from "./dizin";
 import { zeminGirdisi, type ZeminIsi } from "./girdi";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
@@ -75,14 +76,14 @@ const trafik = trafikKur({
   ),
 });
 yaz("trafik", trafik);
-yaz(
-  "kroki",
-  krokiKur(
+const noktalar = [...parcalar.values()].flatMap((p) => p.n),
+  kroki = krokiKur(
     y,
     temel.adlar,
-    [...parcalar.values()].flatMap((p) => p.n.filter((q) => q.t === "gar")),
-  ),
-);
+    noktalar.filter((q) => q.t === "gar"),
+  );
+yaz("kroki", kroki);
+yaz("dizin", dizinKur(h, b, y, durakGar(noktalar), kroki, temel));
 console.log(
   `trafik: ${trafik.s.length} serit, ${trafik.k.length} kavsak, ${trafik.k.filter((k) => k.e).length} isikli, ${trafik.k.reduce((t, k) => t + k.b.length, 0)} donus, durakli serit ${trafik.s.filter((q) => q.d).length}, gecit ${trafik.c.filter((q) => q.l.length).length}/${trafik.c.length} (isikli ${trafik.c.filter((q) => q.k !== undefined).length}), ${(gzipSync(JSON.stringify(trafik)).length / 1e3).toFixed(0)} KB`,
 );

@@ -181,3 +181,50 @@ export function sahaPlani(l: SahaAlani[], uygun: (q: Nokta, r: number) => boolea
   }
   return s;
 }
+/** Cami avlusu: kapinin iki yaninda ayakkabilik, onunde sadirvan ve ona bakan banklar. Yer yoksa konmaz. */
+export function camiAvlusu(
+  camiler: { cepheler: { a: Nokta; u: Nokta; d: Nokta; L: number }[]; kapi: number }[],
+  bos: (q: Nokta, r: number) => boolean,
+  /** Iki nokta arasinda yol ve bina yok. */ acik: (a: Nokta, b: Nokta) => boolean,
+): Pick<SahaPlani, "nesne" | "engel"> {
+  const s: Pick<SahaPlani, "nesne" | "engel"> = { nesne: [], engel: [] };
+  for (const { cepheler, kapi } of camiler) {
+    const c = cepheler[kapi];
+    if (!c) continue;
+    const yer = (x: number, o: number): Nokta => [c.a[0] + c.u[0] * x + c.d[0] * o, c.a[1] + c.u[1] * x + c.d[1] * o],
+      yon = Math.atan2(c.d[0], c.d[1]),
+      koy = (ad: SahaNesnesi[0], q: Nokta, a: number, r: number, h: number) => {
+        s.nesne.push([ad, +q[0].toFixed(2), +q[1].toFixed(2), a]);
+        s.engel.push({ x: q[0], z: q[1], r, h });
+      };
+    if (c.L > 7)
+      for (const k of [-1, 1])
+        if (bos(yer(c.L / 2 + k * 2.5, 0.85), 0.7)) koy("ayakkabilik", yer(c.L / 2 + k * 2.5, 0.32), yon, 0.3, 1.5);
+    // Avlu caminin kendi yaninda kalir: kapi cephesinden baslanir, arada yol ya da bina olmaz
+    const aday = [c, ...cepheler.filter((q) => q !== c && q.L > 5)]
+      .flatMap((q) =>
+        [5, 6.5, 8, 10, 12, 14].flatMap((o) =>
+          [0, -4, 4, -8, 8].map((x): [Nokta, Nokta] => {
+            const n = (v: number): Nokta => [
+              q.a[0] + q.u[0] * (q.L / 2 + x) + q.d[0] * v,
+              q.a[1] + q.u[1] * (q.L / 2 + x) + q.d[1] * v,
+            ];
+            return [n(0.6), n(o)];
+          }),
+        ),
+      )
+      .find(([a, b]) => bos(b, 2.5) && acik(a, b))?.[1];
+    if (!aday) continue;
+    koy("sadirvan", aday, yon, 1.75, 4);
+    let n = 0;
+    for (let i = 0; i < 8 && n < 2; i++) {
+      const a = yon + Math.PI / 2 + (i * Math.PI) / 4,
+        q: Nokta = [aday[0] + Math.sin(a) * 4.3, aday[1] + Math.cos(a) * 4.3];
+      if (!bos(q, 0.95) || !acik(aday, q)) continue;
+      koy("bank", q, a + Math.PI, 0.6, 0.9);
+      n++;
+      i++;
+    }
+  }
+  return s;
+}

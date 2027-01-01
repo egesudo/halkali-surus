@@ -226,6 +226,11 @@ const TABLO: [
     },
   ],
 ];
+/** Dukkan icinin isigi: [lamba, camdan giren gun]. Lamba hep yanar; goz disariya alisikken ici sonuk kalir. */
+export const icIsigi = (d: Pick<IsikDurumu, "parlaklik" | "lamba">): [number, number] => [
+  1.0 * d.parlaklik + 0.3 * d.lamba + 0.12,
+  2.2 * d.parlaklik * (1 - d.lamba),
+];
 export function isikDurumu(saat: number, gun = 0): IsikDurumu {
   const gunes = gunesYonu(saat),
     h = Math.asin(THREE.MathUtils.clamp(gunes.y, -1, 1)) / R;

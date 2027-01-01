@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type G = THREE.BufferGeometry;
-const boya = (g: G, r: number) => {
+export const boya = (g: G, r: number) => {
   const h = g.index ? g.toNonIndexed() : g,
     c = new THREE.Color(r),
     a = new Float32Array(h.attributes.position.count * 3);
@@ -14,12 +14,12 @@ const boya = (g: G, r: number) => {
   return h;
 };
 /** Kutu: orta x, alt y, orta z. */
-const K = (w: number, h: number, d: number, x: number, y: number, z: number, r: number, rx = 0) =>
+export const K = (w: number, h: number, d: number, x: number, y: number, z: number, r: number, rx = 0) =>
   boya(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y + h / 2, z), r);
-const S = (r1: number, r2: number, h: number, x: number, y: number, z: number, r: number, n = 10) =>
+export const S = (r1: number, r2: number, h: number, x: number, y: number, z: number, r: number, n = 10) =>
   boya(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z), r);
 /** Iki nokta arasi boru. */
-const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
+export const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
   const A = new THREE.Vector3(...a),
     d = new THREE.Vector3(...b).sub(A),
     L = d.length();
@@ -31,9 +31,9 @@ const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
     renk,
   );
 };
-const Y = (r: number, x: number, y: number, z: number, renk: number, ey = 1) =>
+export const Y = (r: number, x: number, y: number, z: number, renk: number, ey = 1) =>
   boya(new THREE.IcosahedronGeometry(r, 0).scale(1, ey, 1).translate(x, y, z), renk);
-const H = (R: number, r: number, x: number, y: number, z: number, renk: number, yatay = true, n = 14) => {
+export const H = (R: number, r: number, x: number, y: number, z: number, renk: number, yatay = true, n = 14) => {
   const t = new THREE.TorusGeometry(R, r, 6, n);
   return boya((yatay ? t.rotateX(Math.PI / 2) : t).translate(x, y, z), renk);
 };
@@ -41,7 +41,7 @@ const AHSAP = 0x9a6a3c,
   DEMIR = 0x4a4f52,
   GALVANIZ = 0xa3a7a8,
   BEYAZ = 0xe9e7e0;
-const dizi = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
+export const dizi = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 const tabure = (x: number, z: number, r = 0x8c5a2e): G[] => [
   K(0.3, 0.04, 0.3, x, 0.4, z, r),
   ...[-0.12, 0.12].flatMap((a) => [-0.12, 0.12].map((b) => K(0.03, 0.4, 0.03, x + a, 0, z + b, 0x6e4522))),
@@ -337,6 +337,60 @@ const BICIM = {
         B([x - 0.28, 1.3, 0.04], [x + 0.28, 1.3, 0.04], 0.014, 0xe0b030),
       ]),
       B([-0.42, 1.3, 0], [0.42, 1.3, 0], 0.03, 0x2c7a4b),
+    ],
+  },
+  /** Sekiz musluklu, kubbeli; cevresinde tas oturaklar. */ sadirvan: {
+    r: 2.3,
+    h: 3.9,
+    f: () => [
+      S(2.15, 2.25, 0.12, 0, 0, 0, 0xb9b3a6, 8),
+      S(0.95, 0.95, 1.05, 0, 0.12, 0, 0xe2dccf, 16),
+      S(1.03, 1.03, 0.09, 0, 1.15, 0, 0xcfc8ba, 16),
+      S(0.9, 0.9, 0.02, 0, 1.225, 0, 0x6fa3b0, 16),
+      ...dizi(8, (i) => {
+        const a = (i * Math.PI) / 4,
+          [s, c] = [Math.sin(a), Math.cos(a)],
+          [s2, c2] = [Math.sin(a + Math.PI / 8), Math.cos(a + Math.PI / 8)];
+        return [
+          S(0.07, 0.08, 2.6, s2 * 1.95, 0.12, c2 * 1.95, 0xd9d2c4, 10),
+          B([s * 0.94, 0.72, c * 0.94], [s * 1.1, 0.7, c * 1.1], 0.02, 0xc9a552),
+          S(0.17, 0.15, 0.3, s * 1.6, 0.12, c * 1.6, 0xcfc8ba, 10),
+        ];
+      }).flat(),
+      S(2.3, 2.3, 0.2, 0, 2.72, 0, 0xe2dccf, 8),
+      boya(
+        new THREE.SphereGeometry(1.9, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, 2.92, 0),
+        0x7d8f94,
+      ),
+      S(0.02, 0.05, 0.3, 0, 3.94, 0, 0xc9a552, 8),
+      Y(0.07, 0, 4.2, 0, 0xc9a552),
+    ],
+  },
+  /** Cami kapisinda, yuzu +z. */ ayakkabilik: {
+    r: 0.95,
+    h: 1.5,
+    f: () => [
+      K(0.04, 1.5, 0.36, -0.88, 0, 0, AHSAP),
+      K(0.04, 1.5, 0.36, 0.88, 0, 0, AHSAP),
+      K(1.8, 1.5, 0.02, 0, 0, -0.17, 0x7c5430),
+      ...dizi(5, (k) => K(1.74, 0.03, 0.36, 0, 0.08 + k * 0.34, 0, AHSAP)),
+      ...dizi(4, (k) =>
+        dizi(6, (i) =>
+          (k * 5 + i * 3) % 7 < 4
+            ? [-0.055, 0.055].map((a) =>
+                K(
+                  0.085,
+                  0.07,
+                  0.24,
+                  -0.72 + i * 0.29 + a,
+                  0.11 + k * 0.34,
+                  0.02,
+                  [0x2a2522, 0x5a3a22, 0xe4e2dc, 0x23324f][(k + i) % 4],
+                ),
+              )
+            : [],
+        ).flat(),
+      ).flat(),
     ],
   },
   kameriye: {

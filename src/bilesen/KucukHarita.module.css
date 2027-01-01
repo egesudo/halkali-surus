@@ -31,20 +31,76 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+/* Solda arama ve secilen yer, sagda yuksekligi dolduran harita */
+.duzen {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) auto;
+  grid-template-rows: auto 1fr;
+  gap: 14px 18px;
+}
 .buyuk {
+  grid-column: 2;
+  grid-row: 1 / 3;
   display: block;
-  width: min(100%, calc((100dvh - 190px) * 1.06));
-  margin: 0 auto;
+  width: min(calc(94vw - 370px), calc((100dvh - 120px) * 1.06), 800px);
   border: 2px solid #f4f3ee;
   cursor: crosshair;
   touch-action: manipulation;
 }
+.arama {
+  color: #23272b;
+}
+.arama input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  padding: 8px 12px;
+  border: 0;
+  background: #f4f3ee;
+  color: inherit;
+  user-select: text;
+}
+.arama ul {
+  display: block;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #f4f3ee;
+}
+.arama li button {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 12px;
+  color: inherit;
+  text-align: left;
+  font-weight: 400;
+  border-top: 1px solid #d9d5ca;
+}
+.arama li button:hover,
+.arama li button:focus-visible {
+  background: #dfe6f5;
+}
+.arama li b {
+  display: inline;
+}
+.arama li span {
+  flex: none;
+}
+.bos {
+  padding: 10px 12px;
+}
 .alt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 12px 0 0;
+  grid-column: 1;
+  align-self: end;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.secilen {
+  font-size: 19px;
+  overflow-wrap: anywhere;
 }
 @media (pointer: coarse) {
   .kucuk {
@@ -58,23 +114,7 @@
     font-size: 14px;
     padding: 0 5px 1px;
   }
-  .buyuk {
-    width: min(100%, calc((100dvh - 118px) * 1.06));
-  }
-}
-@media (max-height: 500px) {
-  .buyuk {
-    float: left;
-    margin: 0;
-    width: min(calc(100% - 170px), calc((100dvh - 52px) * 1.06));
-  }
-  .alt {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-end;
-    height: calc(100dvh - 52px);
-    margin: 0 0 0 auto;
-    width: 150px;
-    text-align: center;
+  .duzen {
+    grid-template-columns: 170px auto;
   }
 }

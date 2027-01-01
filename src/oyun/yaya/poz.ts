@@ -4,21 +4,31 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { InsanModeli } from "./insan";
 
 export type PozAdi = "otur" | "cay" | "satici" | "bakan";
+/** Oyuncunun durusu: kemiklerin yerel donusu, sag elin ve govdenin yeri. */
+export interface Durus {
+  q: Map<string, THREE.Quaternion>;
+  /** Sag avuc, grup uzayinda. */ el: THREE.Vector3;
+  /** Govdenin kaldirilacagi pay, m; oturma yuksekligi OTURMA iken. */ y: number;
+}
 export interface PozParcasi {
   geo: THREE.BufferGeometry;
   mt: THREE.Material;
   govde: boolean;
 }
+/** Pozdaki oturma yuksekligi, m. */
+export const OTURMA = 0.46;
 /** Oturanin kalcasi bu yukseklige gelir, metre. */
 const KALCA = 0.56,
   X = new THREE.Vector3(1, 0, 0),
   Y = new THREE.Vector3(0, 1, 0),
   Z = new THREE.Vector3(0, 0, 1);
 
-export function pozKur(model: InsanModeli, poz: PozAdi, an = 1): PozParcasi[] {
+/** Iskeleti poza sokar; degen: donen kemiklerin adi. */
+function pozla(model: InsanModeli, poz: PozAdi, an: number) {
   const ic = clone(model.sahne),
     kok = new THREE.Group(),
-    m = new THREE.AnimationMixer(ic);
+    m = new THREE.AnimationMixer(ic),
+    degen = new Set<THREE.Object3D>();
   ic.rotation.y = model.don;
   kok.add(ic);
   m.clipAction(model.hareket.get(`${model.cins}_dur`)!).play();
@@ -29,6 +39,7 @@ export function pozKur(model: InsanModeli, poz: PozAdi, an = 1): PozParcasi[] {
     if (!k) return;
     const a = k.parent!.getWorldQuaternion(new THREE.Quaternion()),
       d = new THREE.Quaternion().setFromAxisAngle(eksen, (aci * Math.PI) / 180);
+    degen.add(k);
     k.quaternion.premultiply(a.clone().invert().multiply(d).multiply(a));
     kok.updateMatrixWorld(true);
   };
@@ -72,9 +83,25 @@ export function pozKur(model: InsanModeli, poz: PozAdi, an = 1): PozParcasi[] {
     cevir("R_Forearm", X, -44);
   }
   const taban =
-      poz === "otur" || poz === "cay"
-        ? KALCA - ic.getObjectByName("Bip01_L_Thigh")!.getWorldPosition(new THREE.Vector3()).y
-        : model.pay,
+    poz === "otur" || poz === "cay"
+      ? KALCA - ic.getObjectByName("Bip01_L_Thigh")!.getWorldPosition(new THREE.Vector3()).y
+      : model.pay;
+  return { ic, kok, m, degen, taban };
+}
+/** Kemikli govdeye uygulanacak durus. */
+export function durusKur(model: InsanModeli, poz: PozAdi): Durus {
+  const { ic, m, degen, taban } = pozla(model, poz, 1),
+    q: Durus["q"] = new Map([...degen].map((k) => [k.name, k.quaternion.clone()])),
+    yer = (ad: string) => ic.getObjectByName(ad)!.getWorldPosition(new THREE.Vector3()),
+    el = yer("Bip01_R_Hand"),
+    dirsek = yer("Bip01_R_Forearm");
+  el.addScaledVector(el.clone().sub(dirsek).normalize(), 0.09);
+  el.y += model.pay;
+  m.uncacheRoot(ic);
+  return { q, el, y: taban - model.pay };
+}
+export function pozKur(model: InsanModeli, poz: PozAdi, an = 1): PozParcasi[] {
+  const { ic, kok, m, taban } = pozla(model, poz, an),
     l: PozParcasi[] = [];
   kok.traverse((o) => {
     const q = o as THREE.SkinnedMesh;
