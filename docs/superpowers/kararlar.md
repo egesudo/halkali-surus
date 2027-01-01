@@ -201,3 +201,12 @@ Ayrıntı ve ölçümler: `docs/rapor-asama-11.md`.
 - Yön levhaları yalnız gidilen yönde kalan gerçek semtleri yazar - yer adı gerçektir, levhanın yeri uydurmadır
 - Yan yana olmayan iki vitrin iki ayrı dükkân sayılır - tabelasız vitrin kalmasın diye
 - Afişler yalnız konut duvarına asılır, cami ve kamu binasına asılmaz; adlar uydurma, telefon numarası yok
+
+## Yol butonları
+
+- Şerit arasında beyaz, çift çizgi arasında ve tek yönlü yolun solunda sarı, sağ kenarda kırmızı; yalnız ana yol ve bulvarda, ara sokakta yok
+- Çizgi boşluğuna oturur: şeritte 7,5 m (otoyolda 15 m), kenarda 15 m arayla - yerleri gerçek bir kayıttan gelmez
+- Gece oyuncunun farını geri yansıtır; başka araçların farı hesaba katılmaz
+- Çarpışması yok - 2,7 cm'lik çıkıntı fizik hesabına değmez
+- Üst üste binen iki kaplamada alttaki buton konmaz
+- Far izi artık yol çizgilerinden sonra çizilir - gece çizgiler far ışığında koyu kalıyordu

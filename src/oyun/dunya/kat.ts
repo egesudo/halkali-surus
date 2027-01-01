@@ -5,6 +5,7 @@ import type { Arazi } from "../../ortak/arazi";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { DuvarUstu } from "./bulvar";
 import type { Malzemeler } from "./malzeme";
+import type { Buton, ButonRengi } from "./buton";
 import { kenar } from "./serit";
 import { kotOku, Yigin, YUKARI, type AdliParca, type Koy, type KotVerisi } from "./yol";
 
@@ -143,6 +144,7 @@ export function kotluYol(
   koy: Koy,
   carp: (y: Yigin, sinif?: number) => void,
   duvarUstu: DuvarUstu[] = [],
+  butonlar: Buton[] = [],
 ) {
   const yollar = p.y.filter((y) => y.y && y.s <= 5);
   if (!yollar.length) return;
@@ -464,16 +466,25 @@ export function kotluYol(
           ),
         );
     });
+    /** Enine `yer` noktasi, yolun yuzeyinde: kaplamanin iki kenari arazi yuzunden ayri yukseklikte olabilir. */
+    const enine = (q: (typeof l)[number], yer: number): [number, number, number] => {
+      const s = yer / (y.g / 10) + 0.5,
+        [a, b] = [q.sol, q.sag].map((n): Nokta => {
+          const L = uzaklik(n, q.p) || 1;
+          return [n[0] + ((n[0] - q.p[0]) / L) * 0.32, n[1] + ((n[1] - q.p[1]) / L) * 0.32];
+        }),
+        x = q.sol[0] + (q.sag[0] - q.sol[0]) * s,
+        z = q.sol[1] + (q.sag[1] - q.sol[1]) * s,
+        [ya, yb] = [yan(q, a, arazi), yan(q, b, arazi)],
+        k = uzaklik(a, [x, z]) / (uzaklik(a, b) || 1);
+      return [x, q.h + ya + (yb - ya) * k, z];
+    };
     // Kenar cizgisi, kesikli serit cizgisi, lastik izi
     const serit = (yer: number, en: number, kesik: boolean, boya_ = boya, boy = 4) =>
       l.forEach((q, i) => {
-        const t = (e: number) => {
-          const s = (yer + e) / (y.g / 10) + 0.5;
-          return [q.sol[0] + (q.sag[0] - q.sol[0]) * s, q.sol[1] + (q.sag[1] - q.sol[1]) * s] as Nokta;
-        };
         for (const e of [-en / 2, en / 2]) {
-          const k = t(e);
-          boya_.kose(k[0], q.h + q.y + YUKARI, k[1], e < 0 ? 0 : 1, (q.u + y.m0) / boy);
+          const k = enine(q, yer + e);
+          boya_.kose(k[0], k[1] + YUKARI, k[2], e < 0 ? 0 : 1, (q.u + y.m0) / boy);
         }
         if (i && !(kesik && Math.floor((q.u + y.m0) / 3) % 3 === 2)) {
           const e = boya_.k.length / 3 - 4;
@@ -482,11 +493,30 @@ export function kotluYol(
         }
       });
     const yarim = y.g / 20;
+    const buton = (yer: number, ara: number, kay: number, renk: ButonRengi) => {
+      for (let i = 1, k = Math.ceil((y.m0 - kay) / ara); i < l.length; i++) {
+        const [a, b] = [l[i - 1], l[i]];
+        for (; k * ara + kay - y.m0 < b.u; k++) {
+          const t = (k * ara + kay - y.m0 - a.u) / (b.u - a.u),
+            [A, B] = [enine(a, yer), enine(b, yer)],
+            L = Math.hypot(B[0] - A[0], B[2] - A[2]);
+          if (t < 0 || L < 0.01) continue;
+          const c = A.map((v, j) => v + (B[j] - v) * t);
+          butonlar.push({ x: c[0], y: c[1], z: c[2], u: [(B[0] - A[0]) / L, (B[2] - A[2]) / L], egim: (B[1] - A[1]) / L, renk });
+        }
+      }
+    };
     if (yarim > 2.4) {
       serit(-yarim + 0.35, 0.13, false);
       serit(yarim - 0.35, 0.13, false);
       const n = Math.max(1, Math.min(y.n || (y.t ? 1 : 2), Math.floor(yarim / 1.4)));
       for (let i = 1; i < n; i++) serit(-yarim + 0.35 + ((yarim * 2 - 0.7) * i) / n, 0.13, y.t === 1 || i !== n / 2);
+      if (y.s <= 2) {
+        for (let i = 1; i < n; i++)
+          if (y.t === 1 || i !== n / 2) buton(-yarim + 0.35 + ((yarim * 2 - 0.7) * i) / n, y.s ? 9 : 18, 7.5, "beyaz");
+        buton(yarim - 0.56, 15, 5.25, "kirmizi");
+        buton(0.56 - yarim, 15, 5.25, y.t ? "sari" : "kirmizi");
+      }
       const en = (yarim * 2 - 0.7) / n;
       for (let i = 0; i < n; i++) serit(-yarim + 0.35 + en * (i + 0.5), Math.min(3, en), false, iz, 6);
     }

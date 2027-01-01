@@ -8,6 +8,7 @@ import { bol, yasla } from "./bol";
 import { kotluYol } from "./kat";
 import type { DuvarUstu } from "./bulvar";
 import type { Malzemeler } from "./malzeme";
+import { butonKur, type Buton, type ButonRengi } from "./buton";
 import { boy, kenar, ornekle } from "./serit";
 
 export type AdliParca = Parca & { ad: string };
@@ -217,6 +218,7 @@ export function yolKur(
     arazi = baglam.arazi ?? new Arazi();
   if (!baglam.arazi) for (const p of [...parcalar, ...baglam.parcalar]) arazi.ekle(p.ad, p.e);
   const duvarUstu: DuvarUstu[] = [],
+    buton: Buton[] = [],
     asfalt = new Map<number, number>(),
     carp = (y: Yigin, sinif = 1) => {
       const o = ck.length / 3;
@@ -297,13 +299,21 @@ export function yolKur(
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
     const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt, Float32Array.from(cg));
-    for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp, duvarUstu);
+    for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp, duvarUstu, buton);
   }
   const kose = Float32Array.from(ck),
     sira = Uint32Array.from(cs),
     yuzey = kotDizini(kose, sira, asfalt, Float32Array.from(cg)),
     { yukseklik, kot, asfaltta } = kotCoklu([yuzey, ...baglam.kotlar], arazi);
-  if (!yalnizKot) ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, { kot, yukseklik, arazi }, koy, gorsel);
+  if (!yalnizKot) {
+    ustuneCiz(parcalar, hepsi, kavsaklar, m, adlar, { kot, yukseklik, arazi }, koy, gorsel, buton);
+    // Ust uste binen iki kaplamada alttaki buton gorunmez, yolun ortasina da dusebilir: konmaz
+    const o = butonKur(
+      buton.filter((b) => yukseklik(b.x, b.z, b.y + 0.3) - b.y < 0.015),
+      m.buton,
+    );
+    if (o) gorsel.add(o);
+  }
   return { gorsel, carpisma: { kose, sira }, yukseklik, kot, asfaltta, yuzey, arazi, duvarUstu };
 }
 
@@ -361,6 +371,7 @@ function ustuneCiz(
   { kot, yukseklik, arazi }: Pick<YolSonucu, "kot" | "yukseklik" | "arazi">,
   koy: Koy,
   gorsel: THREE.Group,
+  butonlar: Buton[],
 ) {
   const yeni = () => ({
       boya: new Yigin(),
@@ -464,18 +475,39 @@ function ustuneCiz(
               serit(boya, l, yan, en);
           }
         };
+        // Kedi gozleri cizgilerle ayni yerde kesilir
+        const buton = (yan: number, ara: number, kay: number, pay: number, renk: ButonRengi) => {
+          if (y.s > 2) return;
+          for (let a = Math.ceil((y.m0 - kay) / ara) * ara + kay - y.m0; a < L; a += ara) {
+            const q = ornekle(p, a, a, 1)[0];
+            if (!q || yakin(q.p, pay)) continue;
+            const c: Nokta = [q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan];
+            if (baskaYolda(c, y) || kot(c[0], c[1]) > 0.107) continue;
+            const h = (t: number) => yukseklik(c[0] + q.y[0] * t, c[1] + q.y[1] * t);
+            butonlar.push({ x: c[0], y: h(0), z: c[1], u: q.y, egim: (h(0.3) - h(-0.3)) / 0.6, renk });
+          }
+        };
         for (let i = 1; i < n; i++) {
           const o = i * se - g / 2;
           if (!y.t && n % 2 === 0 && i === n / 2) {
             if (n > 2) {
               cizgi(o - 0.12, 0.12, 1, 0, 2);
               cizgi(o + 0.12, 0.12, 1, 0, 2);
-            } else cizgi(o, 0.12, 3, 3, 1);
-          } else cizgi(o, 0.12, 3, 4.5, 1);
+              buton(o, 7.5, 5.25, 2, "sari");
+            } else {
+              cizgi(o, 0.12, 3, 3, 1);
+              buton(o, 12, 4.5, 1, "beyaz");
+            }
+          } else {
+            cizgi(o, 0.12, 3, 4.5, 1);
+            buton(o, y.s ? 7.5 : 15, 5.25, 1, "beyaz");
+          }
         }
         if (y.s <= 2) {
           cizgi(g / 2 - 0.3, 0.12, 1, 0, 4);
           cizgi(0.3 - g / 2, 0.12, 1, 0, 4);
+          buton(g / 2 - 0.5, 15, 5.25, 4, "kirmizi");
+          buton(0.5 - g / 2, 15, 5.25, 4, y.t ? "sari" : "kirmizi");
         }
       }
       // Yama, catlak, rogar

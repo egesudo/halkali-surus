@@ -1,6 +1,7 @@
 // Gece isiklari. Yuzlerce sokak lambasi tek bir ustten gorunus dokusuna yazilir; butun yuzeyler oradan aydinlanir.
 import * as THREE from "three";
 import { icinde, type Nokta } from "../../ortak/geo";
+import { BUTON_FARI } from "../dunya/buton";
 import { GOLGE } from "./golge";
 import { islakEkle, YANSIMA_KATMANI } from "./yansima/islak";
 
@@ -262,7 +263,8 @@ export class GeceIsiklari {
     this.iz.frustumCulled = false;
     this.iz.count = 0;
     this.iz.visible = false;
-    this.iz.renderOrder = 3;
+    // Isik izi yol cizgilerinden (5) sonra: yoksa cizgi, aydinlik yolda koyu kalir
+    this.iz.renderOrder = 6;
     this.far.layers.enable(YANSIMA_KATMANI);
     this.grup.add(this.parilti, this.iz, this.far, this.far.target);
     this.atik.push(this.doku, top, pm, pg, h, hm, hg, this.iz, this.far);
@@ -305,7 +307,10 @@ export class GeceIsiklari {
         .applyQuaternion(oyuncu.donus)
         .add(oyuncu.konum);
       this.far.target.updateMatrixWorld();
-    }
+      const k = this.far.position;
+      BUTON_FARI.farYon.value.copy(this.far.target.position).sub(k).normalize();
+      BUTON_FARI.farYer.value.set(k.x, k.y, k.z, guc);
+    } else BUTON_FARI.farYer.value.w = 0;
     let n = 0;
     if (guc > 0.02)
       for (const q of farlar) {
