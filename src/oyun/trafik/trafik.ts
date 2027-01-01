@@ -3,68 +3,12 @@ import type { Nokta } from "../../ortak/geo";
 import { TASITLAR, sec, type TasitAdi } from "../tasitlar";
 import { BOS_ARA, donusHatti, FREN, HAZIR, Hat, SARI, seritHatti, type TrafikAgi } from "./serit";
 
-export type IsikRengi = "kirmizi" | "hazir" | "yesil" | "sari";
-export interface Engel {
-  x: number;
-  z: number;
-  y: number;
-  yon: number;
-  boy: number;
-  en: number;
-  vx: number;
-  vz: number;
-  /** Uzun suredir duruyor: yanindan gecilebilir. */ sabit?: boolean;
-  /** Engel bir trafik araciysa kendisi. */ kim?: TrafikAraci;
-}
-export interface YolYayasi {
-  x: number;
-  z: number;
-  /** Asfaltta mi. */ yolda: boolean;
-  y?: number;
-  bekliyor?: boolean;
-}
-export interface TrafikAraci {
-  id: number;
-  ad: TasitAdi;
-  boy: number;
-  en: number;
-  dingil: number;
-  onCikinti: number;
-  arka: number;
-  hat: Hat;
-  /** On tamponun hattaki yeri. */ s: number;
-  v: number;
-  a: number;
-  rota: Hat[];
-  gecmis: Hat[];
-  rezerve: boolean;
-  /** Onceden izin alinan sonraki kisa seritler. */ zincir: Hat[];
-  /** Izni birakip digerine yol verdigi sure. */ cekil: number;
-  /** Izin aldigi halde kipirdayamadigi sure. */ izinli: number;
-  bekle: number;
-  durak: number;
-  durakta: number;
-  no: number;
-  renk: number;
-  teker: number;
-  direksiyon: number;
-  sinyal: number;
-  istek: number;
-  korna: number;
-  /** Carpilan arac bir sure durur. */ kaza: number;
-  engel: number;
-  /** Serit ekseninden sola kayma, m; hedefi, egimi ve seride donmeye baslayacagi yer (alinan yol). */ yana: number;
-  yanaH: number;
-  yanaE: number;
-  yanaU: number;
-  yanaDene: number;
-  /** Serit degistiriyor: 1 sola, -1 saga; bitince 0. */ degis: number;
-  degisSure: number;
-  /** Donus payi icin geri cekilecegi yol. */ geri: number;
-  /** Aldigi yol ve o yol boyunca kayma: arka dingil onun izinden gelir. */ yol: number;
-  yanaIz: [yol: number, yana: number][];
-  /** Itilen arac yolundan ayri durur. */ itik?: { x: number; y: number; z: number; yon: number };
-}
+import { carpar, icte, izdeki, KAT, kaydirNokta, komsular } from "./kutu";
+import type { Engel, IsikRengi, Komsu, TrafikAraci, YolYayasi } from "./tur";
+
+export * from "./tur";
+export { carpar, type Kutu } from "./kutu";
+
 const TURLER: [TasitAdi, number][] = [
   ["sedan", 36],
   ["hatchback", 25],
@@ -82,6 +26,7 @@ const IVME: Record<TasitAdi, number> = {
   kamyonet: 1.3,
   motosiklet: 2.1,
   otobus: 0.95,
+  deville: 1.7,
 };
 /** Dingil arasi, on tampon cikintisi, arka dingilin model merkezine uzakligi. */
 const DINGIL = (ad: TasitAdi): [number, number, number] => {
@@ -95,11 +40,6 @@ const YAKIN = 60,
   SIL = 285,
   T = 1.25,
   S0 = 2.1;
-/** Bir seridin yanindaki, ayni yone giden serit; o: onun ortasindan bu seride olan kayma (sola arti). */
-interface Komsu {
-  h: Hat;
-  o: number;
-}
 /** Yol sinifina gore aracin orada belirme payi: otoyol ve ana cadde, cadde, sokak. */
 const YOGUN = [1, 1, 0.85, 0.5, 0.32];
 type Kavsak = { icinde: Map<TrafikAraci, number> };
@@ -1015,82 +955,4 @@ export class Trafik {
     for (const h of [a.hat, ...a.gecmis, ...a.rota]) if (h.tur === "donus") this.kavsak[h.kavsak].icinde.delete(a);
     this.liste.splice(i, 1);
   }
-}
-/** Ayni kavsaktan ayni kavsaga yan yana giden seritler. */
-function komsular(ag: TrafikAgi, serit: Hat[]): Komsu[][] {
-  const r: Komsu[][] = ag.s.map(() => []),
-    g = new Map<string, number[]>(),
-    p = { x: 0, y: 0, z: 0 },
-    q = { x: 0, y: 0, z: 0 };
-  ag.s.forEach((s, i) => {
-    const k = `${s.b},${s.u},${s.s}`;
-    g.set(k, [...(g.get(k) ?? []), i]);
-  });
-  for (const l of g.values())
-    for (const i of l)
-      for (const j of l) {
-        const a = serit[i],
-          b = serit[j];
-        if (i === j || a.boy < 45 || Math.abs(a.boy - b.boy) > 12) continue;
-        const o = [0.2, 0.4, 0.6, 0.8].map((t) => {
-          a.yer(a.boy * t, p);
-          const s = b.izdus(p.x, p.z),
-            f = b.yon(s);
-          b.yer(s, q);
-          const d = (p.x - q.x) * Math.cos(f) - (p.z - q.z) * Math.sin(f);
-          return Math.cos(f - a.yon(a.boy * t)) > 0.97 && Math.abs(p.y - q.y) < 1 ? d : 99;
-        });
-        // Yalniz bitisik ve paralel serit
-        if (o.every((d) => Math.abs(d) > 2.4 && Math.abs(d) < 4.4) && Math.max(...o) - Math.min(...o) < 0.6)
-          r[i].push({ h: b, o: o[1] });
-      }
-  return r;
-}
-/** Noktayi yonunun soluna k kadar kaydirir. */
-function kaydirNokta(p: { x: number; z: number }, yon: number, k: number) {
-  p.x += Math.cos(yon) * k;
-  p.z -= Math.sin(yon) * k;
-}
-/** Yol boyunca kaydedilen kaymanin o yerdeki degeri. */
-function izdeki(l: [number, number][], u: number) {
-  if (u <= l[0][0]) return 0;
-  for (let i = l.length - 1; i > 0; i--) {
-    const [a, b] = [l[i - 1], l[i]];
-    if (u >= a[0]) return u >= b[0] ? b[1] : a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0] || 1);
-  }
-  return l[0][1];
-}
-function icte(e: Engel, x: number, z: number, pay: number): boolean {
-  const s = Math.sin(e.yon),
-    c = Math.cos(e.yon),
-    dx = x - e.x,
-    dz = z - e.z;
-  return Math.abs(dx * s + dz * c) < e.boy / 2 + 0.3 && Math.abs(dx * c - dz * s) < e.en / 2 + pay;
-}
-export interface Kutu {
-  x: number;
-  z: number;
-  yon: number;
-  boy: number;
-  en: number;
-}
-/** Bundan cok yukseklik farki baska kattir: kopru ustu ile alti birbirini bekletmez. */
-const KAT = 2.5;
-/** Yonlu iki dikdortgen, aralarinda `pay` metreden az kaldiysa carpar. */
-export function carpar(a: Kutu, b: Kutu, pay = 0): boolean {
-  const dx = b.x - a.x,
-    dz = b.z - a.z;
-  for (const [p, q] of [
-    [a, b],
-    [b, a],
-  ])
-    for (const k of [0, 1]) {
-      const y = p.yon + (k * Math.PI) / 2,
-        nx = Math.sin(y),
-        nz = Math.cos(y),
-        f = q.yon - y,
-        r = (k ? p.en : p.boy) / 2 + (Math.abs(Math.cos(f)) * q.boy + Math.abs(Math.sin(f)) * q.en) / 2 + pay;
-      if (Math.abs(dx * nx + dz * nz) > r) return false;
-    }
-  return true;
 }

@@ -1,8 +1,8 @@
 # Kullanim: python uret.py <cikti klasoru> [resim klasoru] [ad ...]
 import sys, os, json, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kaporta import *
-import otomobiller
-HEPSI = {'sedan': otomobiller.sedan, 'hatchback': otomobiller.hatchback}
+import otomobiller, klasik
+HEPSI = {'sedan': otomobiller.sedan, 'hatchback': otomobiller.hatchback, **klasik.HEPSI}
 try: import buyukler; HEPSI.update(buyukler.HEPSI)
 except ImportError: pass
 cikti, resim = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != '-' else None
@@ -10,8 +10,7 @@ for ad in sys.argv[3:] or HEPSI:
     t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); g, p, k = HEPSI[ad](); b = bpy.context.scene.collection.objects
     if k.get('r'):
         for ad2, yer, yn in (('WheelFrontL', 'on', 1), ('WheelFrontR', 'on', -1), ('WheelRearL', 'arka', 1), ('WheelRearR', 'arka', -1)):
-            if k.get('cift') and yer == 'arka': ts = [teker(ad2, k['r'], k['en'], k['jr'], k['jant'], k.get('kol', 5))]
-            else: ts = [teker(ad2, k['r'], k['en'], k['jr'], k['jant'], k.get('kol', 5))]
+            ts = [k['teker'](ad2, k['r'], k['en'], k['jr']) if 'teker' in k else teker(ad2, k['r'], k['en'], k['jr'], k['jant'], k.get('kol', 5))]
             x, y, z = k[yer]; ts[0].location = B(yn * x, y, z); ts[0].rotation_euler = (0, 0, 0 if yn > 0 else math.pi)
     if resim:
         u = k.get('uzak', 6.6)

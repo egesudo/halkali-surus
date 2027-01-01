@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { VITRIN_OLCU, vitrinCiz } from "./vitrin";
 import { SayacliDepo } from "./depo";
 import { REKLAMLAR } from "../../ortak/dukkan";
 import { ikili } from "../yukle";
@@ -80,8 +81,18 @@ float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float gr(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return gr(p)*.5+gr(p*2.13+7.)*.3+gr(p*4.7+19.)*.2;}`;
 
+/** Yaprak ve ot yatik bakista ayna gibi agarmaz: kenar parlamasi kisilir. */
+export const matYap = (s: { fragmentShader: string }) => {
+  s.fragmentShader = s.fragmentShader.replace(
+    "#include <lights_fragment_begin>",
+    "material.specularF90 *= 0.12; material.specularColor *= 0.6;\n#include <lights_fragment_begin>",
+  );
+};
+/** Cim rengi: yer ve uzerindeki ot kumeleri ayni yerde ayni rengi alir. */
+export const CIM_GLSL = /* glsl */ `
+vec3 cimRengi(vec2 p){float a=fb(p*.085),b=fb(p*.43+31.),c=gr(p*2.1+5.);vec3 r=mix(vec3(.052,.092,.020),vec3(.105,.150,.034),b*.75+c*.25);return mix(r,vec3(.215,.185,.082),smoothstep(.50,.72,a*.7+b*.3)*.7);}`;
 /** Malzemeye dunya konumlu gurultu ekler; govde diffuseColor'u degistirir. */
-function ekle(
+export function ekle(
   m: THREE.MeshStandardMaterial,
   ad: string,
   govde: string,
@@ -105,6 +116,8 @@ function ekle(
   m.customProgramCacheKey = () => ad;
 }
 
+/** Bir siva dokusu karesinin boyu, metre (bina.ts ile ayni). */
+const SIVA = 2.4;
 /** Siva dokusunun ortalamasi koyudur; bina rengi asil rengine yakin ciksin. */
 const SIVA_ISIK = 1.75;
 type Ciz = (c: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -183,7 +196,7 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   doku("asfalt", "asfalt", 0xb9b7b4, 1.1);
   doku("kaldirim", "parke", 0xc3c4bd);
   doku("yaya", "kilit_tas", 0xcfc8be);
-  doku("avlu", "beton", 0xc4bfb5, 0.7);
+  doku("avlu", "kilit_tas", 0xbdbbb5, 0.9);
   doku("bordur", "beton", 0xe2ddd2, 0.8);
   // Su birikintisi yalniz sert zeminde olusur
   for (const k of ["asfalt", "kaldirim", "yaya", "avlu", "yama"] as const) S(k).userData.suTutar = true;
@@ -194,6 +207,7 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   // Asfalt: iki doku, lekeler, kenarda toz; kenar = bombeden gelen kenara uzaklik (0..1)
   const asfalt = /* glsl */ `
 vec2 q=vDunya.xz; float b=fb(q*.045), o=fb(q*.31+40.), i=fb(q*1.7);
+vec3 dz=vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)));diffuseColor.rgb=mix(diffuseColor.rgb,dz*vec3(.97,1.,1.04),.7);
 vec3 e=mix(diffuseColor.rgb,texture2D(uEski,vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8)/3.7).rgb*vec3(.30,.295,.285),uEskiVar*.85*smoothstep(.46,.60,b*.6+o*.4));
 diffuseColor.rgb=e*(.78+.34*b)*(.88+.22*o);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vKenar))*(.25+.5*i)*.75);`;
@@ -221,11 +235,33 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vK
       `leke${k}`,
       `{float b=fb(vDunya.xz*${(0.12 * olcu).toFixed(3)}),o=fb(vDunya.xz*${(1.3 * olcu).toFixed(3)});diffuseColor.rgb*=${(1 - guc).toFixed(2)}+${guc.toFixed(2)}*(b*1.1+o*.7);}`,
     );
-  leke("kaldirim");
+  // Kilit parke: sokaga gore gri ya da kirmiziya calar, sik basilan yerde solar
+  ekle(
+    S("kaldirim"),
+    "parke",
+    "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),s=smoothstep(.42,.62,gr(p*.011+3.));float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(l)*vec3(1.02,1.,.96)*1.12,diffuseColor.rgb,.12+.6*s);diffuseColor.rgb*=.62+.38*(b*1.1+o*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*.55,smoothstep(.62,.78,fb(p*.7+12.))*.45);}",
+  );
   leke("yaya");
-  leke("avlu", 1.4, 0.45);
-  leke("cim", 0.6, 0.6);
+  ekle(
+    S("avlu"),
+    "avlu",
+    "{vec2 p=vDunya.xz;float b=fb(p*.16),o=fb(p*1.1);float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(l)*vec3(1.,.99,.96),diffuseColor.rgb,.25+.5*smoothstep(.4,.6,gr(p*.02)));diffuseColor.rgb*=.5+.5*(b*1.1+o*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.085,.03),smoothstep(.66,.8,o*.5+b*.5)*.5);}",
+  );
+  ekle(
+    S("cim"),
+    "cim",
+    "{vec2 p=vDunya.xz;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),t=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;vec3 c=cimRengi(p);diffuseColor.rgb=mix(c*(.50+1.6*l+.55*t),diffuseColor.rgb*.8,smoothstep(.66,.80,fb(p*.31+70.))*.55);}",
+    CIM_GLSL,
+  );
   leke("toprak");
+  {
+    const c = S("cim"),
+      once = c.onBeforeCompile;
+    c.onBeforeCompile = (s, r) => {
+      once.call(c, s, r);
+      matYap(s);
+    };
+  }
   // Bordur: renk ozniteligi sari-siyah boyayi tasir, asinma beton gosterir
   ekle(
     S("bordur"),
@@ -239,22 +275,43 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.26),(1.-smoothstep(0.,.55,vK
   // Siva: dipte ve sacak altinda kir, dikey su izleri
   const kir =
     "{vec2 q=vec2(vDunya.x+vDunya.z,vDunya.y);float iz=fb(vec2(q.x*2.3,q.y*.16)),b=fb(vDunya.xz*.35+vDunya.y*.2);diffuseColor.rgb*=.80+.16*b+.14*iz;float dip=1.-smoothstep(0.,1.3,vDunya.y-.15+(iz-.5)*.9);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.57,.52),dip*.75);diffuseColor.rgb*=mix(1.,.80,smoothstep(.60,.80,iz)*.8);}";
-  ekle(S("siva"), "siva", kir);
+  // Cephe kaplamasi binanin renginden secilir: duz boya, derzli siva, BTB mozaik, tas kaplama, dokulen boya
+  const kaplama = /* glsl */ `{vec3 kc=floor(vColor.rgb*255.+.5);float h=hs(kc.rg*.137+kc.b*.71),t=1.;vec2 m=vMapUv*${SIVA.toFixed(1)};
+if(h<.22){float y=m.y/.52,f=fwidth(y);t=1.-.42*smoothstep(.022+f,.016,abs(fract(y)-.5))*(1.-smoothstep(.15,.5,f));}
+else if(h<.44){vec2 c=m/.055,f=fwidth(c),e=abs(fract(c)-.5);float s=1.-smoothstep(.25,.7,max(f.x,f.y));t=mix(.97,(.80+.34*hs(floor(c)))*mix(.66,1.,smoothstep(.47,.40,max(e.x,e.y))),s)*(.94+.12*hs(floor(c/9.)));}
+else if(h<.60){float r=floor(m.y/.3);vec2 c=vec2(m.x/.6+.5*mod(r,2.),m.y/.3),f=fwidth(c),e=abs(fract(c)-.5);float s=1.-smoothstep(.2,.6,max(f.x,f.y));t=mix(1.,(.84+.28*hs(floor(c)+r))*mix(.62,1.,smoothstep(.492,.472,max(e.x,e.y*.97))),s);}
+else if(h>.86){float q=fb(m*1.9+h*60.)-.16*smoothstep(.2,3.2,m.y+.8*gr(m*.5)),d=smoothstep(.60,.615,q);t=1.-.17*d-.22*smoothstep(.014,.0,abs(q-.605))*(1.-d);}
+diffuseColor.rgb*=t;}`;
+  ekle(S("siva"), "siva", kaplama + kir);
   ekle(S("parcaSiva"), "psiva", kir);
   ekle(S("kiremit"), "kiremit", "diffuseColor.rgb*=.62+.6*fb(vDunya.xz*.9+vDunya.y);");
   // Cam: arkasinda perspektifi dogru bir oda ve perde
   const oda = (dukkan: boolean) => `{
 vec3 d=normalize(vYon);d.z=min(d.z,-.04);vec2 yari=vBoyut*.5+vec2(${dukkan ? ".3,.0" : ".7,.35"});float D=${dukkan ? "4.5" : "3.4"};
 float tz=D/-d.z,tx=((d.x>0.?yari.x:-yari.x)-vYer.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?yari.y:-yari.y)-vYer.y)/(abs(d.y)<1e-4?1e-4:d.y),t=min(tz,min(tx,ty));vec3 p=vec3(vYer,0.)+d*t;
-vec3 du=mix(vec3(.42,.37,.31),vec3(.36,.39,.40),vTohum);vec3 r=t==tz?du*.8:t==ty?(d.y>0.?vec3(.5):vec3(.24,.17,.12)):du*.6;float f=exp(p.z*${dukkan ? ".22" : ".55"});r*=${dukkan ? ".75" : ".42"}*f+.05;
-${dukkan ? `if(t!=ty||d.y<0.){vec2 raf=vec2((t==tz?p.x:p.z)*5.5,(p.y+yari.y)*2.9);vec2 h=floor(raf);if(fract(raf.y)>.12&&p.y<yari.y*.45){float k=hs(h+vTohum*37.);vec3 u=mix(vec3(.55,.16,.12),vec3(.72,.62,.30),step(.35,k));u=mix(u,vec3(.20,.36,.24),step(.6,k));u=mix(u,vec3(.70,.70,.66),step(.8,k));r=mix(r,u*(.55*f+.1),step(.1,fract(raf.x))*.85);}}` : `float tp=.14/-d.z;vec2 c=vYer+d.xy*tp;float ac=vTohum<.28?0.:vTohum<.75?vBoyut.x*(.12+.2*fract(vTohum*7.)):vBoyut.x;float ka=step(ac,abs(c.x+(fract(vTohum*13.)-.5)*.2));float kv=.80+.20*sin(c.x*46.+3.*sin(c.x*7.+vTohum*40.));vec3 pr=mix(vec3(.78,.77,.73),mix(vec3(.60,.50,.38),vec3(.50,.55,.58),fract(vTohum*5.)),step(.62,fract(vTohum*3.)));r=mix(r,pr*kv*.8,ka*.93);if(fract(vTohum*11.)>.7&&c.y>vBoyut.y*(.5-.55*fract(vTohum*17.)))r=vec3(.68,.67,.62)*(.88+.12*step(.12,fract(c.y*18.)));`}
+vec3 du=mix(vec3(.42,.37,.31),vec3(.36,.39,.40),vTohum);vec3 r=t==tz?du*.8:t==ty?(d.y>0.?vec3(.5):vec3(.24,.17,.12)):du*.6;float f=exp(p.z*${dukkan ? ".22" : ".55"});r*=${dukkan ? "1.25" : ".42"}*f+${dukkan ? ".10" : ".05"};${dukkan ? "if(t==ty&&d.y>0.){vec2 l=abs(fract(vec2(p.x*.55,p.z*.7))-.5);r=mix(r,vec3(2.1,2.05,1.9),step(max(l.x*.55,l.y*2.2),.2));}" : ""}
+${dukkan ? `vec2 q=vec2(t==tz?p.x+(fract(vTohum*23.)-.5)*3.:p.z,p.y+yari.y)/${VITRIN_OLCU.toFixed(1)},k=vec2(abs(2.*fract(q.x*.5)-1.),min(q.y,1.));float g=floor(vDukkan*3.999);vec2 o=vec2(mod(g,2.),1.-floor(g*.5));if(t!=ty)r=textureGrad(uVitrin,(clamp(k,.006,.994)+o)*.5,dFdx(q)*.5,dFdy(q)*.5).rgb*(1.15*f+.14);` : `float tp=.14/-d.z;vec2 c=vYer+d.xy*tp;float ac=vTohum<.28?0.:vTohum<.75?vBoyut.x*(.12+.2*fract(vTohum*7.)):vBoyut.x;float ka=step(ac,abs(c.x+(fract(vTohum*13.)-.5)*.2));float kv=.80+.20*sin(c.x*46.+3.*sin(c.x*7.+vTohum*40.));vec3 pr=mix(vec3(.78,.77,.73),mix(vec3(.60,.50,.38),vec3(.50,.55,.58),fract(vTohum*5.)),step(.62,fract(vTohum*3.)));r=mix(r,pr*kv*.8,ka*.93);if(fract(vTohum*11.)>.7&&c.y>vBoyut.y*(.5-.55*fract(vTohum*17.)))r=vec3(.68,.67,.62)*(.88+.12*step(.12,fract(c.y*18.)));`}
 float yan=step(fract(vTohum*91.7+.13),${dukkan ? "gecePay.y" : "gecePay.x"})*geceIsik;totalEmissiveRadiance+=r*mix(vec3(1.,.70,.38),vec3(.86,.93,1.),step(${dukkan ? ".35" : ".78"},fract(vTohum*57.3)))*yan*${dukkan ? "2.6" : "2.1"};
 diffuseColor.rgb=r;}`;
   const camK =
-      "{vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);mat3 R=mat3(normalize(instanceMatrix[0].xyz),normalize(instanceMatrix[1].xyz),normalize(instanceMatrix[2].xyz));vBoyut=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));vYer=position.xy*vBoyut;vYon=(w.xyz-cameraPosition)*R;vTohum=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.99,78.23,37.72)))*4375.5);}",
-    camB = "\nvarying vec2 vYer;varying vec2 vBoyut;varying vec3 vYon;varying float vTohum;";
+      "{vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);mat3 R=mat3(normalize(instanceMatrix[0].xyz),normalize(instanceMatrix[1].xyz),normalize(instanceMatrix[2].xyz));vBoyut=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));vYer=position.xy*vBoyut;vYon=(w.xyz-cameraPosition)*R;vTohum=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.99,78.23,37.72)))*4375.5);vDukkan=fract(sin(dot(floor(instanceMatrix[3].xz/9.),vec2(12.99,78.23)))*4375.5);}",
+    camB = "\nvarying vec2 vYer;varying vec2 vBoyut;varying vec3 vYon;varying float vTohum;varying float vDukkan;";
   ekle(S("cam"), "cam", oda(false), camB, {}, camK, camB);
-  ekle(S("camDukkan"), "camd", oda(true), camB, {}, camK, camB);
+  ekle(
+    S("camDukkan"),
+    "camd",
+    oda(true),
+    `${camB}uniform sampler2D uVitrin;`,
+    { uVitrin: { value: tuval(1024, 1024, vitrinCiz) } },
+    camK,
+    camB,
+  );
+  // Hissedilir yuzey: kabartma noktalar
+  ekle(
+    S("hissedilir"),
+    "hissedilir",
+    "{vec2 q=vDunya.xz*14.;float s=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y))),n=smoothstep(.36,.28,length(fract(q)-.5));diffuseColor.rgb*=mix(.9,.72+.42*n,s)*(.7+.4*fb(vDunya.xz*1.3));}",
+  );
   S("boya").alphaTest = 0.02;
   ekle(
     S("boya"),

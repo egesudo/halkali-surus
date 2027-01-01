@@ -42,7 +42,11 @@ if (geceYer.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vi
         const f = this[OZEL];
         return (s: THREE.WebGLProgramParametersWithUniforms, r: THREE.WebGLRenderer) => {
           f?.call(this, s, r);
-          if (s.fragmentShader.includes("#include <shadowmap_pars_fragment>")) Object.assign(s.uniforms, GOLGE);
+          if (
+            s.fragmentShader.includes("#include <shadowmap_pars_fragment>") ||
+            s.fragmentShader.includes("#include <fog_pars_fragment>")
+          )
+            Object.assign(s.uniforms, GOLGE);
           if (
             !(this as unknown as THREE.MeshStandardMaterial).isMeshStandardMaterial ||
             s.fragmentShader.includes("uniform vec4 geceYer")

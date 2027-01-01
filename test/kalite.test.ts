@@ -65,3 +65,21 @@ test("elle secilen kalite yavas karede de degismez; otomatik iner", () => {
   expect(hal(elle)).toBe("yuksek 1");
   expect(hal(oto)).toBe("dusuk 0.7");
 });
+test("30-48 karede once cozunurluk iner; ise yararsa kalir, yaramazsa goruntu geri gelir", () => {
+  const k = new KaliteSecici("yuksek");
+  kos(k, 25, 3.9);
+  expect(hal(k)).toBe("yuksek 1");
+  kos(k, 25, 0.3);
+  expect(hal(k)).toBe("yuksek 0.85");
+  kos(k, 21.5, 4.2);
+  expect(hal(k)).toBe("yuksek 0.7");
+  kos(k, 19, 30);
+  expect(hal(k)).toBe("yuksek 0.7");
+  const t = new KaliteSecici("yuksek");
+  kos(t, 33.3, 4.2);
+  expect(hal(t)).toBe("yuksek 0.85");
+  kos(t, 33.3, 4.2);
+  expect(hal(t)).toBe("yuksek 1");
+  kos(t, 33.3, 60);
+  expect(hal(t)).toBe("yuksek 1");
+});

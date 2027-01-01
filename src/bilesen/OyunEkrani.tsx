@@ -181,6 +181,14 @@ export default function OyunEkrani() {
           {acik?.harita && <KucukHarita harita={acik.harita} saat={d.saat} ac={() => acik.girdi.olay("harita")} />}
           {d.sessiz && <p className={s.sessiz}>Ses kapalı, M açar</p>}
           {d.bilgi && <p className={s.bilgi}>{d.bilgi}</p>}
+          {d.kart && (
+            <div className={s.kart} role="note">
+              <p>{d.kart}</p>
+              <button type="button" onClick={() => setD((e) => ({ ...e, kart: undefined }))}>
+                Anladım
+              </button>
+            </div>
+          )}
           <p className={s.cevir}>Telefonu yan çevir</p>
         </>
       )}

@@ -101,6 +101,7 @@ export class SokakSistemi {
       o = this.oyuncuDurumu();
     this.trafikAdimi(dt, o);
     b.direkler?.guncelle(k.position);
+    b.otlar()?.guncelle(dt, k.position);
     const araclar = [
       ...(o ? [{ ...o, y: oy.konum.y - b.cevre.arazi.oku(oy.konum.x, oy.konum.z) }] : []),
       ...(trafik?.durumlar(oy.konum) ?? []),

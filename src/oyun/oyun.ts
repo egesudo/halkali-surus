@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { ILK_AYAR, type Ayar } from "./ayarlar";
 import { ADIM } from "./fizik/dunya";
+import { kartOku, kartUyarisi, type EkranKarti } from "./ekran-karti";
 import type { GirdiOkuyucu } from "./girdi";
+import { enCok, Isinma } from "./isinma";
 import { AYARLAR } from "./kalite";
 import type { Baglam, Devam, Durum, HaritaBilgisi } from "./sistem/baglam";
 import { Denetim } from "./sistem/denetim";
@@ -30,6 +32,8 @@ export interface Oyun {
 }
 /** Varliklar bu surede inmezse oyun yedek gorunumle baslar. */
 const EN_COK_BEKLE = 12000;
+/** Golgelendiriciler bu surede derlenmezse beklenmez. */
+const EN_COK_ISIN = 15000;
 let acikDongu = 0;
 
 export async function oyunBaslat(
@@ -54,10 +58,20 @@ export async function oyunBaslat(
   await Promise.race([varliklar, new Promise((c) => setTimeout(c, EN_COK_BEKLE))]);
   const kapandi: Oyun = { kapat, girdi, ayarla() {}, git() {}, yer: () => undefined, saat: () => zaman.saat };
   if (b.kapaliMi()) return kapandi;
+  // Ilk kareden once: sahnedeki ve yolda gelebilecek butun malzemeler derlenir, dokular ekran kartina gider
+  bildir({ yukleme: 0.9 });
+  const isinma = new Isinma(r, b.s, k, () => isik.tampon);
+  b.cizer?.hazirla();
+  await enCok(isinma.isit(b.s) ?? Promise.resolve(), EN_COK_ISIN);
+  if (b.kapaliMi()) return kapandi;
+  cevre.isit = (o) => {
+    const p = isinma.isit(o);
+    return p && enCok(p, 1500);
+  };
 
   let serbestKamera = false,
     once = performance.now();
-  const gosterge = new Gosterge(b, hata);
+  const gosterge = new Gosterge(b, hata || secim.gosterge);
   const kare = (t: number) => {
     const ms = t - once,
       // Ilk karenin damgasi kurulumun bitisinden eski olabilir
@@ -120,7 +134,7 @@ export async function oyunBaslat(
         isik.ciz(0.016);
       },
     });
-  bildir({ yukleme: 1 });
+  bildir({ yukleme: 1, kart: kartUyarisi(gosterge.kart) });
   return {
     kapat,
     girdi,
@@ -141,19 +155,29 @@ export async function oyunBaslat(
       if (a.vites !== undefined) oy.surusSec({ elle: a.vites === "elle" });
       if (a.hava !== undefined) b.hava.sec(a.hava);
       if (a.yogunluk !== undefined) b.yogunluk = a.yogunluk;
+      if (a.gosterge !== undefined) gosterge.ac(a.gosterge);
     },
   };
 }
 
+const KALITE_ADI = { yuksek: "Yüksek", orta: "Orta", dusuk: "Düşük" };
 /** Hiz, saat ve sokak adi; yalniz degisince arayuze gider. */
 class Gosterge {
   private kareler = 0;
   private sure = 0;
+  private enUzun = 0;
   private sonHiz = "";
+  readonly kart: EkranKarti;
   constructor(
     private b: Baglam,
-    private hata: boolean,
-  ) {}
+    private acik: boolean,
+  ) {
+    this.kart = kartOku(b.r.getContext());
+  }
+  ac(a: boolean) {
+    this.acik = a;
+    if (!a) this.b.bildir({ bilgi: undefined });
+  }
   kare(ms: number) {
     const { b } = this,
       { oy, bildir, sayac } = b,
@@ -161,6 +185,7 @@ class Gosterge {
     if (sayac > 6) {
       this.kareler++;
       this.sure += ms;
+      this.enUzun = Math.max(this.enUzun, ms);
     }
     const hiz = a ? a.hizKmh : oy.yuruyen!.gercek * 3.6,
       vites = a?.vites ?? "",
@@ -173,14 +198,19 @@ class Gosterge {
     bildir({
       sokak: b.cevre.sokakAdi(oy.konum.x, oy.konum.z),
       saat: saatYaz(b.zaman.saat),
-      ...(this.hata && { bilgi: this.bilgi() }),
+      ...(this.acik && { bilgi: this.bilgi() }),
     });
-    this.kareler = this.sure = 0;
+    this.kareler = this.sure = this.enUzun = 0;
   }
   private bilgi() {
     const { calls, triangles } = this.b.r.info.render,
       hizi = this.sure ? Math.round((this.kareler * 1000) / this.sure) : "–";
-    return `${hizi} kare/sn • ${this.b.secici.basamak} %${Math.round(this.b.secici.oran * 100)} • ${calls} çağrı • ${Math.round(triangles / 1000)} bin üçgen`;
+    return [
+      `${hizi} kare/sn, en uzun ${Math.round(this.enUzun)} ms`,
+      `${KALITE_ADI[this.b.secici.basamak]} kalite, çözünürlük %${Math.round(this.b.secici.oran * 100)}`,
+      `${calls} çizim, ${Math.round(triangles / 1000)} bin üçgen`,
+      this.kart.ad,
+    ].join("\n");
   }
 }
 

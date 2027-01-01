@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { sabitRastgele } from "../../ortak/geo";
+import { matYap } from "./malzeme";
 
 export interface TacAyari {
   /** Obek yuzunun kenari, m. */ boy: number;
@@ -96,12 +97,14 @@ export function tacMalzemesi(doku: THREE.Texture): THREE.MeshStandardMaterial {
     map: doku,
     vertexColors: true,
     alphaTest: 0.42,
+    alphaToCoverage: true,
     side: THREE.DoubleSide,
     roughness: 0.78,
     metalness: 0,
   });
   mt.onBeforeCompile = (s) => {
     s.uniforms.uSaat = SAAT;
+    matYap(s);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uSaat;").replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
@@ -114,6 +117,11 @@ export function tacMalzemesi(doku: THREE.Texture): THREE.MeshStandardMaterial {
     s.fragmentShader = s.fragmentShader
       .replace("#include <normal_fragment_begin>", "vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;")
       // Uzakta kuculen resim yapraklari eritmesin
+      // Kirec gibi acilan yaprak uclarini kisar, yesili koyultur
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.02)) * vec3(0.95, 1.05, 0.72) / (1.0 + 2.2 * l); }",
+      )
       .replace(
         "#include <alphatest_fragment>",
         `{ vec2 b = vMapUv * 1024.0; float d = max(dot(dFdx(b), dFdx(b)), dot(dFdy(b), dFdy(b)));

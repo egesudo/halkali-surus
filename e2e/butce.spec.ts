@@ -56,11 +56,12 @@ const ac = async (page: import("@playwright/test").Page, ek: string) => {
   );
 };
 const SINIR = { cagri: 700, ucgen: 4_000_000 };
-for (const yari of [0, 1])
-  test(`masaustu butcesi ${yari + 1}/2`, async ({ page }, bilgi) => {
+// Yarisi gunduz, yarisi yagmurlu gece; yazilimla cizen sunucuda sureye sigsin diye dort parca
+for (const parca of [0, 1, 2, 3])
+  test(`masaustu butcesi ${parca + 1}/4`, async ({ page }, bilgi) => {
     test.skip(bilgi.project.name === "telefon");
-    await ac(page, "&kalite=yuksek" + (yari ? "&saat=21.5&hava=yagmurlu" : "&saat=11&hava=acik"));
-    for (const [ad, x, z] of YERLER.filter((_, i) => i % 2 === yari)) {
+    await ac(page, "&kalite=yuksek" + (parca % 2 ? "&saat=21.5&hava=yagmurlu" : "&saat=11&hava=acik"));
+    for (const [ad, x, z] of YERLER.filter((_, i) => i % 4 === parca)) {
       const [cagri, ucgen, y] = (await page.evaluate(`(${git.toString()})(${x},${z})`)) as [number, number, number];
       console.log(ad, cagri, ucgen, y);
       expect(cagri, ad).toBeLessThan(SINIR.cagri);

@@ -16,6 +16,7 @@ export const MOTOR_SESI: Record<TasitAdi, MotorSesi> = {
   kamyonet: { silindir: 4, dizel: 0.9, ton: 0.82, guc: 1, korna: [370, 466] },
   otobus: { silindir: 6, dizel: 1, ton: 0.55, guc: 1.15, korna: [262, 330] },
   motosiklet: { silindir: 1, dizel: 0.1, ton: 1.35, guc: 0.95, korna: [622, 0] },
+  deville: { silindir: 8, dizel: 0.12, ton: 0.62, guc: 1.05, korna: [311, 392] },
 };
 export const SES_DEVRI = [1100, 3200] as const;
 /** Atesleme darbelerinden motor dongusu. Bastan sona dikissizdir; `rpm` devrinde kaydedilmis gibidir. */

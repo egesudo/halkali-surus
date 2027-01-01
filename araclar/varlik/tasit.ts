@@ -7,7 +7,7 @@ import { io } from "./insan";
 import { yaz } from "./ortak";
 
 const KAYNAK = "veri/tasit",
-  MODELLER = ["sedan", "hatchback", "minibus", "otobus", "kamyonet", "motosiklet"],
+  MODELLER = ["sedan", "hatchback", "minibus", "otobus", "kamyonet", "motosiklet", "deville"],
   IC = /^(ic|koltuk|sari|pantolon)$/;
 type Seviye = "yuksek" | "dusuk" | "uzak";
 /** Hedef ucgen: [yuksek, dusuk, uzak]; tekerler dort kez cizildigi icin ayri sayilir. */
@@ -15,6 +15,10 @@ const HEDEF: Record<Seviye, { opak: number; teker: number; hata: number }> = {
   yuksek: { opak: 38500, teker: 3200, hata: 0.0012 },
   dusuk: { opak: 7000, teker: 640, hata: 0.025 },
   uzak: { opak: 1300, teker: 72, hata: 0.3 },
+};
+/** Oyuncunun ana araci hep yakindan gorunur: daha cok ucgen alir. */
+const BUTCE: Record<string, Partial<Record<Seviye, { opak: number; teker: number }>>> = {
+  deville: { yuksek: { opak: 62000, teker: 6500 }, dusuk: { opak: 15000, teker: 1100 }, uzak: { opak: 1900, teker: 72 } },
 };
 interface Yigin {
   p: number[];
@@ -131,7 +135,7 @@ export async function tasitlar(): Promise<Record<string, number[]>> {
     bilgi.modeller[ad] = { teker: Object.fromEntries(teker), levhalar: j.levhalar };
     for (const s of ["yuksek", "dusuk", "uzak"] as const) {
       const d = cikti[s],
-        h = HEDEF[s],
+        h = { ...HEDEF[s], ...BUTCE[ad]?.[s] },
         kur = (y: Yigin, hedef: number, hata = h.hata) => {
           const p = ilkel(d, y);
           weldPrimitive(p);

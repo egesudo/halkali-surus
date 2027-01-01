@@ -21,7 +21,7 @@ export interface YolSonucu {
   yuzey: KotVerisi;
   arazi: Arazi;
 }
-/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim ya da toprak, 0 oteki. */
+/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim, 3 toprak, 0 oteki. */
 export interface KotVerisi {
   /** Mutlak konum. */ kose: Float32Array;
   /** Kose basina araziye goreli kot. */ gore: Float32Array;
@@ -43,9 +43,9 @@ export interface YolBaglami {
 const KARE: Record<ZeminTuru, number> = {
   asfalt: 3,
   bordur: 1.6,
-  kaldirim: 1.8,
+  kaldirim: 1.15,
   yaya: 1.6,
-  avlu: 2.6,
+  avlu: 1.7,
   cim: 3,
   toprak: 3,
   saha: 3,
@@ -289,7 +289,7 @@ export function yolKur(
       yasla(y, arazi);
       if (!yalnizKot)
         koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true });
-      carp(y, t === "asfalt" ? 1 : t === "cim" || t === "toprak" ? 2 : 0);
+      carp(y, t === "asfalt" ? 1 : t === "cim" ? 2 : t === "toprak" ? 3 : 0);
     }
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
@@ -418,27 +418,28 @@ function ustuneCiz(
         const o = yan + en * (j / bol - 0.5),
           x = q.p[0] - q.y[1] * o,
           z = q.p[1] + q.y[0] * o;
-        y.kose(x, yukseklik(x, z) + YUKARI, z, j / bol, q.m / vOlcu, [kot(x, z)]);
+        y.kose(x, yukseklik(x, z) + YUKARI + (y === hissedilir ? 0.006 : 0), z, j / bol, q.m / vOlcu, [kot(x, z)]);
       }
       if (i)
         for (let j = 0; j < bol; j++) {
           const e = y.k.length / 3 - 2 * (bol + 1) + j,
             d = [e, e + 1, e + bol + 1, e + bol + 2];
-          if (y !== hissedilir && d.some((q) => y.ek[q] > 0.107)) continue;
+          // Cizgi yalniz yolda, hissedilir yuzey yalniz kaldirimda durur
+          if (y === hissedilir ? d.some((q) => y.ek[q] < 0.107) : d.some((q) => y.ek[q] > 0.107)) continue;
           y.uc(d[0], d[1], d[2]);
           y.uc(d[1], d[3], d[2]);
         }
     });
   };
   /** Yonlu dikdortgen cikartma. */
-  const kutu = (y: Yigin, p: Nokta, a: number, b: number, e: number, bol = 3) => {
+  const kutu = (y: Yigin, p: Nokta, a: number, b: number, e: number, bol = 3, enine = bol) => {
     const c = Math.cos(a),
       s = Math.sin(a),
       l = Array.from({ length: bol + 1 }, (_, i) => {
         const t = (i / bol - 0.5) * b;
         return { p: [p[0] + c * t, p[1] + s * t] as Nokta, y: [c, s] as Nokta, m: i / bol };
       });
-    serit(y, l, 0, e, bol, 1);
+    serit(y, l, 0, e, enine, 1);
   };
 
   const kollar: { p: Nokta; y: Nokta; yol: YolParcasi; s: number; r: number }[] = [];
@@ -508,7 +509,7 @@ function ustuneCiz(
     for (const yn of [-1, 1]) {
       const o = yn * (g.g / 2 + 0.75),
         x: Nokta = [g.p[0] - s * o, g.p[1] + c * o];
-      kutu(hissedilir, x, g.a, GECIT_BOYU, 0.6, 3);
+      kutu(hissedilir, x, g.a, GECIT_BOYU, 0.6, 14, 2);
     }
   }
   const metin = new Map<string, THREE.Matrix4[]>(),

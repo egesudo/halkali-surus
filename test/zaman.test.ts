@@ -109,6 +109,7 @@ test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
     yardim: true,
     vites: "oto",
     yogunluk: "normal",
+    gosterge: false,
   });
   expect(ayarCoz("null")).toEqual(expect.objectContaining({ kalite: "oto" }));
 });

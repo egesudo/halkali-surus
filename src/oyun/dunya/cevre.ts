@@ -283,6 +283,8 @@ export class Cevre {
     this.yasam = y;
     for (const [ad, q] of this.parcalar) y.ekle(ad, q.v.yasam, (x, z) => this.yukseklik(x, z));
   }
+  /** Yeni parcanin malzemelerini gorunmeden once hazirlar; oyun baslamadan bos kalir. */
+  isit?: (o: THREE.Object3D) => Promise<unknown> | undefined;
   private gece?: GeceIsiklari;
   geceBagla(g: GeceIsiklari) {
     this.gece = g;
@@ -301,6 +303,8 @@ export class Cevre {
     is(() => {
       this.arazi.ekle(ad, v.arazi);
       this.parcalar.set(ad, y);
+      // Derlenmemis malzemeyle cizilen ilk kare donar; parca hazir olunca gorunur
+      if (this.isit) grup.visible = false;
       this.grup.add(grup);
     });
     for (let i = 0; i < v.mesh.length; i += 4)
@@ -316,6 +320,10 @@ export class Cevre {
     is(() => {
       this.yolda.delete(ad);
       v.mesh = [];
+      const ac = () => void (grup.visible = true),
+        p = this.isit?.(grup);
+      if (p) void p.finally(ac);
+      else ac();
     });
   }
   private sil(ad: string) {
@@ -465,7 +473,23 @@ export class Cevre {
         a = y.v.yuzey.asfalt[i / 3];
       }
     }
-    return a as ZeminSinifi;
+    return (a === 3 ? 2 : a) as ZeminSinifi;
+  };
+  /** Noktanin harita parcasi yuklu mu (harita disi yuklu sayilmaz). */
+  yuklu = (x: number, z: number) => this.parcalar.has(parcaAdi(x, z));
+  /** Cim uzerindeki noktanin kotu; cim degilse ya da bina altindaysa bos. */
+  cimKotu = (x: number, z: number): number | undefined => {
+    const sinir = this.arazi.oku(x, z) + 3;
+    let e = -Infinity,
+      a = 0;
+    for (const y of this.yanlar(x, z, 0.5)) {
+      const [h, i] = kotOku(y.v.yuzey, x, z, sinir);
+      if (i >= 0 && h > e) {
+        e = h;
+        a = y.v.yuzey.asfalt[i / 3];
+      }
+    }
+    return a === 2 && !this.dolu(x, z, 0.25) ? e : undefined;
   };
   dolu = (x: number, z: number, r: number): boolean => this.yanlar(x, z, 12).some((y) => y.dolu(x, z, r));
   /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */
