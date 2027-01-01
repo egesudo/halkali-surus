@@ -29,7 +29,17 @@ const CIZGI_EN_COK = 1400,
     if (!c) renkler.set(r, (c = new THREE.Color(r)));
     return c;
   };
+/** Bos park yeri: aracin merkezi ve durusu. */
+export interface ParkYeri {
+  p: THREE.Vector3;
+  q: THREE.Quaternion;
+  yon: number;
+  parca: string;
+}
+/** Parca yuklenirken bos birakilan yerlerin payi: trafikten gelen arac oraya park eder. */
+const BOS_PAY = 0.12;
 export class ParkAraclari {
+  /** Trafigin park edebilecegi bos yerler. */ readonly yerler: ParkYeri[] = [];
   readonly grup = new THREE.Group();
   private parcalar = new Map<string, ParkEtmis[]>();
   private cizgiler = new Map<string, THREE.Matrix4[]>();
@@ -77,18 +87,15 @@ export class ParkAraclari {
         on = (h(b, w) + h(b, -w)) / 2,
         ark = (h(-b, w) + h(-b, -w)) / 2,
         yat = Math.max(-0.14, Math.min(0.14, Math.atan2(sol - sag, 2 * w)));
-      l.push(
-        this.yap(
-          ad,
-          renk(sec(T.renkler, r)),
-          no,
-          new THREE.Vector3(x, (sol + sag) / 2, z),
-          new THREE.Quaternion().setFromEuler(
-            new THREE.Euler(-Math.atan2(on - ark, 2 * b), a, yat + (ad === "motosiklet" ? -0.13 : 0), "YXZ"),
-          ),
-          parca,
-        ),
-      );
+      const p = new THREE.Vector3(x, (sol + sag) / 2, z),
+        q = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(-Math.atan2(on - ark, 2 * b), a, yat + (ad === "motosiklet" ? -0.13 : 0), "YXZ"),
+        );
+      if (ad !== "motosiklet" && T.olcu.boy < 5 && (r * 977 + no * 0.137) % 1 < this.bosPay) {
+        this.yerler.push({ p, q, yon: a, parca });
+        continue;
+      }
+      l.push(this.yap(ad, renk(sec(T.renkler, r)), no, p, q, parca));
     }
     this.parcalar.set(parca, l);
     const M: THREE.Matrix4[] = [];
@@ -126,9 +133,35 @@ export class ParkAraclari {
       },
     };
   }
+  bosPay = 0;
+  /** Trafik calisiyorsa bazi yerler bos birakilir. */
+  bosBirak() {
+    this.bosPay = BOS_PAY;
+  }
+  /** Yakindaki park etmis araclar. */
+  cevredekiler(x: number, z: number, r: number): ParkEtmis[] {
+    const l: ParkEtmis[] = [];
+    for (const a of this.hepsi()) if ((a.p.x - x) ** 2 + (a.p.z - z) ** 2 < r * r) l.push(a);
+    return l;
+  }
+  /** Trafikten gelen arac yere oturur; gorunusu ayni kalir. */
+  parkEt(y: ParkYeri, ad: TasitAdi, r: number, no: number) {
+    const i = this.yerler.indexOf(y),
+      l = this.parcalar.get(y.parca);
+    if (i >= 0) this.yerler.splice(i, 1);
+    if (!l) return;
+    l.push(this.yap(ad, renk(r), no, y.p.clone(), y.q.clone(), y.parca));
+  }
+  /** Park etmis arac trafige cikar; yeri bosalir. */
+  cikart(a: ParkEtmis) {
+    const i = new THREE.Vector3(0, 0, 1).applyQuaternion(a.q);
+    if (a.parca && !a.oynadi) this.yerler.push({ p: a.p.clone(), q: a.q.clone(), yon: Math.atan2(i.x, i.z), parca: a.parca });
+    this.al(a);
+  }
   cikar(parca: string) {
     for (const a of this.parcalar.get(parca) ?? []) this.govdeSil(a);
     this.parcalar.delete(parca);
+    for (let i = this.yerler.length - 1; i >= 0; i--) if (this.yerler[i].parca === parca) this.yerler.splice(i, 1);
     if (this.cizgiler.delete(parca)) this.kirli = true;
   }
   private govdeSil(a: ParkEtmis) {

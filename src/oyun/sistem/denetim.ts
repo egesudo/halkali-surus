@@ -1,13 +1,12 @@
 // Oyuncunun istekleri: inme, binme, yola donme, haritadan gitme, kamera ve pencereler.
 import * as THREE from "three";
-import type { Hedef, KameraAyari } from "../kamera";
+import { YAYA_KAMERA, type Hedef } from "../kamera";
 import { TASITLAR } from "../arac/tasitlar";
 import { seritBul, yanYer, type SeritNoktasi } from "../yer";
 import type { Olay } from "../girdi/girdi";
 import type { Baglam } from "./baglam";
 
-const YAYA_KAMERA: KameraAyari = { uzak: 3.9, yuk: 1.75, goz: [1.62, 0.12] },
-  UST = new THREE.Vector3(0, 1, 0),
+const UST = new THREE.Vector3(0, 1, 0),
   UYARI_SURESI = 2200;
 
 export class Denetim {
@@ -40,7 +39,7 @@ export class Denetim {
     if (o === "kamera") takip.degistir();
     else if (o === "duzelt") this.yolaDon();
     else if (o === "bin") {
-      const s = this.b.etkilesim.kullan();
+      const s = this.eylem();
       if (s) this.uyar(s);
       if (s !== undefined) this.b.bildir({ oneri: (this.sonOneri = this.oneri()) });
       else this.degis();
@@ -55,11 +54,21 @@ export class Denetim {
       bildir({ pencere: o });
     }
   }
+  /** E'nin isi: once elin altindaki, sonra acik kapi, sonra bos tasit, en son el kaldirma. */
+  private eylem(): string | undefined {
+    const { etkilesim, yolculuk, oy } = this.b;
+    if (yolculuk.icinde) return yolculuk.kullan();
+    const s = etkilesim.kullan();
+    if (s !== undefined || (!yolculuk.kapida && oy.oneri())) return s;
+    return yolculuk.kullan();
+  }
   /** Kameranin izledigi yer; iki fizik adimi arasinda. */
   hedef(): Hedef {
     const { arac, yuruyen } = this.b.oy,
       o = this.b.saat.oran;
     if (arac) return { konum: arac.araKonum(o), donus: arac.araDonus(o), hiz: arac.ileriHiz };
+    const yolcu = this.b.yolculuk.hedef();
+    if (yolcu) return yolcu;
     const y = yuruyen!,
       t = this.b.oturma;
     if (t)
@@ -155,7 +164,9 @@ export class Denetim {
   }
   /** E'nin simdi yapacagi is. */
   private oneri() {
-    return this.b.etkilesim.oneri() ?? this.b.oy.oneri();
+    const { etkilesim, yolculuk, oy } = this.b;
+    if (yolculuk.icinde) return yolculuk.oneri();
+    return etkilesim.oneri() ?? (yolculuk.kapida ? yolculuk.oneri() : undefined) ?? oy.oneri() ?? yolculuk.oneri();
   }
   /** Oneri ve uyari yazilari. */
   yazilar(t: number) {

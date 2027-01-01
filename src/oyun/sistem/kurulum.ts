@@ -22,6 +22,7 @@ import { Ses } from "../ses";
 import { TASITLAR, type TasitAdi } from "../arac/tasitlar";
 import { secenek } from "../yukle";
 import { isikDurumu, Zaman } from "../zaman";
+import { Yolculuk } from "./yolculuk";
 import { Etkilesim } from "./etkilesim";
 import { Rehber } from "./rehber";
 import type { Baglam, Devam, Durum } from "./baglam";
@@ -195,7 +196,7 @@ export async function kur(
   isik.saat(gun);
   f.adim();
 
-  const temel: Omit<Baglam, "rehber" | "etkilesim"> = {
+  const temel: Omit<Baglam, "rehber" | "etkilesim" | "yolculuk"> = {
     yogunluk: secim.yogunluk,
     kok,
     r,
@@ -231,6 +232,7 @@ export async function kur(
   const b = temel as Baglam;
   b.rehber = new Rehber(b);
   b.etkilesim = new Etkilesim(b);
+  b.yolculuk = new Yolculuk(b);
   kapatilacak.push(
     () => b.insanlar?.kapat(),
     () => b.cizer?.kapat(),

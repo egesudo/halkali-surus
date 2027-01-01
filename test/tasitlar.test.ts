@@ -63,6 +63,12 @@ const SINIF: Record<TasitAdi, [number, number][]> = {
     [11.5, 14.8],
     [1.2, 5],
   ],
+  ambulans: [
+    [5, 8.5],
+    [11, 16],
+    [11.5, 14.8],
+    [1.2, 5],
+  ],
   otobus: [
     [11, 20],
     [13, 20],

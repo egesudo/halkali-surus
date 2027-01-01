@@ -16,6 +16,7 @@ export const MOTOR_SESI: Record<TasitAdi, MotorSesi> = {
   kamyonet: { silindir: 4, dizel: 0.9, ton: 0.82, guc: 1, korna: [370, 466] },
   otobus: { silindir: 6, dizel: 1, ton: 0.55, guc: 1.15, korna: [262, 330] },
   motosiklet: { silindir: 1, dizel: 0.1, ton: 1.35, guc: 0.95, korna: [622, 0] },
+  ambulans: { silindir: 4, dizel: 0.85, ton: 0.85, guc: 1, korna: [392, 494] },
   deville: { silindir: 8, dizel: 0.12, ton: 0.62, guc: 1.05, korna: [311, 392] },
 };
 export const SES_DEVRI = [1100, 3200] as const;
@@ -345,6 +346,46 @@ export class Ses {
     }
     k.o.forEach((o) => o.stop(t + 1));
     setTimeout(() => p.disconnect(), 1300);
+  }
+  private siren?: { o: OscillatorNode; g: GainNode; p: PannerNode; t: number };
+  /** Ambulans sireni: yerinden gelen, inip cikan ses; yer yoksa susar. */
+  sirenCal(a: { x: number; y: number; z: number } | undefined, dt: number) {
+    const c = this.c;
+    if (!c || c.state !== "running") return;
+    if (!a) {
+      const s = this.siren;
+      if (s) {
+        s.g.gain.setTargetAtTime(0, c.currentTime, 0.1);
+        s.o.stop(c.currentTime + 0.6);
+        setTimeout(() => s.p.disconnect(), 900);
+        this.siren = undefined;
+      }
+      return;
+    }
+    if (!this.siren) {
+      const o = c.createOscillator(),
+        f = c.createBiquadFilter(),
+        g = c.createGain(),
+        p = this.panner(a);
+      p.refDistance = 14;
+      p.rolloffFactor = 1.1;
+      o.type = "sawtooth";
+      f.type = "bandpass";
+      f.frequency.value = 1100;
+      f.Q.value = 1.1;
+      g.gain.value = 0.3;
+      o.connect(f).connect(g).connect(p);
+      o.start();
+      this.siren = { o, g, p, t: 0 };
+    }
+    const s = this.siren;
+    s.t += dt;
+    // Uzun inilti, arada hizli yelpleme
+    const hizli = s.t % 16 > 11,
+      d = (s.t / (hizli ? 0.38 : 3.4)) % 1,
+      k = d < 0.45 ? d / 0.45 : 1 - (d - 0.45) / 0.55;
+    s.o.frequency.setTargetAtTime(560 + 820 * k, c.currentTime, 0.02);
+    this.yerlestir(s.p, a);
   }
   private vur(sn: number, f: number, guc: number, cikis: AudioNode, tur: BiquadFilterType = "lowpass") {
     const c = this.c!,

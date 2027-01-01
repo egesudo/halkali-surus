@@ -6,20 +6,35 @@ import { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
 import type { TrafikAgi } from "../trafik/serit";
 import { Trafik, type Engel, type YolYayasi } from "../trafik/trafik";
 import { aracDurumu, type AracDurumu } from "../yaya/yuruyus";
+import { AmbulansSeferi } from "../trafik/ambulans";
+import { ParkOyunu } from "../trafik/park-manevra";
+import { Yolcular } from "../trafik/yolcu";
+import { YolVer } from "../trafik/yolver";
+import { okulCikisi, okulGirisi } from "../yaya/niyet";
 import { secenek } from "../yukle";
 import { kalabalik, trafikSaati } from "../zaman";
 import type { Savrulan } from "../arac/savrulan";
 import type { Baglam } from "./baglam";
 
+/** Kent Hastanesi ve Mehmet Akif Ersoy Hastanesi'nin onu. */
+const HASTANE = [
+  [1145.7, -965.2],
+  [-167.8, -854.5],
+];
 export class SokakSistemi {
   private hiz = new THREE.Vector3();
   /** Cevredeki yollarin tasidigi arac payi. */ private yol = 0;
   /** Tasitin durdugu sure, sn. */ private duran = 0;
+  private yolVer?: YolVer;
+  private park?: ParkOyunu;
+  private yolcular?: Yolcular;
+  sefer?: AmbulansSeferi;
   constructor(
     private b: Baglam,
     private savrulan: Savrulan,
   ) {}
 
+  /** Kisa yazi gosterir; oyun kurulurken baglanir. */ uyar: (s: string) => void = () => {};
   trafikKur(ag: TrafikAgi) {
     const { b } = this,
       { k } = b;
@@ -42,6 +57,26 @@ export class SokakSistemi {
     b.trafik = new TrafikAraclari(t, b.f, b.cevre);
     b.direkler = new IsikDirekleri(t, b.cevre, b.f);
     b.s.add(b.direkler.grup);
+    this.yolVer = new YolVer(t);
+    this.park = new ParkOyunu(
+      t,
+      b.park,
+      (x, z) => t.yakinSeritler(x, z),
+      () => this.yolcular,
+      () => b.insanlar?.yuruyus.liste ?? [],
+    );
+    const p = { x: 0, y: 0, z: 0 },
+      varis = HASTANE.map(([x, z]) => {
+        let en = 90,
+          s = -1;
+        for (const i of t.yakinSeritler(x, z)) {
+          t.serit[i].yer(t.serit[i].izdus(x, z), p);
+          const r = Math.hypot(p.x - x, p.z - z);
+          if (r < en) [en, s] = [r, i];
+        }
+        return s;
+      }).filter((i) => i >= 0);
+    if (varis.length) this.sefer = new AmbulansSeferi(t, varis);
   }
 
   /** Yayalar gecitteki trafik isigini gorur; bag bir kez kurulur. */
@@ -76,7 +111,13 @@ export class SokakSistemi {
       : [];
     // Secilen yogunluk x saat x cevredeki yollarin sinifi
     if (this.b.sayac % 30 === 0 || !this.yol) this.yol = trafik.t.yogunluk(K);
-    trafik.t.sayi = Math.round(AYARLAR[secici.basamak].trafik * YOGUNLUK[this.b.yogunluk].k * trafikSaati(zaman.saat) * this.yol);
+    trafik.t.sayi = Math.round(
+      AYARLAR[secici.basamak].trafik *
+        YOGUNLUK[this.b.yogunluk].k *
+        trafikSaati(zaman.saat) *
+        this.yol *
+        (trafik.t.okul ? 1.3 : 1),
+    );
     if (this.b.sayac % 15 === 0)
       trafik.t.ekEngel = [
         ...park.engeller(K.x, K.z).map((e) => ({ ...e, sabit: true })),
@@ -86,9 +127,26 @@ export class SokakSistemi {
     const yayalar: YolYayasi[] = [];
     for (const y of insanlar?.yuruyus.liste ?? [])
       if (!y.uyku) yayalar.push({ x: y.x, z: y.z, y: y.y, yolda: ag.asfaltta(y.x, y.z), bekliyor: y.bekliyor });
-    if (!o) yayalar.push({ x: K.x, z: K.z, y: kot, yolda: ag.asfaltta(K.x, K.z) });
+    if (!o && !this.b.yolculuk.icinde) yayalar.push({ x: K.x, z: K.z, y: kot, yolda: ag.asfaltta(K.x, K.z) });
+    this.yasat(dt, K, [...engel, ...trafik.t.ekEngel], yayalar, !!o);
     trafik.adim(dt, K, engel, yayalar);
   };
+  /** Trafigin gundelik isleri: yolcu, park, yol verme, ambulans, okul saati. */
+  private yasat(dt: number, K: { x: number; z: number }, engel: Engel[], yayalar: YolYayasi[], arac: boolean) {
+    const { trafik, insanlar, cevre, zaman } = this.b,
+      t = trafik!.t;
+    if (insanlar && !this.yolcular) this.yolcular = new Yolcular(t, insanlar.yuruyus, (x, z) => cevre.yukseklik(x, z));
+    this.yolcular?.adim(dt, K);
+    this.yolVer?.adim(dt);
+    this.park?.adim(dt, K, engel, yayalar, arac || this.b.yolculuk.icinde);
+    this.sefer?.adim(dt, K);
+    if (this.b.sayac % 30 === 0) {
+      const { saat, hafta } = zaman;
+      t.okul =
+        (okulGirisi(saat, hafta) || okulCikisi(saat, hafta)) &&
+        (cevre.ag.ugrak ?? []).some((u) => u.cins === "okul" && Math.hypot(u.x - K.x, u.z - K.z) < 160);
+    }
+  }
 
   private oyuncuDurumu(): AracDurumu | undefined {
     return this.b.oy.arac ? aracDurumu(this.b.oy.arac) : undefined;
@@ -123,9 +181,13 @@ export class SokakSistemi {
     yasam.yagmur(b.hava.yagmur);
     yasam.guncelle(dt, k, ayar.yakin, [{ x: oy.konum.x, z: oy.konum.z, v: Math.hypot(h.x, h.z) }]);
     if (!kisi) return;
-    const y = oy.yuruyen;
+    const y = oy.yuruyen,
+      haber = b.yolculuk.guncelle(dt);
+    if (haber) this.uyar(haber);
+    const s = this.sefer?.a;
+    b.ambulans?.guncelle(s && trafik?.poz(s), !!s?.siren, performance.now() / 1000);
     if (!y) b.etkilesim.guncelle(dt);
-    kisi.grup.visible = !!y && b.takip.gorunum !== 2;
+    kisi.grup.visible = !!y && !b.yolculuk.icinde && b.takip.gorunum !== 2;
     if (!y) return;
     kisi.grup.position.copy(y.araKonum(b.saat.oran));
     kisi.grup.rotation.y = y.yon;

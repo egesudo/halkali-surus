@@ -57,6 +57,7 @@ export async function oyunBaslat(
     etki = new EtkiSistemi(b),
     fizik = new FizikSistemi(b, denetim, etki),
     sokak = new SokakSistemi(b, etki.savrulan);
+  sokak.uyar = (s) => denetim.uyar(s);
 
   const varliklar = varliklariYukle(b, sinyal, malzemeHazir, (ag) => sokak.trafikKur(ag));
   cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true);
