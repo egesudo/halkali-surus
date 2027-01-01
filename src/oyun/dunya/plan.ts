@@ -1,4 +1,5 @@
 // Binanin olculeri: katlar, cepheler, aciklik ve balkonlar. Yalniz hesap; cizim bina.ts'te.
+import { dukkanlari, kapiX } from "./dukkanlar";
 import { noktalar, type BinaKaydi, type BinaTuru } from "../../ortak/bicim";
 import { sinifi, tohum, type Sinif } from "../../ortak/sinif";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
@@ -81,6 +82,7 @@ export interface BinaPlani {
   /** Gercek adlari, ayni sirada. */ dukkanAdlari?: (string | 0)[];
   /** Kamu yapisinin adi. */ ad?: string;
   basamak?: Basamak;
+  /** Yerden yuksekte kalan dukkan kapilarinin basamaklari. */ dukkanBasamak?: Basamak[];
   cati: "kiremit" | "teras";
 }
 
@@ -335,7 +337,7 @@ export function binaPlani(
         c.balkonlar = [];
         c.alt.bodrum = 0;
       });
-    return {
+    const son = {
       i: k.i,
       tur: k.t,
       orta: ortalama(ust),
@@ -358,6 +360,13 @@ export function binaPlani(
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
       cati: ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
     } satisfies BinaPlani as BinaPlani;
+    for (const d of dukkanlari(son)) {
+      const x = kapiX(d),
+        fark = d.taban - yer(cepheler[d.cephe], x);
+      if (fark > 0.3 && fark < 1.7)
+        (son.dukkanBasamak ??= []).push(basamakKur(d.cephe, cepheler[d.cephe], x, d.taban, fark, yer, kot, asfaltta));
+    }
+    return son;
   });
   // Yukarida baslayan yapi parcasi altindaki binanin kotunu alir
   for (const p of planlar)

@@ -7,7 +7,7 @@ export interface Dukkan {
   /** Cephenin sirasi; x0 ve x1 cephe boyunca metre. */ cephe: number;
   x0: number;
   x1: number;
-  /** Vitrinleri; iki vitrinli dukkanda kapi birincidedir. */ vitrinler: Aciklik[];
+  /** Vitrinleri; kapi sonuncunun sag gozundedir. */ vitrinler: Aciklik[];
   tur: number;
   /** Kurmaca tabelanin sirasi; gercek adi varsa yalniz rengi kullanilir. */ tabela: number;
   ad?: string;
@@ -55,6 +55,12 @@ export function dukkanlari(p: BinaPlani): Dukkan[] {
   });
   ONCE.set(p, l);
   return l;
+}
+
+/** Kapinin ortasi, cephe boyunca m: son vitrinin uc gozunden sagdaki. */
+export function kapiX(d: Dukkan): number {
+  const v = d.vitrinler.at(-1)!;
+  return v.x1 - (v.x1 - v.x0) / 6;
 }
 
 /** Yazisi sonradan cizilen tabelalar: gercek adlar, kamu levhalari. Sira numarasi oyun boyunca degismez. */

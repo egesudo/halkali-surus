@@ -335,10 +335,10 @@ const metni = (l: [string, number][]) => l.map(([a, r]) => `${a.includes("|") ? 
   };
 
 /** Yakin gorunumun parcalari: duvar yuzeyi, kiremit ve parca adina gore ornekler. */
-const BETON = new THREE.Color(0xa9a59c);
+const BETON = new THREE.Color(0xa9a59c),
+  KOL = new THREE.Color(0xc9ccd0);
 /** Basamak kutulari: cephe duzleminde orta x, alt y, orta disa, en, boy, derinlik. */
-export function basamakKutulari(p: BinaPlani): [number, number, number, number, number, number][] {
-  const b = p.basamak;
+export function basamakKutulari(p: BinaPlani, b = p.basamak): [number, number, number, number, number, number][] {
   if (!b) return [];
   const l: ReturnType<typeof basamakKutulari> = [],
     h = b.fark / b.n,
@@ -491,6 +491,9 @@ export function yakinParcala(planlar: BinaPlani[]) {
             new THREE.Color(Math.max(0, icMekan(TURLER[tur].ad)) / 255, tur / 255, 0),
           );
           ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
+          // Kapi kolu: son vitrinin sagdaki gozu kapidir
+          if (d.vitrinler.at(-1) === q)
+            ekle("kutu", M(q.x1 - w / 3 + 0.12, d.taban + 1.1, o - GIRINTI + 0.1, 0.035, 0.55, 0.045), KOL);
           if (d.vitrinler[0] === q) {
             const x2 = d.x1,
               W = x2 - q.x0 + 0.3,
@@ -594,6 +597,9 @@ export function yakinParcala(planlar: BinaPlani[]) {
       duvarDibi(p, c, ci, ic, kat(0), (ad, x, y, o, w, h, d, renk) => ekle(ad, M(x, y, o, w, h, d), renk));
       if (p.basamak?.cephe === ci)
         for (const [x, y, o, w, h, d] of basamakKutulari(p)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
+      for (const b of p.dukkanBasamak ?? [])
+        if (b.cephe === ci)
+          for (const [x, y, o, w, h, d] of basamakKutulari(p, b)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
       // Dogalgaz kutusu ve sari boru; yagmur inisi
       const gr = c.acikliklar.find((q) => q.t === "giris");
       if (gr) {
@@ -770,9 +776,9 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
   for (const p of planlar) {
     const y = p.kot0;
     if (!p.taban) halka(p.zemin, y - Math.max(...p.cepheler.map((c) => c.alt.bosluk)) - 0.5, y + p.zeminH);
-    const c = p.basamak && p.cepheler[p.basamak.cephe];
-    if (c)
-      for (const [x, alt, o, w, h, d] of basamakKutulari(p).slice(p.basamak!.yan ? 0 : -1))
+    for (const b of [...(p.basamak ? [p.basamak] : []), ...(p.dukkanBasamak ?? [])]) {
+      const c = p.cepheler[b.cephe];
+      for (const [x, alt, o, w, h, d] of basamakKutulari(p, b).slice(b.yan ? 0 : -1))
         halka(
           [
             [x - w / 2, o - d / 2],
@@ -786,6 +792,7 @@ export function binaCarpisma(planlar: BinaPlani[]): { kose: Float32Array; sira: 
           y + alt,
           y + alt + Math.max(h, 0.5),
         );
+    }
     if (p.kat > 1 || p.taban) halka(p.ust, y + (p.taban || p.zeminH), y + p.h);
   }
   return { kose: Float32Array.from(k), sira: Uint32Array.from(s) };

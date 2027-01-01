@@ -6,7 +6,7 @@ import { TURLER } from "../src/ortak/dukkan";
 import { icinde, uzaklik, type Nokta } from "../src/ortak/geo";
 import type { BinaKaydi, Parca, Temel } from "../src/ortak/bicim";
 import { binaPlani } from "../src/oyun/dunya/plan";
-import { dukkanlari, levhaNo, LEVHALAR } from "../src/oyun/dunya/dukkanlar";
+import { dukkanlari, kapiX, levhaNo, LEVHALAR } from "../src/oyun/dunya/dukkanlar";
 import { ESYA_KURALI, onEsyasi } from "../src/oyun/dunya/dukkan-esyasi";
 import { NESNELER, nesneBirlestir, nesneGeo, nesneOlcu } from "../src/oyun/dunya/nesne";
 import { cerceve, sahaPlani } from "../src/oyun/dunya/saha";
@@ -59,6 +59,18 @@ test("yokusta dukkan sokak hizasindaki kata iner", () => {
   for (const d of l) {
     expect(Math.abs(p.kot0 + d.taban + 3.6)).toBeLessThan(1.1);
     for (const v of d.vitrinler) expect(p.kot0 + v.y0).toBeGreaterThan(-3.5);
+  }
+});
+test("yerden yuksekte kalan dukkanin kapisina basamak konur", () => {
+  const k = [kayit()],
+    [p] = binaPlani(k, duz, k, (_x, z) => (z > 11 ? -1 : 0)),
+    l = dukkanlari(p).filter((d) => p.cepheler[d.cephe].d[1] > 0.9),
+    b = p.dukkanBasamak ?? [];
+  expect(l.length).toBeGreaterThan(1);
+  for (const d of l) {
+    const q = b.find((s) => Math.abs(s.x - kapiX(d)) < 0.01);
+    expect(q?.fark).toBeCloseTo(p.kot0 + d.taban + 1, 1);
+    expect(kapiX(d)).toBeGreaterThan(d.x1 - 1.2);
   }
 });
 test("levha sirasi ayni ada hep ayni", () => {

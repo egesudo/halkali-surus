@@ -4,13 +4,14 @@ import { sabitRastgele } from "../../ortak/geo";
 import type { Dukkan } from "./dukkanlar";
 import { nesneOlcu, type NesneAdi } from "./nesne";
 
-export type OnEsya = NesneAdi | "kasa" | "masa" | "ayak";
+export type OnEsya = NesneAdi | "kasa" | "masa" | "ayak" | "semaver";
 /** o: cepheden orta noktaya, m; pay: bu dukkanda bulunma olasiligi. */
 type Kural = [ad: OnEsya, o: number, pay: number];
-const OLCU: Record<"kasa" | "masa" | "ayak", { r: number; h: number }> = {
+const OLCU: Record<"kasa" | "masa" | "ayak" | "semaver", { r: number; h: number }> = {
   kasa: { r: 0.45, h: 0.9 },
   masa: { r: 0.4, h: 0.8 },
   ayak: { r: 0.3, h: 1 },
+  semaver: { r: 0.45, h: 0.8 },
 };
 /** Tur adi (ortak/dukkan.ts) -> sirayla denenen esya. Her vitrinin onune en cok bir tane konur; duvara asilanlar sayilmaz. */
 export const ESYA_KURALI: Record<string, Kural[]> = {
@@ -43,6 +44,7 @@ export const ESYA_KURALI: Record<string, Kural[]> = {
   kuafor: [["ayak", 1.15, 0.5]],
   cay: [
     ["masa", 1.05, 1],
+    ["semaver", 0.6, 0.85],
     ["tabureler", 1.15, 0.9],
     ["masa", 1.05, 0.7],
   ],
@@ -116,7 +118,7 @@ export function onEsyasi(bina: number, d: Dukkan): Konan[] {
       l.push({ ad, x: d.x1 + 0.17, o: 0.03, r: 0, h: 0 });
       return;
     }
-    const q = ad === "kasa" || ad === "masa" || ad === "ayak" ? OLCU[ad] : nesneOlcu(ad),
+    const q = ad in OLCU ? OLCU[ad as keyof typeof OLCU] : nesneOlcu(ad as NesneAdi),
       yari = ad === "kasa" ? 0.9 : ad === "masa" ? 0.8 : q.r;
     if (x + 2 * yari > son + (o > 0.9 ? KAPI * 0.5 : 0)) return;
     l.push({ ad, x: x + yari, o, ...q });
