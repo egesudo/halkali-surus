@@ -73,6 +73,36 @@ function canlandir(m: THREE.Material, zaman: { value: number }, bayrak = false) 
   };
   m.customProgramCacheKey = () => (bayrak ? "yasam-bayrak" : "yasam");
 }
+/** Duran insan donuk kalmasin: gogus soluk alir, bas ara sira yana doner. tepe: basin ustu, m. */
+function solukVer(m: THREE.Material, zaman: { value: number }, tepe: { value: number }) {
+  const y = m.clone();
+  y.onBeforeCompile = (s) => {
+    s.uniforms.zaman = zaman;
+    s.uniforms.tepe = tepe;
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float zaman;\nuniform float tepe;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  {
+    float faz = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;
+    float bas = smoothstep(tepe - 0.3, tepe - 0.2, position.y);
+    float gogus = smoothstep(tepe - 0.75, tepe - 0.5, position.y) * (1.0 - bas);
+    transformed += objectNormal * gogus * 0.005 * sin(zaman * 1.5 + faz);
+    // Basin eksenine yakin koseler doner; yana uzanan el ve esya yerinde kalir
+    bas *= 1.0 - smoothstep(0.16, 0.24, length(position.xz - vec2(0.0, 0.03)));
+    float a = bas * (0.3 * sin(zaman * 0.31 + faz) * sin(zaman * 0.53 + faz * 1.3) + 0.03 * sin(zaman * 1.5 + faz));
+    float c = cos(a), d = sin(a);
+    transformed.xz = vec2(c * transformed.x + d * transformed.z, c * transformed.z - d * transformed.x);
+    transformed.y += bas * 0.012 * sin(zaman * 0.7 + faz);
+  }
+  #endif`,
+      );
+  };
+  y.customProgramCacheKey = () => "yasam-insan";
+  return y;
+}
 function acik(m: THREE.Mesh): THREE.BufferGeometry {
   const g = m.geometry,
     n = g.attributes.position.count,
@@ -230,11 +260,13 @@ export class Yasam {
     this.son.x = 1e9;
   }
   pozKur(l: Partial<Record<Poz, PozParcasi[]>>) {
-    for (const [ad, p] of Object.entries(l) as [Poz, PozParcasi[]][])
+    for (const [ad, p] of Object.entries(l) as [Poz, PozParcasi[]][]) {
+      const tepe = { value: Math.max(...p.map((q) => (q.geo.computeBoundingBox(), q.geo.boundingBox!.max.y))) };
       this.pozlar.set(
         ad,
         p.map((q) => {
-          const o = new THREE.InstancedMesh(q.geo, q.mt, this.yuksek ? 14 : 6);
+          const mt = solukVer(q.mt, this.zaman, tepe),
+            o = new THREE.InstancedMesh(q.geo, mt, this.yuksek ? 14 : 6);
           o.castShadow = q.govde && this.yuksek;
           o.receiveShadow = true;
           o.frustumCulled = false;
@@ -242,10 +274,11 @@ export class Yasam {
           o.visible = false;
           o.name = `poz-${ad}`;
           this.grup.add(o);
-          this.atik.push(q.geo, o);
+          this.atik.push(q.geo, mt, o);
           return o;
         }),
       );
+    }
     this.son.x = 1e9;
   }
   ekle(ad: string, p: YasamPlani, kot: (x: number, z: number) => number) {

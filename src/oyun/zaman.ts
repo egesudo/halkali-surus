@@ -375,7 +375,14 @@ export const kalabalik = (saat: number) =>
 export class Zaman {
   akis = true;
   /** Gecen gun; ayin evresi buna bakar. */ gun = 0;
-  constructor(public saat = ILK_SAAT) {}
+  constructor(
+    public saat = ILK_SAAT,
+    /** Ilk gunun haftadaki yeri: 0 pazar; gercek takvimden. */ readonly ilkGun = new Date().getDay(),
+  ) {}
+  /** 0 pazar, 5 cuma. */
+  get hafta() {
+    return (this.ilkGun + this.gun) % 7;
+  }
   ilerle(dt: number) {
     if (!this.akis) return;
     this.saat += (dt * 24) / (GUN * 60);

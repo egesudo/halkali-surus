@@ -2,6 +2,8 @@
 import { PARCA, type Parca } from "../../ortak/bicim";
 import { boy, kenar } from "../dunya/serit";
 import { icinde, uzaklik, type Nokta } from "../../ortak/geo";
+import { Yigin } from "../rota";
+import type { Cins, Rol } from "./niyet";
 
 export type YayaTuru = "yetiskin" | "yasli" | "cocuk";
 export interface AracDurumu {
@@ -25,14 +27,22 @@ export interface Gecit {
   g: number;
   uc: [number, number];
 }
-/** Yolun kiyisinda ugranan yer: girilip cikilan bir kapi ya da beklenen bir durak. */
+/** Yolun kiyisinda ugranan yer: girilip cikilan kapi, beklenen durak, oturulan bank, bakilan vitrin, toplanilan avlu. */
 export interface UgrakYeri {
-  tur: "kapi" | "durak";
+  tur: "kapi" | "durak" | "bank" | "vitrin" | "avlu";
+  cins: Cins;
   /** Onundeki nokta. */ x: number;
   z: number;
   /** Kapinin ici ya da durakta durulan yer. */ ix: number;
   iz: number;
   /** Durakta bakilan yon. */ yon: number;
+  /** Oda ya da basamakli kapi: onden sonraki adimlar x, z ve mutlak kot; son nokta durulan yer. */ yol?: [
+    x: number,
+    z: number,
+    y: number,
+  ][];
+  /** Ayni odaya ayni anda tek kisi girer. */ oda?: number;
+  /** Sonunda gorunmeden iceride kalinir (cami). */ kapali?: boolean;
 }
 export interface Ugrak extends UgrakYeri {
   /** Yol dugumu. */ n: number;
@@ -49,10 +59,44 @@ export interface YayaAgi {
 export const egimHizi = (egim: number) => Math.max(0.5, 1 - (egim > 0 ? 2 : -1) * egim);
 /** Ayni katta mi: kopru ustu ile alti ayridir. */
 export const ayniKat = (a?: number, b?: number) => Math.abs((a ?? 0) - (b ?? 0)) < 2;
+export type Eylem = "otur" | "konus" | "dinle" | "telefon" | "telefonda" | "bekle" | "bak";
+/** Kaldirim agi uzerinde en kisa yol: `bas`tan sonraki dugumler. Ulasilamazsa ya da `sinir` dugumu asarsa undefined. */
+export function yolBul(ag: Pick<YayaAgi, "dugum">, bas: number, son: number, sinir = 1600): number[] | undefined {
+  const D = ag.dugum,
+    h = D[son];
+  if (!h || !D[bas]) return;
+  if (bas === son) return [];
+  const g = new Map([[bas, 0]]),
+    once = new Map<number, number>(),
+    bitti = new Set<number>(),
+    y = new Yigin();
+  y.koy(bas, 0);
+  for (let i = y.al(), n = 0; i !== undefined && n < sinir; i = y.al()) {
+    if (bitti.has(i)) continue;
+    bitti.add(i);
+    n++;
+    if (i === son) {
+      const l: number[] = [];
+      for (let k = son; k !== bas; k = once.get(k)!) l.push(k);
+      return l.reverse();
+    }
+    const d = D[i];
+    for (const k of d.k) {
+      const q = D[k];
+      if (!q || bitti.has(k)) continue;
+      const t = g.get(i)! + Math.hypot(q.x - d.x, q.z - d.z);
+      if (t >= (g.get(k) ?? Infinity)) continue;
+      g.set(k, t);
+      once.set(k, i);
+      y.koy(k, t + Math.hypot(h.x - q.x, h.z - q.z));
+    }
+  }
+}
 export interface Yaya {
   x: number;
   z: number;
-  /** Zemin kotu. */ y?: number;
+  /** Araziye gore kat. */ y?: number;
+  /** Bastigi yerin mutlak kotu. */ zemin?: number;
   /** Kalabalik azken uyuyan: haritada yoktur. */ uyku?: boolean;
   yon: number;
   hiz: number;
@@ -76,6 +120,16 @@ export interface Yaya {
   /** Girdigi kapi ya da bekledigi durak ve hangi adiminda oldugu. */ ugrak?: Ugrak;
   asama?: 0 | 1 | 2 | 3 | 4;
   /** Binanin icinde: gorunmez. */ iceride?: boolean;
+  rol?: Rol;
+  /** Su an yaptigi is; goruntu buna uyan hareketi calar. */ eylem?: Eylem;
+  /** Elinde ya da kucaginda tasidigi. */ yuk?: "torba" | "koli";
+  /** Yukun kalan suresi, s. */ yukSure?: number;
+  /** Gidecegi yer ve oraya kalan dugumler. */ varis?: Ugrak;
+  yol?: number[];
+  /** Durdugunda yapacagi. */ durus?: Eylem;
+  /** Yeni bir ise karar vermesine kalan sure, s. */ karar?: number;
+  /** `ugrak.yol` uzerindeki adimi. */ adimNo?: number;
+  /** Basamakta ve odada yerden ayri mutlak kot. */ kot?: number;
 }
 
 /** Cizgi uzerinde esit aralikli noktalar; uclar korunur. */

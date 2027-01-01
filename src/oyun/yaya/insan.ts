@@ -2,13 +2,17 @@
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import type { YayaTuru } from "./yuruyus";
+import type { Eylem, YayaTuru } from "./ag";
+import { baglama, ustEsya, type Baglama, type UstEsya } from "./yuk";
 
 type Bilgi = Record<string, { hiz: number; sure: number }>;
 const BACAK = ["Bip01_L_Thigh", "Bip01_L_Calf", "Bip01_L_Foot"],
   CEVRIM = ["m_yuru", "f_yuru", "m_yavas", "m_kos", "f_kos"];
 const v1 = new THREE.Vector3(),
-  v2 = new THREE.Vector3();
+  v2 = new THREE.Vector3(),
+  q1 = new THREE.Quaternion(),
+  q2 = new THREE.Quaternion(),
+  /** Oturanin kalca yuksekligi; oturak 0,46 m iken. */ KALCA = 0.56;
 const bacakBoyu = (k: THREE.Object3D) => {
   k.updateMatrixWorld(true);
   let t = 0;
@@ -84,6 +88,8 @@ export class InsanModeli {
   readonly pay: number;
   /** Basan ayagin bu bedendeki geri gidis hizi, m/s. */ readonly basma: Record<string, number> = {};
   readonly don: number;
+  /** Oturma hareketinde kalcayi oturaga getiren kayma: y ve z, m. */ private oturma?: [number, number];
+  private bag = new Map<UstEsya, Baglama>();
   readonly sahne: THREE.Object3D;
   constructor(
     g: GLTF,
@@ -150,6 +156,27 @@ export class InsanModeli {
     this.pay = this.tabanY - en;
     d.kapat();
   }
+  /** Oturma hareketinin kalcasi oturagin KALCA yuksekligine ve noktanin ustune gelir. */
+  oturmaPayi(): [number, number] {
+    if (this.oturma) return this.oturma;
+    const s = clone(this.sahne),
+      k = new THREE.Group(),
+      m = new THREE.AnimationMixer(s);
+    s.rotation.y = this.don;
+    k.add(s);
+    m.clipAction(this.hareket.get(`${this.cins}_otur`)!).play();
+    m.setTime(0.5);
+    k.updateMatrixWorld(true);
+    const a = s.getObjectByName("Bip01_L_Thigh")!.getWorldPosition(new THREE.Vector3()),
+      b = s.getObjectByName("Bip01_R_Thigh")!.getWorldPosition(new THREE.Vector3());
+    m.uncacheRoot(s);
+    return (this.oturma = [KALCA - (a.y + b.y) / 2, -(a.z + b.z) / 2]);
+  }
+  esyaYeri(ad: UstEsya): Baglama {
+    let b = this.bag.get(ad);
+    if (!b) this.bag.set(ad, (b = baglama(this, ad)));
+    return b;
+  }
   private basmaOlc(s: THREE.Object3D) {
     const m = new THREE.AnimationMixer(s),
       N = 60;
@@ -190,7 +217,10 @@ export class Insan {
   private faz: number;
   private bos: number;
   private birikim = 0;
+  private pay: number;
   private ozel: THREE.Material[] = [];
+  private esya = new Map<UstEsya, THREE.Mesh>();
+  /** Otururken 1'e giden gecis. */ private oturus = 0;
   /** Elinde bir sey varsa kolun sabit durusu. */ tut?: Map<string, THREE.Quaternion>;
   constructor(
     readonly model: InsanModeli,
@@ -200,7 +230,7 @@ export class Insan {
   ) {
     this.ic = clone(model.sahne);
     this.ic.rotation.y = model.don;
-    this.ic.position.y = pay ?? 0;
+    this.pay = this.ic.position.y = pay ?? 0;
     this.grup.add(this.ic);
     this.faz = faz;
     this.bos = faz * 8;
@@ -231,8 +261,52 @@ export class Insan {
   kemik(ad: string) {
     return this.ic.getObjectByName(ad)!;
   }
+  /** Verilenler uzerindedir, kalani kaldirilir. */
+  tasi(l: UstEsya[], no = 0) {
+    for (const [ad, o] of this.esya)
+      if (!l.includes(ad)) {
+        o.removeFromParent();
+        this.esya.delete(ad);
+      }
+    for (const ad of l) {
+      if (this.esya.has(ad)) continue;
+      const b = this.model.esyaYeri(ad),
+        o = ustEsya(ad, no);
+      b.m.decompose(o.position, o.quaternion, o.scale);
+      this.kemik(b.kemik).add(o);
+      this.esya.set(ad, o);
+    }
+  }
+  /** Torba ve koli eldeki kemikle donmez, yere dik kalir. */
+  private dik() {
+    for (const ad of ["torba", "koli"] as const) {
+      const o = this.esya.get(ad);
+      if (!o?.parent) continue;
+      this.grup.updateWorldMatrix(false, false);
+      o.parent.updateWorldMatrix(true, false);
+      if (ad === "koli") {
+        // Iki elin ortasinda
+        const a = this.kemik("Bip01_L_Hand").getWorldPosition(v1),
+          b = this.kemik("Bip01_R_Hand").getWorldPosition(v2);
+        o.position.copy(o.parent.worldToLocal(a.add(b).multiplyScalar(0.5)));
+      }
+      o.quaternion.copy(o.parent.getWorldQuaternion(q1).invert()).multiply(this.grup.getWorldQuaternion(q2));
+    }
+  }
+  /** Yaptigi isin hareketi; ilk istendiginde baglanir. */
+  private eylemKlibi(e: Eylem): string {
+    const ad = `${this.model.cins}_${e}`;
+    if (!this.e[ad]) {
+      const a = this.m.clipAction(this.model.hareket.get(ad)!);
+      a.play();
+      a.setEffectiveWeight(0);
+      this.e[ad] = a;
+      this.w[ad] = 0;
+    }
+    return ad;
+  }
   /** v: gercek yer degistirme hizi. atla: uzaktakiler icin kac karede bir kemik hesabi. */
-  guncelle(dt: number, v: number, atla: number, sira = 0) {
+  guncelle(dt: number, v: number, atla: number, sira = 0, eylem?: Eylem) {
     this.birikim += dt;
     if (atla && sira % (atla + 1)) return;
     dt = this.birikim;
@@ -248,14 +322,21 @@ export class Insan {
     // Hiza gore yavas yuruyus, yuruyus ve kosu karisir; adim boyu da birlikte uzar
     const k = ara(b[y].hiz * 1.15, b[r].hiz * 0.8),
       h = ara(b.m_yavas.hiz, b[y].hiz),
-      g = ara(0.02, 0.25);
+      g = eylem === "otur" ? 0 : ara(0.02, 0.25);
+    for (const ad in this.w) hedef[ad] ??= 0;
     hedef[r] = k * g;
     hedef[y] = (1 - k) * h * g;
     hedef.m_yavas = (1 - k) * (1 - h) * g;
-    hedef[dur] = 1 - g;
+    hedef[eylem ? this.eylemKlibi(eylem) : dur] = 1 - g;
     const f = 1 - Math.exp(-dt * 9);
     let t = 0;
     for (const ad in hedef) t += this.w[ad] += (hedef[ad] - this.w[ad]) * f;
+    this.oturus += ((eylem === "otur" ? 1 : 0) - this.oturus) * f;
+    if (this.oturus > 0.002) {
+      const [oy, oz] = this.model.oturmaPayi();
+      this.ic.position.y = this.pay + (oy - this.pay) * this.oturus;
+      this.ic.position.z = oz * this.oturus;
+    } else this.ic.position.set(0, this.pay, 0);
     let boyu = 0,
       tt = 0;
     for (const ad of [y, "m_yavas", r]) {
@@ -263,16 +344,17 @@ export class Insan {
       tt += this.w[ad];
     }
     if (tt > 0.02) this.faz = (this.faz + (v * dt) / (boyu / tt)) % 1;
-    this.bos = (this.bos + dt) % 8;
+    this.bos = (this.bos + dt) % 840;
     for (const ad in hedef) {
       const a = this.e[ad],
         w = this.w[ad] / t;
       a.enabled = w > 0.004;
       a.setEffectiveWeight(w);
-      a.time = ad === dur ? this.bos % b[dur].sure : ((this.faz + klip.ofset[ad]) % 1) * b[ad].sure;
+      a.time = ad in klip.ofset ? ((this.faz + klip.ofset[ad]) % 1) * b[ad].sure : this.bos % b[ad].sure;
     }
     this.m.update(0);
     this.tut?.forEach((q, ad) => this.kemik(ad).quaternion.copy(q));
+    if (this.esya.size) this.dik();
   }
   kapat() {
     this.m.stopAllAction();

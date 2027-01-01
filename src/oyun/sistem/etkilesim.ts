@@ -135,7 +135,17 @@ export class Etkilesim {
       if (b.oturma || this.elde) this.birak();
       this.yakin = undefined;
     } else if (!b.oturma && this.sira++ % 6 === 0)
-      this.yakin = yerSec(b.cevre.etkiYerleri(w.konum.x, w.konum.z, 2.2), w.konum, w.yon);
+      this.yakin = yerSec(
+        b.cevre.etkiYerleri(w.konum.x, w.konum.z, 2.2).filter(
+          // Yayanin oturdugu yere oturulmaz
+          (q) =>
+            q.tur === "tezgah" ||
+            q.tur === "simit" ||
+            !b.insanlar?.yuruyus.liste.some((y) => Math.hypot(y.x - q.x, y.z - q.z) < 0.45),
+        ),
+        w.konum,
+        w.yon,
+      );
     if (this.elde && (this.elde.sure -= dt) <= 0) this.birakYalniz();
     if (!kisi) return;
     const { oturma: o } = b,

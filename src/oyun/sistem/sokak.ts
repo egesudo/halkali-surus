@@ -112,7 +112,12 @@ export class SokakSistemi {
         esya: true,
       })),
     ];
-    if (insanlar) insanlar.yagmur = b.hava.yagmur;
+    if (insanlar) {
+      insanlar.yagmur = b.hava.yagmur;
+      insanlar.yuruyus.saat = b.zaman.saat;
+      insanlar.yuruyus.hafta = b.zaman.hafta;
+      insanlar.yuruyus.dolu2 = b.oturma;
+    }
     insanlar?.guncelle(dt, araclar, oy.konum, k, Math.round(ayar.yaya * YOGUNLUK[b.yogunluk].k * kalabalik(b.zaman.saat)));
     const h = oy.hizi(this.hiz);
     yasam.yagmur(b.hava.yagmur);

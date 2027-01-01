@@ -272,6 +272,7 @@ test("durakta bekler, yola bakar; arac yaklasirsa cekilir", () => {
   // Durulan yer dugumler arasindadir
   const yer = {
     tur: "durak" as const,
+    cins: "durak" as const,
     x: (q.x + k.x) / 2,
     z: (q.z + k.z) / 2,
     ix: (q.x + k.x) / 2,

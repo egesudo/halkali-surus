@@ -213,7 +213,7 @@ function ciz(
 }
 
 /** Kucukten buyuge ikili yigin. */
-class Yigin {
+export class Yigin {
   private l: [number, number][] = [];
   koy(i: number, t: number) {
     const l = this.l;

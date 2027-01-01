@@ -1,7 +1,8 @@
 // Yayalarin yuruyusu: hedef secme, gecit, gruplar, aractan kacis. Goruntuden bagimsiz, iki boyutlu.
 import type { Nokta } from "../../ortak/geo";
-import { ayniKat, egimHizi, type AracDurumu, type Gecit, type Ugrak, type Yaya, type YayaAgi, type YayaTuru } from "./ag";
+import { ayniKat, egimHizi, yolBul, type AracDurumu, type Gecit, type Ugrak, type Yaya, type YayaAgi, type YayaTuru } from "./ag";
 import { itme } from "./carpma";
+import { acikMi, kaynakPayi, niyetSec, rolu } from "./niyet";
 
 export * from "./ag";
 export * from "./carpma";
@@ -18,6 +19,10 @@ export class Yayalar {
   private dolu: number[] = [];
   private ugrakta = new Map<number, Ugrak[]>();
   isikli = false;
+  /** Saat verilirse herkesin bir isi olur; verilmezse yalniz gezinirler. */ saat?: number;
+  /** 0 pazar. */ hafta = 1;
+  /** Oyuncunun oturdugu yer: yaya oraya oturmaz. */ dolu2?: { x: number; z: number };
+  /** Bu karede kalan yol aramasi. */ private hak = 0;
   /** Gecidin yaya isigi; isiksizsa undefined. */ isik: (g: Gecit) => boolean | undefined = () => undefined;
   constructor(
     readonly ag: YayaAgi,
@@ -51,6 +56,12 @@ export class Yayalar {
           yanSure: 0,
           yanYol: false,
           yanDon: 0,
+          rol: rolu(
+            i,
+            tur,
+            esler.some(([a, b]) => a === i && turler[b % turler.length] === "cocuk"),
+          ),
+          karar: this.ilkKarar(i),
         };
       this.liste.push(y);
       this.yerlestir(y, merkez, 8, 62);
@@ -87,7 +98,7 @@ export class Yayalar {
         y.x = 1e6;
         y.son = -1;
         y.hedef = this.dolu[0] ?? 0;
-      }
+      } else if (y.varis && (!ag.dugum[y.varis.n] || y.yol?.some((n) => !ag.dugum[n]))) y.varis = y.yol = undefined;
   }
   private r() {
     this.tohum = (this.tohum * 1664525 + 1013904223) >>> 0;
@@ -99,9 +110,41 @@ export class Yayalar {
     for (const u of this.ag.ugrak ?? []) if (Math.hypot(u.x - m.x, u.z - m.z) < 80) n++;
     return Math.min(1, n / 16);
   }
+  private ilkKarar = (i: number) => ((i * 7) % 11) * 0.8;
   private ugrakBirak(y: Yaya) {
-    y.ugrak = y.asama = undefined;
+    y.ugrak = y.asama = y.eylem = y.varis = y.yol = y.kot = y.adimNo = undefined;
     y.iceride = false;
+  }
+  private bosta(u: Ugrak, y?: Yaya) {
+    return (
+      (!this.dolu2 || Math.hypot(this.dolu2.x - u.ix, this.dolu2.z - u.iz) > 0.5) &&
+      !this.liste.some(
+        (o) =>
+          o !== y && !o.uyku && (o.ugrak === u || o.varis === u || (u.oda !== undefined && (o.ugrak ?? o.varis)?.oda === u.oda)),
+      )
+    );
+  }
+  /** Saate ve kisiye gore bir is secer, oraya kaldirimdan yol bulur. */
+  private kararVer(y: Yaya) {
+    if (this.saat === undefined || this.hak <= 0 || y.varis || y.ugrak) return;
+    y.karar = 14 + this.r() * 26;
+    const c = niyetSec(y.rol ?? "calisan", this.saat, this.hafta, this.r());
+    if (!c) return;
+    // En yakin uc uygun yerden biri
+    const l = (this.ag.ugrak ?? [])
+      .filter((u) => u.cins === c && (u.tur !== "vitrin" || this.r() < 0.5))
+      .map((u): [number, Ugrak] => [Math.hypot(u.x - y.x, u.z - y.z), u])
+      .filter(([m]) => m > 4 && m < IS_UZAK)
+      .sort((a, b) => a[0] - b[0])
+      .filter(([, u], i) => i < 24 && this.bosta(u, y))
+      .slice(0, 5);
+    if (!l.length) return;
+    const u = l[Math.floor(this.r() ** 1.5 * l.length)][1];
+    this.hak--;
+    const yol = yolBul(this.ag, y.hedef, u.n);
+    if (!yol) return;
+    y.varis = u;
+    y.yol = yol;
   }
   /** Izleyen, liderinin yanina ya da arkasina konur. */
   private yanina(y: Yaya, l: Yaya) {
@@ -132,12 +175,19 @@ export class Yayalar {
       y.es === undefined && y.lider === undefined
         ? (this.ag.ugrak ?? []).filter((u) => {
             const r = Math.hypot(u.x - m.x, u.z - m.z);
-            return u.tur === "kapi" && r >= Math.min(az, 14) && r <= cok && !this.liste.some((o) => o.ugrak === u);
+            return (
+              u.tur === "kapi" &&
+              !u.yol &&
+              r >= Math.min(az, 14) &&
+              r <= cok &&
+              (this.saat === undefined || kaynakPayi(u.cins, y.rol ?? "calisan", this.saat, this.hafta) > 0) &&
+              !this.liste.some((o) => o.ugrak === u)
+            );
           })
         : [];
     // Kapidan cikan yaya yakinda da belirebilir: iceriden gelir
     if (kapilar.length && this.r() < 0.4) {
-      const u = kapilar[Math.floor(this.r() * kapilar.length)];
+      const u = this.kapiSec(kapilar, y);
       Object.assign(y, { ugrak: u, asama: 2, sure: 0.5 + this.r() * 9, son: -1, hedef: u.n, hiz: 0, hal: "yuru", takili: 0 });
       this.iceriAl(y, u);
       return;
@@ -201,6 +251,16 @@ export class Yayalar {
       return;
     }
   }
+  /** Sabah evden, ogleden sonra okuldan cikan cok olur. */
+  private kapiSec(l: Ugrak[], y: Yaya): Ugrak {
+    const r = this.r();
+    if (this.saat === undefined) return l[Math.floor(r * l.length)];
+    const pay = l.map((u) => kaynakPayi(u.cins, y.rol ?? "calisan", this.saat!, this.hafta));
+    let t = r * pay.reduce((a, b) => a + b, 0),
+      i = 0;
+    while (i < l.length - 1 && (t -= pay[i]) > 0) i++;
+    return l[i];
+  }
   private iceriAl(y: Yaya, u: Ugrak) {
     const L = Math.hypot(u.ix - u.x, u.iz - u.z) || 1;
     y.iceride = true;
@@ -209,9 +269,41 @@ export class Yayalar {
     y.z = u.iz + ((u.iz - u.z) / L) * 3;
     y.yon = Math.atan2(u.x - u.ix, u.z - u.iz);
   }
-  /** Kapiya ya da duraga ugrayan yaya: onune gelir, girer (ya da bekler), cikar, yola doner. */
+  /** Ugradigi yerde ne kadar kalir ve ne yapar. */
+  private isineBasla(y: Yaya, u: Ugrak) {
+    const r = this.r();
+    y.hiz = 0;
+    if (u.tur === "bank") {
+      y.sure = 35 + r * 70;
+      y.eylem = "otur";
+    } else if (u.tur === "vitrin") {
+      y.sure = 5 + r * 9;
+      y.eylem = "bak";
+    } else if (u.tur === "avlu") {
+      y.sure = 25 + r * 60;
+      y.eylem = Math.floor(r * 10) % 2 ? "konus" : "dinle";
+    } else if (u.tur === "durak") {
+      y.sure = 18 + r * 45;
+      y.eylem = this.saat === undefined ? undefined : r < 0.4 ? "telefon" : "bekle";
+    } else {
+      y.sure = 6 + r * 22;
+      if (u.yol && !u.kapali) y.eylem = "bekle";
+      else this.iceriAl(y, u);
+    }
+  }
+  /** Alisveristen torbayla, toptancidan koliyle cikilir; eve girince yuk birakilir. */
+  private yukle(y: Yaya, u: Ugrak) {
+    if (this.saat === undefined || u.tur !== "kapi") return;
+    if (u.cins === "ev") y.yuk = undefined;
+    else if ((u.cins === "market" || u.cins === "firin" || u.cins === "dukkan") && y.tur !== "cocuk" && this.r() < 0.75) {
+      y.yuk = y.rol === "esnaf" && u.cins !== "firin" ? "koli" : "torba";
+      y.yukSure = 70 + this.r() * 80;
+    }
+  }
+  /** Ugrayan yaya: onune gelir, girer (ya da oturur, bekler), isini yapar, ayni yoldan doner. */
   private ugrakAdimi(y: Yaya, u: Ugrak, dt: number, araclar: AracDurumu[]) {
-    const kapi = u.tur === "kapi";
+    const kapi = u.tur === "kapi" && !u.yol,
+      otur = u.tur === "bank";
     y.bekliyor = false;
     if (y.asama === 2) {
       y.sure -= dt;
@@ -219,13 +311,15 @@ export class Yayalar {
       if (!kapi) {
         const f = aci(u.yon - y.yon);
         y.yon = aci(y.yon + Math.max(-2.4 * dt, Math.min(2.4 * dt, f)));
-        if (araclar.some((a) => itme(a, y.x, y.z, 0.9) && Math.hypot(...a.hiz) > 1.5)) y.sure = 0;
+        if (!u.yol && araclar.some((a) => itme(a, y.x, y.z, 0.9) && Math.hypot(...a.hiz) > 1.5)) y.sure = 0;
       }
       if (y.sure > 0) return;
       // Esikte biri varsa bekler
-      if (kapi && this.liste.some((o) => o !== y && Math.hypot(o.x - u.x, o.z - u.z) < 0.9)) return;
+      if (u.tur === "kapi" && this.liste.some((o) => o !== y && Math.hypot(o.x - u.x, o.z - u.z) < 0.9)) return;
       y.asama = 3;
-      if (kapi) {
+      y.eylem = undefined;
+      this.yukle(y, u);
+      if (kapi || u.kapali) {
         y.iceride = false;
         y.x = u.ix;
         y.z = u.iz;
@@ -233,10 +327,23 @@ export class Yayalar {
       return;
     }
     const d = this.ag.dugum[u.n],
-      [hx, hz] = y.asama === 1 ? [u.ix, u.iz] : y.asama === 4 ? [d.x, d.z] : [u.x, u.z],
+      P = u.yol,
+      no = y.adimNo ?? 0,
+      // Banka arka arkaya oturulur: yuz disari doner, govde geri kayar
+      geri = otur && y.asama === 1 && (!P || no === P.length - 1),
+      [hx, hz] =
+        y.asama === 1
+          ? P
+            ? P[no]
+            : [u.ix, u.iz]
+          : y.asama === 4
+            ? [d.x, d.z]
+            : y.asama === 3 && P && no > 0
+              ? P[no - 1]
+              : [u.x, u.z],
       m = Math.hypot(hx - y.x, hz - y.z),
       // Kapidan gecerken durulmaz
-      esikte = kapi && (y.asama === 1 || y.asama === 3),
+      esikte = (u.tur === "kapi" || !!P) && (y.asama === 1 || y.asama === 3),
       tehlike = !esikte && araclar.some((a) => Math.hypot(...a.hiz) > 1.5 && Math.hypot(a.x - y.x, a.z - y.z) < 9);
     if (tehlike || y.takili > 4) {
       this.ugrakBirak(y);
@@ -244,7 +351,16 @@ export class Yayalar {
       this.don(y);
       return;
     }
-    if (m < 0.16 || (y.asama === 4 && m < 0.5)) {
+    // Basamakta ve odada kot, iki adimin arasindan okunur
+    if (P && (y.asama === 1 || y.asama === 3)) {
+      const hedefY = y.asama === 1 ? P[no][2] : no > 0 ? P[no - 1][2] : undefined,
+        son = y.kot ?? y.zemin;
+      if (son !== undefined) {
+        const e = hedefY ?? y.zemin ?? son;
+        y.kot = son + (e - son) * Math.min(1, (Math.max(y.hiz, 0.3) * dt) / Math.max(m, 0.05));
+      }
+    }
+    if (m < (geri ? 0.05 : 0.16) || (y.asama === 4 && m < 0.5)) {
       if (y.asama === 4) {
         y.son = -1;
         y.hedef = u.n;
@@ -252,20 +368,38 @@ export class Yayalar {
         this.sonraki(y, false);
         return;
       }
-      y.asama = (y.asama! + 1) as Yaya["asama"];
-      if (y.asama === 2) {
-        y.hiz = 0;
-        y.sure = kapi ? 6 + this.r() * 22 : 18 + this.r() * 45;
-        if (kapi) this.iceriAl(y, u);
+      if (P && y.asama === 1 && no < P.length - 1) {
+        y.adimNo = no + 1;
+        return;
       }
+      if (P && y.asama === 3 && no > 0) {
+        y.adimNo = no - 1;
+        return;
+      }
+      if (y.asama === 3) y.kot = undefined;
+      y.asama = (y.asama! + 1) as Yaya["asama"];
+      if (y.asama === 1) y.adimNo = 0;
+      if (y.asama === 2) this.isineBasla(y, u);
+      return;
+    }
+    if (geri) {
+      const f = aci(u.yon - y.yon);
+      y.yon = aci(y.yon + Math.max(-3.4 * dt, Math.min(3.4 * dt, f)));
+      y.gercek = 0;
+      y.hiz = 0;
+      if (Math.abs(f) > 0.3) return;
+      y.eylem = "otur";
+      const a = Math.min(m, 0.7 * dt);
+      y.x += ((hx - y.x) / m) * a;
+      y.z += ((hz - y.z) / m) * a;
       return;
     }
     const f = aci(Math.atan2(hx - y.x, hz - y.z) - y.yon);
     y.yon = aci(y.yon + Math.max(-4.2 * dt, Math.min(4.2 * dt, f)));
     const v = Math.abs(f) > 0.8 ? 0.2 : Math.min(y.dogal * 0.85, 0.35 + m * 1.4);
     y.hiz += Math.max(-4 * dt, Math.min(1.8 * dt, v - y.hiz));
-    // Son santimlerde dogrudan hedefe: donerken cevresinde dolanmaz
-    const yon = m < 0.6 ? Math.atan2(hx - y.x, hz - y.z) : y.yon,
+    // Son santimlerde dogrudan hedefe: donerken cevresinde dolanmaz. Odada hep dogrudan: esyaya surtunmez
+    const yon = m < 0.6 || (P && esikte) ? Math.atan2(hx - y.x, hz - y.z) : y.yon,
       a = Math.min(m, y.hiz * dt),
       x = y.x + Math.sin(yon) * a,
       z = y.z + Math.cos(yon) * a,
@@ -312,9 +446,31 @@ export class Yayalar {
     y.yan = 0;
   }
   private sonraki(y: Yaya, ugrar = true) {
-    if (ugrar && y.tur !== "cocuk" && y.lider === undefined && (y.es === undefined || this.liste[y.es].uyku))
+    if (ugrar && (y.karar ?? 0) <= 0 && y.lider === undefined && y.es === undefined) this.kararVer(y);
+    const tek = y.es === undefined || this.liste[y.es].uyku;
+    if (y.varis) {
+      const n = y.yol?.shift();
+      if (n !== undefined && this.ag.dugum[y.hedef].k.includes(n)) {
+        y.son = y.hedef;
+        y.hedef = n;
+        return;
+      }
+      const u = y.varis;
+      y.varis = y.yol = undefined;
+      if (n === undefined && u.n === y.hedef && this.bosta(u, y)) {
+        Object.assign(y, { ugrak: u, asama: 0, adimNo: 0, takili: 0 });
+        return;
+      }
+    }
+    if (ugrar && y.tur !== "cocuk" && y.lider === undefined && tek)
       for (const u of this.ugrakta.get(y.hedef) ?? []) {
-        if (this.liste.some((o) => o.ugrak === u) || this.r() > (u.tur === "durak" ? 0.35 : 0.11)) continue;
+        if (
+          !this.bosta(u, y) ||
+          this.r() > UGRAR[u.tur] ||
+          u.yol ||
+          (this.saat !== undefined && (!acikMi(u.cins, this.saat) || u.cins === "okul"))
+        )
+          continue;
         y.ugrak = u;
         y.asama = 0;
         y.takili = 0;
@@ -342,9 +498,21 @@ export class Yayalar {
     while (i < l.length - 1 && (t -= a[i]) > 0) i++;
     y.son = y.hedef;
     y.hedef = l[i];
-    if (this.r() < 0.012 && l[i] !== kars) {
+    const es = y.es !== undefined && !tek;
+    if (l[i] !== kars && this.r() < (this.saat === undefined ? 0.012 : es ? 0.05 : 0.02)) {
       y.hal = "dur";
-      y.sure = 5 + this.r() * 9;
+      y.sure = es ? 12 + this.r() * 26 : 5 + this.r() * 9;
+      const r = this.r();
+      y.durus =
+        this.saat === undefined
+          ? undefined
+          : es
+            ? "konus"
+            : y.tur === "cocuk" || r < 0.35
+              ? "bak"
+              : r < 0.75
+                ? "telefon"
+                : "telefonda";
     }
   }
   private gecitte(y: Yaya) {
@@ -363,8 +531,13 @@ export class Yayalar {
   adim(dt: number, hepsi: AracDurumu[], merkez?: { x: number; z: number }) {
     const { ag } = this;
     if (!this.dolu.length) return;
+    this.hak = 1;
     for (const y of this.liste) {
-      if (y.uyku || y.hal === "dustu") continue;
+      if (y.uyku) continue;
+      if (y.yukSure !== undefined && (y.yukSure -= dt) <= 0) y.yuk = y.yukSure = undefined;
+      if (y.karar !== undefined) y.karar -= dt;
+      if (!y.ugrak) y.eylem = undefined;
+      if (y.hal === "dustu") continue;
       const araclar = hepsi.filter((a) => ayniKat(a.y, y.y));
       if (merkez && Math.hypot(y.x - merkez.x, y.z - merkez.z) > UZAK) this.uzaktan(y, merkez);
       if (y.ugrak) {
@@ -412,8 +585,23 @@ export class Yayalar {
       if (y.hal === "dur") {
         y.sure -= dt;
         hedefHiz = 0;
+        y.eylem = y.durus;
         if (y.sure <= 0) y.hal = "yuru";
-      }
+        const k = y.durus === "konus" ? this.liste[y.es!] : undefined;
+        if (k && Math.hypot(k.x - y.x, k.z - y.z) < 1.7) {
+          // Yuz yuze; soz birkac saniyede bir ele gecer
+          const sen = Math.floor(y.sure / 5) % 2 === 0;
+          for (const [p, q, s] of [
+            [y, k, sen],
+            [k, y, !sen],
+          ] as const) {
+            const f = aci(Math.atan2(q.x - p.x, q.z - p.z) - p.yon);
+            p.yon = aci(p.yon + Math.max(-2 * dt, Math.min(2 * dt, f)));
+            p.eylem = s ? "konus" : "dinle";
+          }
+        } else if (k) y.eylem = undefined;
+      } else if (l?.hal === "dur" && l.durus === "konus" && lu < 1.7)
+        y.eylem = Math.floor(l.sure / 5) % 2 === 0 ? "dinle" : "konus";
       const e = y.es === undefined ? undefined : this.liste[y.es];
       if (e && !e.uyku && !yolda && e.hal !== "dustu") {
         // Geride kalani bekler
@@ -651,8 +839,17 @@ export class Yayalar {
     const no = aday.slice(0, DON_ADAY).find(acik)?.[1] ?? y.hedef;
     y.son = -1;
     y.hedef = no;
+    y.varis = y.yol = undefined;
   }
 }
 /** Yolunu yitiren yaya bu uzakliktaki en yakin dugumlere bakar. */
 const DON_UZAK = 60,
+  /** Is icin en cok bu kadar uzaga gidilir, m. */ IS_UZAK = 170,
+  /** Yolunun ustundeki yere ugrama payi. */ UGRAR: Record<Ugrak["tur"], number> = {
+    kapi: 0.11,
+    durak: 0.35,
+    bank: 0.05,
+    vitrin: 0.14,
+    avlu: 0,
+  },
   DON_ADAY = 24;

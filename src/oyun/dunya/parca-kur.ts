@@ -15,7 +15,7 @@ import { odaAcisi, odaCiz, odaKur, odaYeri } from "./ic-mekan";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../arac/park";
-import { duraklar, kapilar } from "../yaya/ugrak";
+import { avlular, banklar, duraklar, kapilar } from "../yaya/ugrak";
 import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
@@ -201,12 +201,16 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    const cay = banklar(yasam.oturak, "kahve");
     yasam.oturak.push(...simge.oturak);
+    const durakta: number[] = [];
     // Durak bankinda iki kisilik yer
     for (const { x, z, aci } of simge.durak)
       for (const u of [-0.95, 0.35])
-        yasam.oturak.push(x + u * Math.cos(aci) - 0.36 * Math.sin(aci), z - u * Math.sin(aci) - 0.36 * Math.cos(aci), aci);
+        durakta.push(x + u * Math.cos(aci) - 0.36 * Math.sin(aci), z - u * Math.sin(aci) - 0.36 * Math.cos(aci), aci);
     for (const [ad, x, z, a] of esya.nesne) if (ad === "bank") yasam.oturak.push(x, z, a);
+    const bankta = banklar(yasam.oturak.slice(cay.length * 3));
+    yasam.oturak.push(...durakta);
     for (const b of planlar)
       for (const o of b.odalar ?? []) {
         for (const [poz, x, z, a] of o.kisi) {
@@ -235,6 +239,11 @@ export class ParcaKurucu {
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }, [
         ...kapilar(planlar, yol.yukseklik),
         ...duraklar(simge.durak),
+        ...cay,
+        ...bankta,
+        ...banklar(durakta, "durak"),
+        ...simge.camiKapi,
+        ...avlular(esya.nesne.filter((q) => q[0] === "sadirvan").map((q): Nokta => [q[1], q[2]])),
       ]),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);
     // Komsular da ayni kot dizisini kullanabilir: aktarilan kopya ana is parcacigina gider
