@@ -1,4 +1,5 @@
 // Sokak direkleri, agaclar, cop konteynerleri ve dukkan onu esyalari.
+import { TAHTALAR } from "./dukkan-yuzu";
 import { kolAcisi } from "./bulvar";
 import type { Koridor } from "./koridor";
 import * as THREE from "three";
@@ -24,6 +25,7 @@ export interface EsyaPlani {
   konteyner: [x: number, z: number, aci: number][];
   kasa: [x: number, z: number, aci: number][];
   masa: [x: number, z: number, aci: number][];
+  /** Dukkan onundeki ayakli tahta. */ ayak: [x: number, z: number, aci: number][];
   engeller: Engel[];
 }
 
@@ -50,7 +52,7 @@ export function esyaPlani(
   icerde: (q: Nokta) => boolean,
   /** Noktadan arac gecer mi: esya oraya konmaz. */ arac: Koridor = () => false,
 ): EsyaPlani {
-  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], engeller: [] },
+  const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], ayak: [], engeller: [] },
     dolu = new Map<string, Nokta[]>();
   const bos = (q: Nokta, u: number) => {
     const a = Math.floor(q[0] / 8),
@@ -158,6 +160,12 @@ export function esyaPlani(
                 e.masa.push([k[0], k[1], a]);
                 tut(k, 0.4, 0.8);
               }
+            } else if (r < 0.85) {
+              const k = q(1.15);
+              if (kot(...k) > 0.14 && !arac(...k, 0.4) && bos(k, 2)) {
+                e.ayak.push([k[0], k[1], a + Math.PI / 2 + (r - 0.72) * 2]);
+                tut(k, 0.3, 1);
+              }
             }
           }
   return e;
@@ -176,8 +184,19 @@ const kutu = (x: number, y: number, z: number, w: number, h: number, d: number, 
 const sil = (x: number, y: number, z: number, r1: number, r2: number, h: number, r: number, n = 10) =>
   renkli(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), r);
 
-const KUCUK = ["direk", "konteyner", "kasa", "masa"] as const,
-  EN_COK = { direk: 700, konteyner: 80, kasa: 160, masa: 160 },
+/** Iki yuzlu ayakli tahta: her yuz atlastaki bir goz, kenarlar gozun ahsap cercevesi. */
+function tahtaGeo() {
+  const l = [0, Math.PI].flatMap((a) => {
+    const yuz = new THREE.PlaneGeometry(0.58, 0.9).translate(0, 0.49, 0).rotateX(-0.2).translate(0, 0, 0.24),
+      sirt = new THREE.BoxGeometry(0.62, 0.96, 0.025).translate(0, 0.48, -0.016).rotateX(-0.2).translate(0, 0, 0.24),
+      u = sirt.attributes.uv;
+    for (let i = 0; i < u.count; i++) u.setXY(i, 0.02, 0.5);
+    return [yuz, sirt].map((g) => g.rotateY(a));
+  });
+  return mergeGeometries(l);
+}
+const KUCUK = ["direk", "konteyner", "kasa", "masa", "ayak"] as const,
+  EN_COK = { direk: 700, konteyner: 80, kasa: 160, masa: 160, ayak: 120 },
   AGAC_EN_COK = [90, 420, 2600];
 type Kucuk = (typeof KUCUK)[number];
 export interface AgacModeli {
@@ -256,9 +275,10 @@ export class Esyalar {
             sil(x, 0.77, 0.05, 0.026, 0.02, 0.09, 0x9a2f12, 10),
           ]),
         ]),
+        ayak: tahtaGeo(),
       };
     for (const ad of KUCUK) {
-      const o = new THREE.InstancedMesh(geo[ad]!, m.parca, EN_COK[ad]);
+      const o = new THREE.InstancedMesh(geo[ad]!, ad === "ayak" ? m.levha("ayak", TAHTALAR.join("\n")) : m.parca, EN_COK[ad]);
       o.castShadow = o.receiveShadow = true;
       o.name = ad;
       o.frustumCulled = false;

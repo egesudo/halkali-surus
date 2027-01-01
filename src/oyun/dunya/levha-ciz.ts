@@ -1,22 +1,37 @@
 // Levha ve tabelalarin yazili yuzleri: her tur kendi tuvaline cizilir; dukkan tabelalari tek atlasta toplanir.
 import * as THREE from "three";
 import { REKLAMLAR } from "../../ortak/dukkan";
+import { DUVAR_ATLASI, duvarCiz, TABELA_HUCRE, tabelaCiz, type Yazi } from "./dukkan-yuzu";
 import { tuval } from "./tuval";
 
 /** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
-const ATLAS = { dukkan: [3, 1024, 136], yan: [6, 256, 178], apartman: [4, 384, 72] } as const;
+const ATLAS = { dukkan: [4, ...TABELA_HUCRE], yan: [6, 256, 178], apartman: [4, 384, 72], ...DUVAR_ATLASI } as const;
+type AtlasTuru = keyof typeof ATLAS;
 export type LevhaTuru =
-  "dur" | "gecit" | "sokak" | "dukkan" | "yan" | "apartman" | "durak" | "gar" | "kapali" | "hiz" | "park" | "pano" | "yon";
+  | "dur"
+  | "gecit"
+  | "sokak"
+  | "dukkan"
+  | "yan"
+  | "apartman"
+  | "durak"
+  | "gar"
+  | "kapali"
+  | "hiz"
+  | "park"
+  | "pano"
+  | "yon"
+  | "ayak"
+  | "afis"
+  | "ilan";
 
 // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
-type Yazi = (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => void;
-const tabelaAtlasi = (l: string[], tur: "dukkan" | "yan" | "apartman", yazi: Yazi) => {
+const tabelaAtlasi = (l: string[], tur: AtlasTuru, yazi: Yazi) => {
   const [sutun, w, h] = ATLAS[tur];
   return tuval(sutun * w, h * Math.ceil(l.length / sutun), (c) =>
     l.forEach((q, i) => {
       const [a, b, rk] = q.split("|"),
-        r = new THREE.Color(Number(rk)),
-        acikRenk = r.getHSL({ h: 0, s: 0, l: 0 }).l > 0.6;
+        r = new THREE.Color(Number(rk));
       c.save();
       c.translate((i % sutun) * w, Math.floor(i / sutun) * h);
       if (tur === "yan") {
@@ -36,50 +51,60 @@ const tabelaAtlasi = (l: string[], tur: "dukkan" | "yan" | "apartman", yazi: Yaz
         c.strokeRect(5, 5, w - 10, h - 10);
         yazi(c, a, w * 0.38, h / 2 + 2, w * 0.66, 46, "#ffffff");
         yazi(c, b, w * 0.86, h / 2 + 2, w * 0.22, 36, "#ffffff");
-      } else {
-        const g = c.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, `#${r.getHexString()}`);
-        g.addColorStop(1, `#${r.clone().multiplyScalar(0.72).getHexString()}`);
-        c.fillStyle = g;
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = "rgba(0,0,0,.25)";
-        c.fillRect(0, 0, w, 4);
-        c.fillRect(0, h - 5, w, 5);
-        yazi(c, a, w / 2, b ? h * 0.4 : h / 2, w - 66, h * 0.57, acikRenk ? "#1c1c1c" : "#fbfaf5");
-        if (b) yazi(c, b, w / 2, h * 0.81, w - 110, h * 0.2, acikRenk ? "#333" : "#f3e9c8");
-      }
+      } else if (tur === "dukkan") tabelaCiz(c, i, w, h, yazi);
+      else duvarCiz(c, tur, q, i, w, h, yazi);
       c.restore();
     }),
   );
 };
-const tabelaSec = (l: THREE.Material, n: number, tur: "dukkan" | "yan" | "apartman") => {
+const tabelaSec = (l: THREE.Material, n: number, tur: AtlasTuru) => {
   const [sutun] = ATLAS[tur],
-    isik = { dukkan: 0.75, yan: 0.9, apartman: 0.12 }[tur];
+    isik = { dukkan: 0.75, yan: 0.9, apartman: 0.12, ayak: 0.05, afis: 0.03, ilan: 0.03 }[tur],
+    satir = Math.ceil(n / sutun),
+    oran = TABELA_HUCRE[0] / TABELA_HUCRE[1];
   l.customProgramCacheKey = () => `levha-${tur}-${n}`;
   l.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vYan;").replace(
-      "#include <uv_vertex>",
-      `#include <uv_vertex>
-  float sira = 0.0;\n#ifdef USE_INSTANCING_COLOR\nsira = floor(instanceColor.r * 255.0 + 0.5);\n#endif\nvYan = ${tur === "yan" ? "abs(normal.x)" : "normal.z"} > 0.5 ? 0.0 : 1.0; vMapUv = vec2((mod(sira, ${sutun}.0) + 0.004 + uv.x * 0.992) / ${sutun}.0, 1.0 - (floor(sira / ${sutun}.0 + 0.001) + 0.02 + (1.0 - uv.y) * 0.96) / ${Math.ceil(n / sutun)}.0);`,
-    );
+    // Hucre sirasi ornegin renginden, kaldirim tahtasinda yerinden gelir. Dukkan tabelasinda yazi en-boy oranini korur
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vYan;varying vec2 vHucre;varying vec2 vIc;")
+      .replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>
+  float sira = 0.0;
+  ${
+    tur === "ayak"
+      ? `sira = floor(fract(sin(dot(floor(instanceMatrix[3].xz), vec2(12.99, 78.23))) * 4375.5) * ${n}.0);`
+      : "#ifdef USE_INSTANCING_COLOR\nsira = floor(instanceColor.r * 255.0 + 0.5);\n#endif"
+  }
+  vYan = ${tur === "yan" ? "1.0 - step(0.5, abs(normal.x))" : tur === "ayak" ? "0.0" : "1.0 - step(0.5, normal.z)"};
+  vHucre = vec2(mod(sira, ${sutun}.0), ${satir}.0 - 1.0 - floor(sira / ${sutun}.0 + 0.001));
+  vIc = uv - 0.5;
+  ${tur === "dukkan" ? `float oran = length(instanceMatrix[0].xyz) / length(instanceMatrix[1].xyz) / ${oran.toFixed(3)}; vIc *= vec2(max(oran, 1.0), max(1.0 / oran, 1.0));` : ""}`,
+      );
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vYan;")
+      .replace("#include <common>", "#include <common>\nvarying float vYan;varying vec2 vHucre;varying vec2 vIc;")
+      .replace(
+        "#include <map_fragment>",
+        `vec2 hk = vec2(${sutun}.0, ${satir}.0); diffuseColor *= textureGrad(map, (vHucre + 0.5 + clamp(vIc, vec2(-0.494, -0.475), vec2(0.494, 0.475))) / hk, dFdx(vIc) / hk, dFdy(vIc) / hk);`,
+      )
       .replace(
         "#include <color_fragment>",
         `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.44), step(0.5, vYan)); totalEmissiveRadiance += diffuseColor.rgb * (1.0 - step(0.5, vYan)) * geceIsik * ${isik};`,
       );
   };
 };
+/** Yaziyi verilen ene sigana kadar kucultup ortalar. */
+export const sigdir: Yazi = (c, s, x, y, en, b, f) => {
+  let p = Math.floor(b);
+  do c.font = `700 ${p}px "Arial Narrow", Arial, sans-serif`;
+  while (c.measureText(s).width > en && --p > 8);
+  c.fillStyle = f;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(s, x, y);
+};
 export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
-  const yazi = (c: CanvasRenderingContext2D, s: string, x: number, y: number, en: number, b: number, f: string) => {
-    let p = b;
-    do c.font = `700 ${p}px "Arial Narrow", Arial, sans-serif`;
-    while (c.measureText(s).width > en && --p > 8);
-    c.fillStyle = f;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(s, x, y);
-  };
+  const yazi = sigdir;
   const d =
     tur === "sokak"
       ? tuval(512, 176, (c, w, h) => {
@@ -246,13 +271,13 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
                           yazi(c, ad, w / 2, h * 0.38, w - 90, 150, "#ffffff");
                           yazi(c, alt, w / 2, h - 46, w - 70, 56, zemin);
                         })
-                      : tabelaAtlasi(metin.split("\n"), tur as "dukkan", yazi);
+                      : tabelaAtlasi(metin.split("\n"), tur as AtlasTuru, yazi);
   const l = new THREE.MeshStandardMaterial({
     map: d,
-    roughness: tur === "dukkan" ? 0.5 : 0.35,
+    roughness: tur === "dukkan" ? 0.5 : tur === "afis" || tur === "ilan" || tur === "ayak" ? 0.9 : 0.35,
     metalness: 0.05,
     side: THREE.FrontSide,
   });
-  if (tur === "dukkan" || tur === "yan" || tur === "apartman") tabelaSec(l, metin.split("\n").length, tur);
+  if (tur in ATLAS) tabelaSec(l, metin.split("\n").length, tur as AtlasTuru);
   return l;
 };
