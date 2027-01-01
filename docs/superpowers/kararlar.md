@@ -223,3 +223,14 @@ Ayrıntı ve sayılar: `docs/rapor-faz-1.md`.
 - Overture lisans sayfasına bu ortamdan erişilemedi; lisanslar verinin kendi kaynak alanından, Foursquare bildirimi Overture sürüm notunun arama özetinden alındı
 - Arazi hesabının sonucu `veri/onbellek/hesap` altında saklanır - anahtar girdi ve kodun özeti, çıktı bayt bayt aynı
 - Hız ölçümünde kalite sabit tutulur, sekme gizlenince ölçüm iptal olur - arka planda tarayıcı kareleri kısar
+
+## Yaşayan Halkalı, Faz 2 (binalar)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-2.md`.
+
+- Konutta eski, yeni ve site ayrımı yerleşim alanının adına, kat sayısına ve sabit bir rastgele sayıya dayanır - açık veride yapım yılı yok; tek tek binalar gerçekte farklı olabilir
+- Aynı yerleşim alanındaki bloklar tek gruptur, renk ve düzenleri aynıdır - adı olmayan ve 8 hektardan büyük alan mahalle sayılır, gruplanmaz
+- Binaya ve yola uzak kalan boşluk boş arsadır, kurumların çevresinde 16 m beton - gerçekte bahçe ya da otopark olan yerler arsa görünebilir
+- Kurum çevresinde alçak duvar üstü parmaklık, yolda ve kapıda açık - gerçek kapı yerleri veride yok
+- Simge yapılar da sınıf kuralıyla kurulur - fotoğraf gelmeden özel cephe yapılmaz
+- Duvar dokusu ortalaması telafi edilir, uzak cephe biraz açılır - yakın duvar %35 koyu kalıyordu
