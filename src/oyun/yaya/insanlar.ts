@@ -59,6 +59,10 @@ export class Insanlar {
     private modeller: InsanModeli[],
     private yer: Pick<Cevre, "yukseklik" | "arazi">,
   ) {
+    // Gorunmeyen kisinin 80 kemigi bosuna hesaplanmaz; grup yerinden oynamaz
+    this.grup.updateMatrixWorld = (zorla) => {
+      for (const p of this.kisi) if (p.grup.visible) p.grup.updateMatrixWorld(zorla);
+    };
     yuruyus.liste.forEach((y, i) => {
       const p = new Insan(modeller[i % modeller.length], y.faz, undefined, TON[Math.floor(i / modeller.length) % TON.length]);
       this.kisi.push(p);

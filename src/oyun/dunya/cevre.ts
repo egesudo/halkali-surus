@@ -283,6 +283,8 @@ export class Cevre {
     this.yasam = y;
     for (const [ad, q] of this.parcalar) y.ekle(ad, q.v.yasam, (x, z) => this.yukseklik(x, z));
   }
+  /** Yeni parcanin malzemelerini gorunmeden once hazirlar; oyun baslamadan bos kalir. */
+  isit?: (o: THREE.Object3D) => Promise<unknown> | undefined;
   private gece?: GeceIsiklari;
   geceBagla(g: GeceIsiklari) {
     this.gece = g;
@@ -301,6 +303,8 @@ export class Cevre {
     is(() => {
       this.arazi.ekle(ad, v.arazi);
       this.parcalar.set(ad, y);
+      // Derlenmemis malzemeyle cizilen ilk kare donar; parca hazir olunca gorunur
+      if (this.isit) grup.visible = false;
       this.grup.add(grup);
     });
     for (let i = 0; i < v.mesh.length; i += 4)
@@ -316,6 +320,10 @@ export class Cevre {
     is(() => {
       this.yolda.delete(ad);
       v.mesh = [];
+      const ac = () => void (grup.visible = true),
+        p = this.isit?.(grup);
+      if (p) void p.finally(ac);
+      else ac();
     });
   }
   private sil(ad: string) {

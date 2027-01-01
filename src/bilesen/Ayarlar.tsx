@@ -111,6 +111,10 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
           kurulur.
         </p>
       </fieldset>
+      <label className={s.onay}>
+        <input type="checkbox" checked={a.gosterge} onChange={(e) => degis({ gosterge: e.target.checked })} />
+        Kare hızını ve ekran kartını göster
+      </label>
     </div>
   );
 }

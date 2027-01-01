@@ -91,6 +91,10 @@ export class KaliteSecici {
   /** Cozunurlugun geri cikmasi icin birikmesi gereken sure; cikis tutmazsa ikiye katlanir. */ private bekle = 10000;
   private akici = 0;
   private cikti = false;
+  /** Saniyede 48 karenin alti: oynanir ama akici degildir; yalniz cozunurluk denenir. */ private agir = 0;
+  private agirKare = 0;
+  /** Cozunurluk inmeden onceki ortalama kare; inmek ise yaramazsa geri alinir. */ private once = 0;
+  private bosuna = false;
   constructor(
     public basamak: Basamak,
     private tavan: Basamak = "yuksek",
@@ -99,6 +103,29 @@ export class KaliteSecici {
   get oran() {
     return ORANLAR[this.kacinci];
   }
+  /** 30 ile 48 kare arasi: cozunurluk bir kademe iner. Darbogaz ekran karti degilse (kare kisalmazsa) goruntu bosuna bozulmaz. */
+  private inceAyar(ms: number): { oran: number } | undefined {
+    if (this.bosuna || ms > 33.4 || ms < 20.8) {
+      this.agir = Math.max(0, this.agir - ms * 2);
+      if (!this.agir) this.agirKare = 0;
+      return;
+    }
+    this.agir += ms;
+    this.agirKare++;
+    if (this.agir < 4000) return;
+    const ort = this.agir / this.agirKare;
+    this.agir = this.agirKare = 0;
+    if (this.once && ort > this.once * 0.95) {
+      this.bosuna = true;
+      this.kacinci = 0;
+      return { oran: this.oran };
+    }
+    if (this.kacinci >= ORANLAR.length - 1) return;
+    this.once = ort;
+    this.akici = 0;
+    this.kacinci++;
+    return { oran: this.oran };
+  }
   /** Yalniz degiseni dondurur. */
   kare(ms: number): { basamak?: Basamak; oran?: number } | undefined {
     if (this.sabit || ms > 500) return;
@@ -106,7 +133,9 @@ export class KaliteSecici {
     this.hizli = ms < 14 ? this.hizli + ms : 0;
     // 60 Hz ekranda kare 16,7 ms'den kisa olmaz
     this.akici = ms < 18 ? this.akici + ms : Math.max(0, this.akici - ms * 4);
-    const i = SIRA.indexOf(this.basamak);
+    const i = SIRA.indexOf(this.basamak),
+      ince = this.inceAyar(ms);
+    if (ince) return ince;
     if (this.yavas >= 2000) {
       this.yavas = 0;
       this.akici = 0;

@@ -10,6 +10,7 @@ export interface Ayar {
   /** ABS, cekis ve savrulma onleyici. */ yardim: boolean;
   vites: "oto" | "elle";
   /** Trafik ve yaya kalabaligi. */ yogunluk: Yogunluk;
+  /** Kare hizi ve ekran karti yazisi. */ gosterge: boolean;
 }
 export type Yogunluk = "sakin" | "normal" | "yogun";
 export const YOGUNLUK: Record<Yogunluk, { ad: string; k: number }> = {
@@ -25,6 +26,7 @@ export const ILK_AYAR: Ayar = {
   yardim: true,
   vites: "oto",
   yogunluk: "normal",
+  gosterge: false,
 };
 const YER = "halkali-ayar";
 /** Bozuk ya da eksik kayit ilk degerlere doner. */
@@ -41,6 +43,7 @@ export function ayarCoz(m: string | null): Ayar {
       yardim: v?.yardim !== false,
       vites: v?.vites === "elle" ? "elle" : "oto",
       yogunluk: typeof v?.yogunluk === "string" && Object.hasOwn(YOGUNLUK, v.yogunluk) ? v.yogunluk : "normal",
+      gosterge: v?.gosterge === true,
     };
   } catch {
     return { ...ILK_AYAR };

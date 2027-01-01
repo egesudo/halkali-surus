@@ -56,6 +56,8 @@ export class Isik {
   ) {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Kare icinde sahne birkac kez cizilir (yansima kupu, uzak golge); golge haritasi yalniz ana cizimde yenilenir
+    r.shadowMap.autoUpdate = false;
     r.toneMapping = THREE.NoToneMapping;
     const g = this.gunes;
     g.castShadow = true;
@@ -143,6 +145,9 @@ export class Isik {
         gammaCorrection: false,
       });
       n.setQualityMode("Medium");
+      // Saydam nesne gorunce kendiliginden acilan kip butun sahneyi her karede iki kez daha cizer
+      (n as unknown as { autoDetectTransparency: boolean }).autoDetectTransparency = false;
+      n.configuration.transparencyAware = false;
       b.addPass(n);
     }
     this.kup?.kapat();
@@ -163,6 +168,10 @@ export class Isik {
       ),
     );
     b.setSize(w, h, false);
+  }
+  /** Sahnenin cizildigi tampon. */
+  get tampon(): THREE.WebGLRenderTarget | null {
+    return this.birlesim?.inputBuffer ?? null;
   }
   boyutla(w: number, h: number) {
     this.birlesim?.setSize(w, h, false);
@@ -194,6 +203,7 @@ export class Isik {
     ISLAK.suHali.value.z = this.zaman % 1000;
     this.kup?.guncelle(this.r, this.merkez);
     if (this.yer) this.yer.enabled = ISLAK.suHali.value.x > 0.05;
+    this.r.shadowMap.needsUpdate = true;
     this.birlesim.render(dt);
     this.olcer.olc(this.r, this.birlesim.inputBuffer.texture, dt);
   }

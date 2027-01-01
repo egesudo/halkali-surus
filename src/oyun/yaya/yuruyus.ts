@@ -997,24 +997,28 @@ export class Yayalar {
   }
   /** Kacistan sonra en yakin ulasilabilir dugume doner. */
   private don(y: Yaya) {
-    let e = Infinity,
-      no = y.hedef;
+    // Yakindan uzaga ilk acik yol; aday sayisi sinirli: butun semti yoklamak kareyi 300 ms durduruyordu
+    const aday: [u: number, i: number][] = [];
     for (const i of this.dolu) {
       const d = this.ag.dugum[i],
         u = Math.hypot(d.x - y.x, d.z - y.z);
-      if (u > 0.6 && u < e) {
-        let ok = true;
-        for (let t = 0.4; t < u && ok; t += 0.5) ok = !this.ag.asfaltta(y.x + ((d.x - y.x) * t) / u, y.z + ((d.z - y.z) * t) / u);
-        if (ok) {
-          e = u;
-          no = i;
-        }
-      }
+      if (u > 0.6 && u < DON_UZAK) aday.push([u, i]);
     }
+    aday.sort((a, b) => a[0] - b[0]);
+    const acik = ([u, i]: [number, number]) => {
+      const d = this.ag.dugum[i];
+      for (let t = 0.4; t < u; t += 0.5)
+        if (this.ag.asfaltta(y.x + ((d.x - y.x) * t) / u, y.z + ((d.z - y.z) * t) / u)) return false;
+      return true;
+    };
+    const no = aday.slice(0, DON_ADAY).find(acik)?.[1] ?? y.hedef;
     y.son = -1;
     y.hedef = no;
   }
 }
+/** Yolunu yitiren yaya bu uzakliktaki en yakin dugumlere bakar. */
+const DON_UZAK = 60,
+  DON_ADAY = 24;
 /** Bu hizin altinda (m/s) arac yayayi yalniz iter. */
 const DUSURME = 3;
 /** Aracin degdigi yayalar ve her birine gececek hiz. Kuvvetlerden sonra, dunya adimindan once cagrilir. */

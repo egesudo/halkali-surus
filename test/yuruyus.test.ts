@@ -4,7 +4,7 @@ import { uzaklik } from "../src/ortak/geo";
 import { icinde } from "../src/ortak/geo";
 import { Arac, OTOMOBIL } from "../src/oyun/fizik/arac";
 import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
-import { doluluk, yayaAgi, Yayalar, yayaCarp, type AracDurumu, type YayaTuru } from "../src/oyun/yaya/yuruyus";
+import { doluluk, yayaAgi, Yayalar, yayaCarp, type AracDurumu, type YayaTuru, type YayaAgi } from "../src/oyun/yaya/yuruyus";
 import { kapilar } from "../src/oyun/yaya/ugrak";
 import { bolge } from "./bolge";
 let b: ReturnType<typeof bolge>, ag: ReturnType<typeof yayaAgi>;
@@ -316,4 +316,28 @@ test("cift yan yana yurur, ayrilmaz; kalabalikta ic ice gecmez", () => {
   console.log("yakinlik", yakin / n, "en yakin", en);
   expect(yakin / n).toBeGreaterThan(0.8);
   expect(en).toBeGreaterThan(0.45);
+});
+test("yolunu yitiren yaya en yakin acik dugume doner; butun semti yoklamaz", () => {
+  let soru = 0;
+  const say = { ...ag, asfaltta: (x: number, z: number) => (soru++, ag.asfaltta(x, z)) },
+    y = new Yayalar(say as YayaAgi, 24, TUR, merkez, 7),
+    don = (p: (typeof y.liste)[0]) => (y as unknown as { don(p: unknown): void }).don(p);
+  for (const p of y.liste) {
+    for (const [dx, dz] of [
+      [0, 0],
+      [4, 0],
+      [-3, 5],
+      [40, -30],
+    ]) {
+      const q = { ...p, x: p.x + dx, z: p.z + dz };
+      soru = 0;
+      don(q);
+      expect(soru).toBeLessThan(24 * 120);
+      const d = ag.dugum[q.hedef],
+        u = Math.hypot(d.x - q.x, d.z - q.z);
+      if (q.hedef === p.hedef) continue;
+      for (let t = 0.4; t < u; t += 0.5)
+        expect(ag.asfaltta(q.x + ((d.x - q.x) * t) / u, q.z + ((d.z - q.z) * t) / u)).toBe(false);
+    }
+  }
 });

@@ -506,6 +506,13 @@ export class TasitCizer {
         o.dispose();
       }
   }
+  /** Butun modelleri bastan kurar: surus sirasinda ilk kez gorunen tasit kareyi durdurmaz. */
+  hazirla() {
+    for (const { model } of Object.values(TASITLAR))
+      for (const s of ["yuksek", "dusuk", "uzak", "kutu"] as const)
+        if (this.m.geo.has(`${model}-opak-${s}`) && !this.kume.has(`${model}-${s}`))
+          this.kume.set(`${model}-${s}`, this.olustur(model, s, 8));
+  }
   private yakinda = 0;
   private sikma = 1;
   basla(k: THREE.Camera) {

@@ -30,6 +30,7 @@ export interface Durum {
   vites?: string;
   hata?: string;
   bilgi?: string;
+  /** Yavas ekran karti uyarisi. */ kart?: string;
   mod?: "arac" | "yaya";
   /** Inme/binme onerisi. */
   oneri?: string;
