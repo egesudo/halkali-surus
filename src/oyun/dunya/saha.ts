@@ -197,7 +197,7 @@ export function camiAvlusu(
         s.nesne.push([ad, +q[0].toFixed(2), +q[1].toFixed(2), a]);
         s.engel.push({ x: q[0], z: q[1], r, h });
       };
-    if (c.L > 7) for (const k of [-1, 1]) koy("ayakkabilik", yer(c.L / 2 + k * 2.3, 0.32), yon, 0.3, 1.5);
+    if (c.L > 7) for (const k of [-1, 1]) koy("ayakkabilik", yer(c.L / 2 + k * 2.5, 0.32), yon, 0.3, 1.5);
     // Avlu caminin kendi yaninda kalir: kapi cephesinden baslanir, arada yol ya da bina olmaz
     const aday = [c, ...cepheler.filter((q) => q !== c && q.L > 5)]
       .flatMap((q) =>

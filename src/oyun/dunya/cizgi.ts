@@ -95,6 +95,62 @@ function parmaklik(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number
   return g;
 }
 
+/** Duvar kapinin onunden gecmez: k noktasindan d yonunde `uzun`, iki yana `yari` m'lik gecit bos kalir. */
+export interface Gecit {
+  k: Nokta;
+  d: Nokta;
+  yari: number;
+  uzun: number;
+}
+export function gecitAc(w: number[][], X: number, Z: number, l: Gecit[]): number[][] {
+  let s = w;
+  for (const g of l)
+    s = s.flatMap((c) => {
+      const cikan: number[][] = [];
+      let su = [c[0], c[1], c[2]];
+      const bitir = () => {
+        if (su.length > 4) cikan.push(su);
+      };
+      for (let i = 3; i < c.length; i += 2) {
+        const [ax, az, bx, bz] = [c[i - 2], c[i - 1], c[i], c[i + 1]],
+          // Dikdortgenin icinde kalan pay [t0, t1]
+          u = [
+            (X + ax / 100 - g.k[0]) * g.d[0] + (Z + az / 100 - g.k[1]) * g.d[1],
+            ((bx - ax) * g.d[0] + (bz - az) * g.d[1]) / 100,
+          ],
+          v = [
+            (X + ax / 100 - g.k[0]) * -g.d[1] + (Z + az / 100 - g.k[1]) * g.d[0],
+            ((bx - ax) * -g.d[1] + (bz - az) * g.d[0]) / 100,
+          ];
+        let t0 = 0,
+          t1 = 1;
+        for (const [[o, e], al, ust] of [
+          [u, -0.5, g.uzun],
+          [v, -g.yari, g.yari],
+        ] as [number[], number, number][])
+          if (Math.abs(e) < 1e-6) {
+            if (o < al || o > ust) t1 = -1;
+          } else {
+            const p = (al - o) / e,
+              q = (ust - o) / e;
+            t0 = Math.max(t0, Math.min(p, q));
+            t1 = Math.min(t1, Math.max(p, q));
+          }
+        const yer = (t: number) => [Math.round(ax + (bx - ax) * t), Math.round(az + (bz - az) * t)];
+        if (t1 <= t0) su.push(bx, bz);
+        else {
+          if (t0 > 0) su.push(...yer(t0));
+          bitir();
+          su = [c[0], ...yer(t1)];
+          if (t1 < 1) su.push(bx, bz);
+        }
+      }
+      bitir();
+      return cikan;
+    });
+  return s;
+}
+
 export interface CizgiSonucu {
   tas: THREE.BufferGeometry[];
   /** Parmaklik yuzeyleri, dokusu alfa kesimli. */ cit: THREE.BufferGeometry[];

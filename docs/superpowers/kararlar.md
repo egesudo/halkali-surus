@@ -246,3 +246,14 @@ Ayrıntı ve sayılar: `docs/rapor-faz-3.md`.
 - Yerden 0,7 m'den çok ayrılan dükkânın önüne eşya konmaz
 - Parktaki aletlerin sayısı alana göredir, en çok 36 - büyük parklar seyrek görünür
 - Saha teli 250 m²'den büyük futbol, tenis ve basketbol sahasında, iki üç kapı boşluğuyla
+
+## Yaşayan Halkalı, Faz 4 (etkileşim ve iç mekânlar)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-4.md`.
+
+- İçine girilen beş dükkân elle seçildi, oda binanın gerçek dış hattından çıkar - kapı açıklığı çarpışmada da açıktır, yükleme ekranı yok
+- İçeriler yalnız `yakin` uzaklıkta çizilir, ışığı gölge üretmez - kare bütçesi aynı kalır
+- Alışverişte para yok - oyunun amacı gezmek ve yaşamak, görev ve ekonomi değil
+- Yol tarifi yaklaşık A* ile bir karede hesaplanır, parça parça yenilenmez - en uzun yol birkaç milisaniye
+- Dizindeki yer binanın önüdür; dükkân kurulunca kapısının önüne taşınır
+- Cami avlusu kapı cephesinden başlayarak ilk boş yere kurulur, arada yol varsa kurulmaz

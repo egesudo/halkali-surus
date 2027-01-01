@@ -12,12 +12,12 @@
 - Görev, puan, süre yok.
 
 ## Görevler
-- [ ] **1. Yer dizini ve arama.** `araclar/dizin.ts` → `dizin.json` (`[ad, tür, x, z]`), `src/ortak/dizin.ts` (`ara(dizin, metin, yer)`: Türkçe harf duyarsız, önce baştan eşleşen, sonra yakın olan). Sınama: "cavusoglu" pastaneyi bulur; zincir adı yok; her yer ham koordinatından ≤15 m.
-- [ ] **2. Rota.** `src/oyun/rota.ts`: `rotaBul(ag, başlangıç, varış)` → nokta dizisi ve dönüşler; `RotaIzi.guncelle(x, z)` → kalan yol, sıradaki dönüş, yoldan çıkma. Sınama: gerçek ağda rastgele 200 çift; dönüş yönü doğru, ters yöne gitmez, kopukluk yok.
-- [ ] **3. Yol tarifi arayüzü.** Büyük haritada arama kutusu, sonuç listesi, "Yol tarifi" ve "Buraya git"; iki haritada rota çizgisi; üstte sıradaki dönüş; yolda oklar. Yer tanıma: yaklaşınca ad ve tür.
-- [ ] **4. İç mekân.** `ic-mekan.ts`: pastane, çay ocağı, bakkal, berber, lokanta; duvarda gerçek kapı açıklığı, içeride çarpışma, kişi, ışık. Merkez Camii'nin avlusunda şadırvan, ayakkabılık, bank. Sınama: kapıdan geçilir, tezgâha çarpılır, dışarı çıkılır.
-- [ ] **5. Küçük etkileşimler.** `etkilesim.ts`: oturma (bank, sandalye, tabure), çay, simit, dükkânda alışveriş sözü; hareket edince kalkar. Otobüse binme Faz 6'da, duran otobüsle birlikte.
-- [ ] **6. Ölçüm, resim, sınama, rapor.**
+- [x] **1. Yer dizini ve arama.** `araclar/dizin.ts` → `dizin.json` (`[ad, tür, x, z]`), `src/ortak/dizin.ts` (`ara(dizin, metin, yer)`: Türkçe harf duyarsız, önce baştan eşleşen, sonra yakın olan). Sınama: "cavusoglu" pastaneyi bulur; zincir adı yok; her yer ham koordinatından ≤15 m.
+- [x] **2. Rota.** `src/oyun/rota.ts`: `rotaBul(ag, başlangıç, varış)` → nokta dizisi ve dönüşler; `RotaIzi.guncelle(x, z)` → kalan yol, sıradaki dönüş, yoldan çıkma. Sınama: gerçek ağda rastgele 200 çift; dönüş yönü doğru, ters yöne gitmez, kopukluk yok.
+- [x] **3. Yol tarifi arayüzü.** Büyük haritada arama kutusu, sonuç listesi, "Yol tarifi" ve "Buraya git"; iki haritada rota çizgisi; üstte sıradaki dönüş; yolda oklar. Yer tanıma: yaklaşınca ad ve tür.
+- [x] **4. İç mekân.** `ic-mekan.ts`: pastane, çay ocağı, bakkal, berber, lokanta; duvarda gerçek kapı açıklığı, içeride çarpışma, kişi, ışık. Merkez Camii'nin avlusunda şadırvan, ayakkabılık, bank. Sınama: kapıdan geçilir, tezgâha çarpılır, dışarı çıkılır.
+- [x] **5. Küçük etkileşimler.** `etkilesim.ts`: oturma (bank, sandalye, tabure), çay, simit, dükkânda alışveriş sözü; hareket edince kalkar. Otobüse binme Faz 6'da, duran otobüsle birlikte.
+- [x] **6. Ölçüm, resim, sınama, rapor.**
 
 ## Gözden geçirmede bakılacaklar
 1. Rota yokken, varış haritanın kenarındayken, oyuncu yolun uzağındayken.

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
-import { cizgiKur, meydanKur } from "./cizgi";
+import { cizgiKur, gecitAc, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
 import { santiyeKur } from "./santiye";
 import type { Malzemeler } from "./malzeme";
@@ -471,7 +471,24 @@ export function simgeKur(
     }
 
   const [X, Z] = p.ad.split("_").map((v) => Number(v) * PARCA),
-    cz = cizgiKur(p.w ?? [], X, Z, yol.kot, yol.arazi.oku),
+    cz = cizgiKur(
+      gecitAc(
+        p.w ?? [],
+        X,
+        Z,
+        // Bahce duvari cami kapisinin onunde acilir
+        camiler.flatMap((b) => {
+          const c = b.cepheler[camiKapisi(b)];
+          return c
+            ? [{ k: [c.a[0] + (c.u[0] * c.L) / 2, c.a[1] + (c.u[1] * c.L) / 2] as Nokta, d: c.d, yari: 1.9, uzun: 7 }]
+            : [];
+        }),
+      ),
+      X,
+      Z,
+      yol.kot,
+      yol.arazi.oku,
+    ),
     agac: EsyaPlani["agac"] = [],
     oturak: number[] = [];
   tas.push(...cz.tas);
