@@ -201,6 +201,15 @@ p.oneri {
   padding: 6px 16px;
   cursor: pointer;
 }
+.sonuc {
+  width: min(760px, 80vw);
+}
+.kart pre {
+  margin: 0 0 12px;
+  font: inherit;
+  white-space: pre-wrap;
+  user-select: text;
+}
 .kart .ikinci {
   color: #1b3f8f;
   background: none;

@@ -6,6 +6,7 @@ import { kartUyarisi } from "./goruntu/ekran-karti";
 import type { GirdiOkuyucu } from "./girdi/girdi";
 import { enCok, Isinma } from "./goruntu/isinma";
 import { AYARLAR } from "./goruntu/kalite";
+import { Olcum, type OlcumSonucu } from "./olcum";
 import type { Baglam, Devam, Durum, HaritaBilgisi } from "./sistem/baglam";
 import { Denetim } from "./sistem/denetim";
 import { sesAdimi } from "./sistem/duyum";
@@ -29,6 +30,8 @@ export interface Oyun {
   saat(): number;
   /** Haritada secilen yere en yakin serit. */
   git(x: number, z: number): void;
+  /** Bes durakta kare hizini olcer; iptalde ya da sekme gizlenince bos doner. Sonunda oyuncu, saat ve hava eski halindedir. */
+  olc(bildir: (durak: number, toplam: number) => void, iptal: AbortSignal): Promise<OlcumSonucu | undefined>;
 }
 /** Varliklar bu surede inmezse oyun yedek gorunumle baslar. */
 const EN_COK_BEKLE = 12000;
@@ -56,7 +59,15 @@ export async function oyunBaslat(
   cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true);
   bildir({ yukleme: 0.8 });
   await Promise.race([varliklar, new Promise((c) => setTimeout(c, EN_COK_BEKLE))]);
-  const kapandi: Oyun = { kapat, girdi, ayarla() {}, git() {}, yer: () => undefined, saat: () => zaman.saat };
+  const kapandi: Oyun = {
+    kapat,
+    girdi,
+    ayarla() {},
+    git() {},
+    yer: () => undefined,
+    saat: () => zaman.saat,
+    olc: async () => undefined,
+  };
   if (b.kapaliMi()) return kapandi;
   // Ilk kareden once: sahnedeki ve yolda gelebilecek butun malzemeler derlenir, dokular ekran kartina gider
   bildir({ yukleme: 0.9 });
@@ -70,14 +81,16 @@ export async function oyunBaslat(
   };
 
   let serbestKamera = false,
-    once = performance.now();
+    once = performance.now(),
+    olcum: Olcum | undefined;
   const gosterge = new Gosterge(b, hata || secim.gosterge);
   const kare = (t: number) => {
     const ms = t - once,
       // Ilk karenin damgasi kurulumun bitisinden eski olabilir
       dt = Math.max(0, Math.min(0.1, ms / 1000));
     once = t;
-    const yeni = secici.kare(ms);
+    // Olcum surerken kalite ve cozunurluk sabit kalir
+    const yeni = olcum?.suruyor ? undefined : secici.kare(ms);
     if (yeni?.agir) bildir({ agir: true });
     else if (yeni) uygula(yeni);
     b.kol.guncelle(dt, !oy.arac);
@@ -87,6 +100,7 @@ export async function oyunBaslat(
       const a = oy.arac;
       if (oy.konum.y < cevre.arazi.oku(oy.konum.x, oy.konum.z) - 20 || (a && a.yukari.y < 0.3 && a.hizKmh < 2)) denetim.yolaDon();
       takip.guncelle(denetim.hedef(), dt);
+      if (olcum?.suruyor) cevir(k, oy.konum, olcum.aci);
     }
     sokak.guncelle(dt);
     etki.guncelle(dt);
@@ -99,6 +113,7 @@ export async function oyunBaslat(
     if (b.sayac++ % 6 === 0) cevre.guncelle(k, AYARLAR[secici.basamak].yakin);
     r.info.reset();
     isik.ciz(dt);
+    olcum?.kare(ms);
     gosterge.kare(ms);
   };
   r.setAnimationLoop(kare);
@@ -141,6 +156,51 @@ export async function oyunBaslat(
     girdi,
     git: (x, z) => denetim.git(x, z),
     saat: () => zaman.saat,
+    olc: async (ilerleme, iptal) => {
+      if (olcum?.suruyor || iptal.aborted || document.hidden) return;
+      const { saat: eskiSaat, gun, akis } = zaman,
+        havaKoy = b.hava.sakla(),
+        yerKoy = denetim.yeriSakla();
+      girdi.birak();
+      zaman.akis = false;
+      const o = (olcum = new Olcum(
+          {
+            durakta: (d) => {
+              zaman.saat = d.saat;
+              b.hava.sec(d.hava, true);
+              gorunum.farUnut();
+              denetim.git(d.x, d.z);
+            },
+            hazir: () => !denetim.bekliyor && cevre.tamam(oy.konum.x, oy.konum.z),
+            sayac: () => ({ cagri: r.info.render.calls, ucgen: r.info.render.triangles }),
+            geriKoy: () => {
+              Object.assign(zaman, { saat: eskiSaat, gun, akis });
+              havaKoy();
+              gorunum.farUnut();
+              yerKoy();
+            },
+          },
+          ilerleme,
+        )),
+        dur = () => o.iptal(),
+        gizli = () => document.hidden && dur();
+      iptal.addEventListener("abort", dur);
+      sinyal.addEventListener("abort", dur);
+      document.addEventListener("visibilitychange", gizli);
+      const duraklar = await o.bitis;
+      iptal.removeEventListener("abort", dur);
+      sinyal.removeEventListener("abort", dur);
+      document.removeEventListener("visibilitychange", gizli);
+      return (
+        duraklar && {
+          duraklar,
+          kart: b.kart.ad,
+          kalite: KALITE_ADI[secici.basamak],
+          oran: secici.oran,
+          ekran: [r.domElement.width, r.domElement.height],
+        }
+      );
+    },
     get harita() {
       return b.harita;
     },
@@ -161,6 +221,11 @@ export async function oyunBaslat(
   };
 }
 
+/** Olcumde kamera oyuncunun ustunden cevreye bakarak doner. */
+function cevir(k: THREE.PerspectiveCamera, { x, y, z }: { x: number; y: number; z: number }, aci: number) {
+  k.position.set(x - Math.sin(aci) * 6, y + 3, z - Math.cos(aci) * 6);
+  k.lookAt(x + Math.sin(aci) * 20, y + 1.5, z + Math.cos(aci) * 20);
+}
 const KALITE_ADI = { yuksek: "Yüksek", orta: "Orta", dusuk: "Düşük" };
 /** Hiz, saat ve sokak adi; yalniz degisince arayuze gider. */
 class Gosterge {

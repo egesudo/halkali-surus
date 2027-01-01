@@ -17,6 +17,7 @@ export class Denetim {
   /** Isinlanan oyuncu, parca gelene kadar bu seritte bekler. */
   private inis?: SeritNoktasi;
   private otur = 0;
+  /** Serit yerine tam bir yere inilecekse. */ private inisYeri?: () => void;
   constructor(
     private b: Baglam,
     private farDegis: () => void,
@@ -108,16 +109,37 @@ export class Denetim {
     if (oy.arac) oy.arac.yerlestir(p, q.yon);
     else oy.yuruyen!.yerlestir(p);
     this.inis = q;
+    this.inisYeri = undefined;
     this.otur = 0;
     takip.sifirla(this.hedef());
+  }
+  /** Oyuncunun yerini saklar; donen islev onu tam ayni yere geri koyar, parca gelene kadar orada bekletir. */
+  yeriSakla(): () => void {
+    const { oy } = this.b,
+      { x, y, z } = oy.konum,
+      yon = oy.yon,
+      koy = () => {
+        const p = new THREE.Vector3(x, y, z);
+        if (oy.arac) oy.arac.yerlestir(p, yon);
+        else oy.yuruyen!.yerlestir(p);
+        this.b.takip.sifirla(this.hedef());
+      };
+    return () => {
+      koy();
+      this.inis = { x, z, y: 0, yon } as SeritNoktasi;
+      this.otur = 0;
+      this.inisYeri = koy;
+    };
   }
   /** Fizik adiminda: altindaki parca geldiyse isinlanan oyuncuyu yola oturtur. */
   inisAdimi() {
     const { x, z } = this.b.oy.konum;
     if (!this.inis || !this.b.cevre.hazir(x, z) || ++this.otur <= 2) return;
-    const q = this.inis;
-    this.inis = undefined;
-    this.seride(q);
+    const q = this.inis,
+      koy = this.inisYeri;
+    this.inis = this.inisYeri = undefined;
+    if (koy) koy();
+    else this.seride(q);
   }
   /** Oneri ve uyari yazilari. */
   yazilar(t: number) {
