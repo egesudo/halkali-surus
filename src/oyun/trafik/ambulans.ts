@@ -5,6 +5,8 @@ import type { Hat } from "./serit";
 import type { Trafik } from "./trafik";
 import type { TrafikAraci } from "./tur";
 
+/** Yan camlarin iceri yatikligi. */
+const EGIM = 0.04;
 const KIRMIZI = new THREE.Color(0xc8141c),
   LACIVERT = new THREE.Color(0x1d3f8f),
   /** Iki gelis arasi, sn. */ ARA: [number, number] = [170, 330];
@@ -123,7 +125,14 @@ function seritler(govde: THREE.BufferGeometry): THREE.BufferGeometry {
       for (let i = 0; i + 1 < us.length; i++) {
         const a = j * us.length + i,
           k = [a, a + 1, a + us.length, a + us.length + 1];
-        if (k.every((n) => var_[n])) I.push(k[0], k[1], k[2], k[1], k[3], k[2]);
+        if (!k.every((n) => var_[n])) continue;
+        // Ucgenin onu isinin geldigi yana bakar
+        const v = (n: number) => new THREE.Vector3().fromArray(P, n * 3),
+          n = v(k[1])
+            .sub(v(k[0]))
+            .cross(v(k[2]).sub(v(k[0]))),
+          on = n.x * N[k[0] * 3] + n.y * N[k[0] * 3 + 1] + n.z * N[k[0] * 3 + 2] > 0;
+        I.push(...(on ? [k[0], k[1], k[2], k[1], k[3], k[2]] : [k[0], k[2], k[1], k[1], k[2], k[3]]));
       }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
@@ -203,18 +212,33 @@ export class AmbulansGorseli {
         levha(0.9, 0.2, 0.46, 1, 0, 1).rotateY(Math.PI).translate(0, 2.3, -3.085),
         levha(0.86, 0.4, 0, 0.46, 0, 1)
           .rotateY(Math.PI / 2)
-          .translate(1.012, 1.66, -2.14),
+          .rotateZ(EGIM)
+          .translate(1.03, 1.68, -1.9),
         levha(0.86, 0.4, 0, 0.46, 0, 1)
           .rotateY(-Math.PI / 2)
-          .translate(-1.012, 1.66, -2.14),
+          .rotateZ(-EGIM)
+          .translate(-1.03, 1.68, -1.9),
       ])!,
+      // Hasta bolumunun buzlu camlari
+      cam = mergeGeometries([
+        new THREE.PlaneGeometry(3.3, 0.86)
+          .rotateY(Math.PI / 2)
+          .rotateZ(EGIM)
+          .translate(1.015, 1.63, -1.16),
+        new THREE.PlaneGeometry(3.3, 0.86)
+          .rotateY(-Math.PI / 2)
+          .rotateZ(-EGIM)
+          .translate(-1.015, 1.63, -1.16),
+        new THREE.PlaneGeometry(1.42, 0.66).rotateY(Math.PI).translate(0, 1.7, -3.1),
+      ])!,
+      buz = new THREE.MeshStandardMaterial({ color: 0xe6ebec, roughness: 0.35 }),
       kutu = new THREE.BoxGeometry(1.25, 0.1, 0.28).translate(0, 2.62, 0.72),
       govdeRengi = new THREE.MeshStandardMaterial({ color: 0x24272a, roughness: 0.5 });
     const s = new THREE.Mesh(seritler(govde), boya),
       y = new THREE.Mesh(yz, yazi),
       k = new THREE.Mesh(kutu, govdeRengi);
-    this.grup.add(s, y, k);
-    this.atik.push(t, boya, yazi, yz, kutu, govdeRengi, s.geometry);
+    this.grup.add(s, y, k, new THREE.Mesh(cam, buz));
+    this.atik.push(cam, buz, t, boya, yazi, yz, kutu, govdeRengi, s.geometry);
     for (const x of [-0.42, 0.42]) {
       const g = new THREE.CylinderGeometry(0.11, 0.13, 0.15, 16).translate(x, 2.74, 0.72),
         m = new THREE.MeshStandardMaterial({ color: 0x1a46d8, emissive: 0x2a62ff, emissiveIntensity: 0, roughness: 0.25 });

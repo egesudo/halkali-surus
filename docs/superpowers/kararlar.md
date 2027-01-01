@@ -266,3 +266,14 @@ Ayrıntı ve sayılar: `docs/rapor-faz-5.md`.
 - Adım başına en çok bir yol araması - kalabalıkta kare takılmaz
 - Ara sokakta çizgisiz karşıya geçilir, caddede geçilmez - çizgili geçit az, kaldırımlar birbirinden kopuk kalıyordu
 - Hareketler saniyede 15 kare ve en çok 7 saniye saklanır, döngü ucu yumuşatılır - dosya dört kat değil üç kat büyüdü
+
+## Yaşayan Halkalı, Faz 6 (trafik)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-6.md`.
+
+- Park yolu iki yay ve bir doğrudan hesaplanır, öğrenen ya da arayan bir planlayıcı yok - yol kenarı parkına yeter, adımı ucuz
+- 14 saniye ilerleyemeyen park manevrası geri döner - sokak kilitlenmez
+- Sirenin önündeki araç önce hızlanıp yolu açar, ancak geçecek yer varsa durur - dar sokakta hepsini durdurmak ambulansı da durduruyordu
+- Ambulans ayrı model değil, giydirilmiş minibüs - yeni model dosyası indirilmez
+- Yolcuyken oyuncunun gövdesi aracın içinde taşınır, yeni kamera yazılmadı - araç kameraları aynen kullanılır
+- Görünmeyen duraklara baştan bekleyen konur - otobüs boş durağa gelmez

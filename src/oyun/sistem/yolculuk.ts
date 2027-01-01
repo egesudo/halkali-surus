@@ -7,7 +7,7 @@ import type { TrafikAraci } from "../trafik/trafik";
 import type { Baglam } from "./baglam";
 
 /** Binilebilecek en uzak kapi, m. */
-const KAPI = 2.6,
+const KAPI = 3.2,
   /** El kaldirilan aracin seridine en cok uzaklik, m. */ SERIT = 7.5,
   /** Cagrilan arac bu kadar bekler, sn. */ BEKLER = 25;
 const AD: Partial<Record<TrafikAraci["ad"], [binis: string, ek: string]>> = {
@@ -110,10 +110,15 @@ export class Yolculuk {
     const k = kapiYeri(trafik.t, a),
       [nx, nz] = [k.dis[0] - k.ic[0], k.dis[1] - k.ic[1]],
       L = Math.hypot(nx, nz);
-    for (const u of [0.9, 1.4, 2, 2.8, -a.en - 1.1, -a.en - 1.8]) {
+    // Once kaldirima, yoksa yolun kenarina
+    for (const [u, kaldirim] of [
+      ...[0.9, 1.4, 1.9, 2.5, 3.2].map((u) => [u, true] as const),
+      ...[0.9, 1.4, 2, 2.8, -a.en - 1.1, -a.en - 1.8].map((u) => [u, false] as const),
+    ]) {
       const x = k.ic[0] + (nx / L) * u,
         z = k.ic[1] + (nz / L) * u,
         y = cevre.katta(x, z, trafik.t.kutu(a).y ?? 0);
+      if (kaldirim && cevre.asfaltta(x, z)) continue;
       if (!oy.bosMu(x, z, y)) continue;
       oy.yuruyen.yerlestir(this.yer.set(x, y + 0.05, z));
       oy.yuruyen.yon = Math.atan2(nx, nz);
@@ -239,7 +244,8 @@ export class Yolculuk {
       if (this.durdu(q)) {
         const k = kapiYeri(t, q).dis,
           r = Math.hypot(k[0] - y.konum.x, k[1] - y.konum.z);
-        if (r < en) [en, this.yakinda] = [r, q];
+        // Cagrilan arac oyuncuyu bekler: birkac adim uzaktan da binilir
+        if (r - (q === c?.a ? 1.5 : 0) < en) [en, this.yakinda] = [r, q];
       } else if (!yolcuTasir(q) && q.ad !== "taksi") continue;
       if (q.ad === "otobus" || q.dur || q.v < 1) continue;
       const s = this.durmaYeri(q);

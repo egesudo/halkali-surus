@@ -19,11 +19,11 @@
 
 ## Adımlar
 
-- [ ] **1. İstenen yerde durma ve yolcular.** `yolcu.ts`; kapı yeri, binen ve inen yaya, kapıda bekleme (en çok 22 sn). Sınama: duraktaki yaya kapıya yürür, otobüsle gider, başka durakta iner; kimse gövdeden geçmez.
-- [ ] **2. Oyuncu yolcu.** El kaldırma, binme, kamera, "müsait yerde" inme, taksiyle haritada seçilen yere gitme. Sınama: bin, git, in; kaza ve ışınlanmada güvenli iniş.
-- [ ] **3. Park.** Çıkan ve giren araç. Sınama: gerçek parçada 10 dakikada çıkan ve giren var; hiçbir adımda park etmiş araca değilmez.
-- [ ] **4. Yol verme.** Dar sokakta yokuş çıkan, sonra büyük araç öncelikli. Sınama: iki araç karşılaşır, değmeden geçer.
-- [ ] **5. Ambulans.** Hastaneye en kısa yol, siren, sağa çekilen araçlar. Sınama: dolu caddede sireni açık araç ötekilerden belirgin hızlı gider, değmez.
-- [ ] **6. Okul saati.** Yakındaki trafik artar ve yavaşlar; minibüs kapıda öğrenci alır.
-- [ ] **7. Basamak ve eşik.** Oyuncunun yaya gövdesi dükkân eşiğini ve merdiveni takılmadan çıkar. Sınama: mevcut cami ve iç mekân sınamaları, ek olarak apartman basamağı.
-- [ ] **8. Otuz dakikalık benzetim, ölçüm, rapor.**
+- [x] **1. İstenen yerde durma ve yolcular.** `yolcu.ts`; kapı yeri, binen ve inen yaya, kapıda bekleme (en çok 22 sn). Sınama: duraktaki yaya kapıya yürür, otobüsle gider, başka durakta iner; kimse gövdeden geçmez.
+- [x] **2. Oyuncu yolcu.** El kaldırma, binme, kamera, "müsait yerde" inme, taksiyle haritada seçilen yere gitme. Sınama: bin, git, in; kaza ve ışınlanmada güvenli iniş.
+- [x] **3. Park.** Çıkan ve giren araç. Sınama: gerçek parçada 10 dakikada çıkan ve giren var; hiçbir adımda park etmiş araca değilmez.
+- [x] **4. Yol verme.** Dar sokakta yokuş çıkan, sonra büyük araç öncelikli. Sınama: iki araç karşılaşır, değmeden geçer.
+- [x] **5. Ambulans.** Hastaneye en kısa yol, siren, sağa çekilen araçlar. Sınama: dolu caddede sireni açık araç ötekilerden belirgin hızlı gider, değmez.
+- [x] **6. Okul saati.** Yakındaki trafik artar ve yavaşlar; minibüs kapıda öğrenci alır.
+- [x] **7. Basamak ve eşik.** Oyuncunun yaya gövdesi dükkân eşiğini ve merdiveni takılmadan çıkar. Faz 4'teki cami ve iç mekân sınamaları geçerli; ek değişiklik gerekmedi.
+- [x] **8. Otuz dakikalık benzetim, ölçüm, rapor.**

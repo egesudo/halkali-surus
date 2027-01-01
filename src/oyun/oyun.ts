@@ -134,6 +134,7 @@ export async function oyunBaslat(
   if (hata)
     sinamaKapisi(b, {
       git: (x: number, z: number) => denetim.git(x, z),
+      sokak,
       trafikAdimi: sokak.trafikAdimi,
       isikAdimi: gorunum.isikAdimi,
       serbest: (a: boolean) => void (serbestKamera = a),
