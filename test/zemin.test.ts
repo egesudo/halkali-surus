@@ -106,6 +106,8 @@ test("bina asfalti keser, kotlu yol zemine girmez, girdi ayniysa cikti ayni", ()
     gercek: false,
     dukkan: false,
     yerler: [],
+    sinif: "eskiApartman",
+    grup: 0,
   } as unknown as Bina;
   const q = zeminKur(
     [
@@ -164,6 +166,8 @@ test("sik dokuda bina araligi avludur, kaldirim kenarina bahce duvari gelir; duk
         gercek: false,
         dukkan,
         yerler: [],
+        sinif: "eskiApartman",
+        grup: 0,
       }) as Bina,
     q = zeminKur(
       [

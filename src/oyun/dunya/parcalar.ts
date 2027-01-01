@@ -52,7 +52,12 @@ export type ParcaAdi =
   | "kutu"
   | "gunes"
   | "baca"
-  | "gazKutusu";
+  | "gazKutusu"
+  | "camKorkuluk"
+  | "camli"
+  | "camPano"
+  | "sove"
+  | "fabrika";
 /** Balkonlar 1 m genislikte cizilir ve ene gore uzar; derinlik 1,15 m. */
 export function parcaGeometrileri(): Record<ParcaAdi, THREE.BufferGeometry> {
   const D = 1.15,
@@ -164,6 +169,49 @@ export function parcaGeometrileri(): Record<ParcaAdi, THREE.BufferGeometry> {
         ]),
       ].map(kutu),
     ),
+    // Cam balkon: metal kupeste ve dikmeler; cami camPano olarak ayri cizilir
+    camKorkuluk: birles(
+      [
+        doseme,
+        [0, 1.06, D - 0.05, 1, 0.05, 0.06, 0xb9bdbf] as Kutu,
+        [0, 0.06, D - 0.05, 1, 0.1, 0.05, 0x8b9093] as Kutu,
+        ...[-0.49, 0, 0.49].map((x): Kutu => [x, 0.55, D - 0.05, 0.012, 0.98, 0.05, 0xb9bdbf]),
+        ...[-0.49, 0.49].flatMap((x): Kutu[] => [[x, 1.06, D / 2, 0.018, 0.05, D - 0.1, 0xb9bdbf]]),
+      ].map(kutu),
+    ),
+    // Katlanir cam balkon: korkulugun ustu de cam, araliklari ince
+    camli: birles(
+      [
+        doseme,
+        [0, 1.06, D - 0.05, 1, 0.07, 0.07, 0xc9cccd] as Kutu,
+        [0, 0.06, D - 0.05, 1, 0.1, 0.05, 0x8b9093] as Kutu,
+        [0, 2.68, D - 0.05, 1, 0.08, 0.08, 0xc9cccd] as Kutu,
+        [0, 2.74, D / 2, 1, 0.06, D, BETON] as Kutu,
+        ...[-0.495, -0.25, 0, 0.25, 0.495].map((x): Kutu => [x, 1.87, D - 0.05, 0.006, 1.6, 0.03, 0xaeb4b6]),
+        ...[-0.494, 0.494].flatMap((x): Kutu[] => [
+          [x, 1.06, D / 2, 0.012, 0.07, D - 0.1, 0xc9cccd],
+          [x, 2.68, D / 2, 0.012, 0.08, D - 0.1, 0xc9cccd],
+        ]),
+      ].map(kutu),
+    ),
+    camPano: new THREE.PlaneGeometry(1, 1),
+    sove: birles(
+      (
+        [
+          [0, 0.535, 0.02, 1.16, 0.09, 0.06],
+          [0, -0.535, 0.03, 1.2, 0.07, 0.09],
+          [-0.54, 0, 0.02, 0.08, 1, 0.06],
+          [0.54, 0, 0.02, 0.08, 1, 0.06],
+        ] as Kutu[]
+      ).map(kutu),
+    ),
+    fabrika: birles([
+      kutu([0, 0, 0, 1, 1, 0.05, 0xb4b8b9]),
+      ...Array.from({ length: 11 }, (_, i) => kutu([0, -0.46 + i * 0.092, 0.03, 0.98, 0.018, 0.03, 0x8d9294])),
+      kutu([0, 0.53, 0.08, 1.06, 0.1, 0.2, 0x7b8082]),
+      kutu([-0.51, 0, 0.02, 0.03, 1, 0.1, 0x6d7274]),
+      kutu([0.51, 0, 0.02, 0.03, 1, 0.1, 0x6d7274]),
+    ]),
     parmaklik: birles(
       [
         ...Array.from({ length: 10 }, (_, i): Kutu => [(i + 0.5) / 10 - 0.5, 0, 0.05, 0.011, 1.02, 0.016, DEMIR]),

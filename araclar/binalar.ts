@@ -3,6 +3,8 @@ import type { BinaTuru } from "../src/ortak/bicim";
 import type { Gozlem } from "./gozlem";
 import { birlestir, gozlemYerleri, osmYerleri, yerBagla, type Yer } from "./yerler";
 import { kutuda, type Ham, type Oge } from "./oku";
+import { cevreKur, sinifBul } from "./sinif";
+import type { Sinif } from "../src/ortak/sinif";
 
 export type { BinaTuru } from "../src/ortak/bicim";
 export interface Bina {
@@ -16,6 +18,8 @@ export interface Bina {
   /** Kati yerinde sayildi. */ gozlem?: boolean;
   dukkan: boolean;
   /** Bilinen isletmeleri, en guvenilir basta. */ yerler: Yer[];
+  sinif: Sinif;
+  /** Ayni site ya da kampus; 0: yok. */ grup: number;
 }
 /** ustGecit: altindan yol gecen bina, tabani 4,5 m'ye kalkar. */
 export interface Duzeltmeler {
@@ -129,11 +133,14 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
   };
 
   const turler = l.map((q) => q.g?.tur ?? binaTuru(q.b, q.a, { sanayi: icindeMi(sanayi, q.m), kamu: icindeMi(kurum, q.m) })),
-    yerler = turu(turler);
+    yerler = turu(turler),
+    cevre = cevreKur(h);
   return l.map((q, i) => {
     const t = q.b.etiket.building,
       kat = q.kat ?? katTahmin(q);
     const tur = turler[i];
+    const c = cevre(q.m),
+      sinif = sinifBul(q.b, tur, Math.round(kat), q.a, c);
     const taban = ust.has(q.b.kimlik) || t === "roof" || t === "gate" ? UST_GECIT : 0;
     const boy = q.y ?? Math.round((kat * 3 + (kat > 1 ? 0.8 : 0)) * 10) / 10;
     return {
@@ -155,6 +162,9 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
         dukkan.some((n) => icinde(n, q.b.p)) ||
         (tur === "konut" && (cadde.some((n) => uzaklik(n, q.m) < 24) || carsida(q))),
       yerler: yerler.get(q.b.kimlik) ?? [],
+      sinif,
+      // Site icindeki tek katli kulube, cami ve sanayi bloklara benzemez
+      grup: ["cami", "sanayi", "tekKat", "carsi", "isMerkezi"].includes(sinif) ? 0 : (c.grup ?? 0),
     };
   });
 }

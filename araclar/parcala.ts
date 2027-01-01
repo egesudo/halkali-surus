@@ -9,6 +9,7 @@ import {
   type YolParcasi,
 } from "../src/ortak/bicim";
 import { ortalama, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
+import { sinifNo } from "../src/ortak/sinif";
 import type { Bina } from "./binalar";
 import { kutuda, type Ham } from "./oku";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -65,6 +66,8 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       ...(b.taban && { a: dm(b.taban) }),
       h: dm(b.h),
       ...(b.dukkan && { s: b.yerler.map((y) => y.tur) }),
+      c: sinifNo(b.sinif),
+      ...(b.grup && { g: b.grup }),
       ...(b.gercek && { k: b.gozlem ? (0 as const) : (1 as const) }),
     });
 

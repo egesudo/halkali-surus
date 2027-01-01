@@ -2,11 +2,12 @@
 import sharp from "sharp";
 import { parcaAdi } from "../src/ortak/bicim";
 import { ortalama, sabitRastgele, uzaklik, SINIR, sinirda, type Nokta } from "../src/ortak/geo";
+import { sinifNo } from "../src/ortak/sinif";
 import type { Bina } from "./binalar";
 import { SURULEBILIR, type Yol } from "./yollar";
 import type { Yuzey } from "./zemin";
 
-/** Her bina: [kimlik, tur (0 bina, 1 cami), yukseklik dm, x, z, ...] dm. ic: haritadaki; dis: sinirin otesi, [no, tur, yukseklik, x, z, yarim en, yarim boy, aci x100]. */
+/** Her bina: [kimlik, sinif + 16 x grup, yukseklik dm, x, z, ...] dm. ic: haritadaki; dis: sinirin otesi, [no, tur, yukseklik, x, z, yarim en, yarim boy, aci x100]. */
 export interface Silusya {
   x0: number;
   z0: number;
@@ -29,7 +30,7 @@ export function silusya(binalar: Bina[], yollar: Yol[]): Silusya {
   for (const b of binalar)
     (s.ic[parcaAdi(...ortalama(b.p))] ??= []).push([
       b.kimlik,
-      b.tur === "cami" ? 1 : 0,
+      sinifNo(b.sinif) + 16 * b.grup,
       dm(b.h),
       ...b.p.flatMap((q) => [dm(q[0]), dm(q[1])]),
     ]);

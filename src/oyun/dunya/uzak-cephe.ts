@@ -1,20 +1,22 @@
 // Uzaktan gorulen cepheler: alti ust kat cesidi, dukkanli ve evli zemin kat. Her katman 4 bolme x 4 kat cizer ve yinelenir.
 import * as THREE from "three";
 import { sabitRastgele } from "../../ortak/geo";
+import { tohum, type Sinif } from "../../ortak/sinif";
+import { KURALLAR } from "./cephe/kural";
 
 const KARE = 128,
   BOY = KARE * 4;
-export const CEPHE_SAYISI = 6;
+export const CEPHE_SAYISI = 8;
 /** Zemin katin, ust kat boyuna orani: duvar resminde v = 0 cizgisinin alti. */
 const ZEMIN = 1.17;
-/** Binanin uzak cephe cesidi: yuksek bloklar site ve rezidans, alcaklar apartman. */
-export const cepheTuru = (no: number, kat: number) => {
-  const r = sabitRastgele(no, 41),
-    l = kat > 7 ? [0, 0, 3, 2, 0, 2, 4] : kat > 4 ? [1, 3, 5, 0, 1, 3] : [1, 5, 1, 5, 3];
-  return l[Math.floor(r * l.length)];
+/** Binanin uzak cephe cesidi sinifin kuralindan: alcak, orta, yuksek. Ayni sitenin bloklari ayni resmi alir. */
+export const cepheTuru = (no: number, kat: number, sinif: Sinif = "eskiApartman", grup = 0) => {
+  const l = KURALLAR[sinif].uzak[kat > 7 ? 2 : kat > 4 ? 1 : 0];
+  return l[Math.floor(sabitRastgele(tohum(no, grup), 41) * l.length)];
 };
 /** Duvarin u baslangici cesidi ve dukkani tasir; 4'ten kucuk u penceresiz duvardir. */
-export const cepheKodu = (no: number, kat: number, dukkan: boolean) => 8 + 64 * cepheTuru(no, kat) + (dukkan ? 1024 : 0);
+export const cepheKodu = (no: number, kat: number, dukkan: boolean, sinif?: Sinif, grup?: number) =>
+  8 + 64 * cepheTuru(no, kat, sinif, grup) + (dukkan ? 1024 : 0);
 
 type C = CanvasRenderingContext2D;
 const CAM = ["#2b3238", "#323b42", "#2a3436", "#39434b"],
@@ -143,6 +145,34 @@ const CIZ: ((c: C, x: number, y: number, i: number, no: number) => void)[] = [
     pencere(c, x + 76, y + 30, 36, 62, no + 3, 1);
     if (sabitRastgele(no, 15) < 0.45) klima(c, x + 52, y + 98);
   },
+  // 6: okul ve kampus, genis pencere dizisi, altinda renkli bant
+  (c, x, y, _i, no) => {
+    c.fillStyle = "rgba(122,66,44,.5)";
+    c.fillRect(x, y + 98, KARE, 24);
+    pencere(c, x + 14, y + 26, 100, 64, no, 4);
+  },
+  // 7: fabrika, ustte serit pencere, arada genis kapi
+  (c, x, y, i, no) => {
+    for (let k = 0; k < 16; k++) {
+      c.fillStyle = k % 2 ? "rgba(40,46,50,.16)" : "rgba(255,255,255,.1)";
+      c.fillRect(x + k * 8, y, 4, KARE);
+    }
+    c.fillStyle = "#4a5257";
+    c.fillRect(x, y + 2, KARE, 7);
+    if (i === 1) {
+      c.fillStyle = "#8d9497";
+      c.fillRect(x + 16, y + 44, 96, 84);
+      c.fillStyle = "rgba(40,44,46,.5)";
+      for (let k = 0; k < 8; k++) c.fillRect(x + 16, y + 50 + k * 10, 96, 2);
+      return;
+    }
+    c.fillStyle = "#cfd3d3";
+    c.fillRect(x + 12, y + 18, 104, 24);
+    for (let k = 0; k < 4; k++) {
+      c.fillStyle = sec(CAM, no + k, 22);
+      c.fillRect(x + 15 + k * 25.5, y + 21, 22, 18);
+    }
+  },
 ];
 const TABELA = ["#b3202a", "#16356b", "#1f6b43", "#d8a01d", "#22272e", "#0d6e73", "#7d2318", "#e7e3d8", "#5b2d6e", "#c2541a"];
 function dukkanKati(c: C, x: number, y: number, no: number) {
@@ -244,7 +274,7 @@ const RESIM = /* glsl */ `
 vec4 ck=vec4(0.);float camK=0.;
 {vec2 uu=vMapUv,dx=dFdx(uu)*vec2(.5,.25),dy=dFdy(uu)*vec2(.5,.25);
 float kod=floor(uu.x/64.),st=mod(kod,16.),kt=st;vec2 q=uu*vec2(.5,.25);
-if(uu.y<0.){q.y=(floor(hs(vec2(floor(q.x),kod+vColor.r*91.))*4.)+clamp(1.+uu.y/${ZEMIN},.012,.988))*.25;kt=kod<16.?${CEPHE_SAYISI + 1}.:${CEPHE_SAYISI}.;}
+if(uu.y<0.){q.y=(floor(hs(vec2(floor(q.x),kod+vColor.r*91.))*4.)+clamp(1.+uu.y/${ZEMIN},.012,.988))*.25;kt=kod>15.?${CEPHE_SAYISI}.:st>5.5||abs(st-4.)<.5?st:${CEPHE_SAYISI + 1}.;}
 if(uu.x>4.)ck=textureGrad(uCephe,vec3(q,kt),dx,dy);}`;
 const RENK = /* glsl */ `
 {vec2 uu=vMapUv;float kod=floor(uu.x/64.),st=mod(kod,16.),th=hs(floor(vColor.rg*97.)+kod*.37);vec3 du=vColor.rgb;
