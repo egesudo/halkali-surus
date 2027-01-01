@@ -11,7 +11,9 @@ import { Esyalar } from "./esya";
 import type { GeceIsiklari } from "../goruntu/gece";
 import type { Yasam } from "./yasam";
 import { BinaKatmani } from "./katman";
+import { odada, odaYeri, type Oda } from "./ic-mekan";
 import type { Malzemeler } from "./malzeme";
+import type { BinaPlani } from "./plan";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
 import { Silusya, type SilusyaVerisi } from "./silusya";
 import { Arazi } from "../../ortak/arazi";
@@ -281,7 +283,7 @@ export class Cevre {
   private yasam?: Yasam;
   yasamBagla(y: Yasam) {
     this.yasam = y;
-    for (const [ad, q] of this.parcalar) y.ekle(ad, q.v.yasam, (x, z) => this.yukseklik(x, z));
+    for (const [ad, q] of this.parcalar) y.ekle(ad, q.v.yasam, this.tabanda);
   }
   /** Yeni parcanin malzemelerini gorunmeden once hazirlar; oyun baslamadan bos kalir. */
   isit?: (o: THREE.Object3D) => Promise<unknown> | undefined;
@@ -314,7 +316,7 @@ export class Cevre {
     is(() => this.binalar.ekle(ad, v.planlar));
     is(() => this.esya.ekle(ad, v.esya, (x, z) => this.yukseklik(x, z)));
     is(() => this.ag.ekle(ad, v.yaya));
-    is(() => this.yasam?.ekle(ad, v.yasam, (x, z) => this.yukseklik(x, z)));
+    is(() => this.yasam?.ekle(ad, v.yasam, this.tabanda));
     is(() => this.gece?.ekle(ad, v.esya.direk, v.yasam.isik, (x, z) => this.yukseklik(x, z), izler(v)));
     is(() => this.park?.ekle(ad, v.park));
     is(() => {
@@ -451,6 +453,24 @@ export class Cevre {
     }
     return yer;
   };
+  /** Girilebilen dukkanlar ve binalari, yakindan uzaga. */
+  odalar(x: number, z: number, r: number): { p: BinaPlani; oda: Oda; u: number }[] {
+    return this.yanlar(x, z, r)
+      .flatMap((y) =>
+        y.v.planlar.flatMap((p) =>
+          (p.odalar ?? []).map((oda) => ({ p, oda, m: odaYeri(p, oda, (oda.x1 - oda.x0) / 2, oda.D / 2) })),
+        ),
+      )
+      .map(({ p, oda, m }) => ({ p, oda, u: Math.hypot(m[0] - x, m[1] - z) }))
+      .filter((q) => q.u < r)
+      .sort((a, b) => a.u - b.u);
+  }
+  /** Ic mekanda dukkan tabani, disarida yerin yuksekligi. */
+  tabanda = (x: number, z: number): number => {
+    for (const y of this.yanlar(x, z, 0.5))
+      for (const p of y.v.planlar) for (const o of p.odalar ?? []) if (odada(p, o, x, z, 0.45)) return p.kot0 + o.y0;
+    return this.yukseklik(x, z);
+  };
   /** Araziye goreli kot: asfalt 0-0,1, kaldirim 0,15, kopru 6. */
   kot = (x: number, z: number): number => {
     const yer = this.arazi.oku(x, z);
@@ -505,7 +525,7 @@ export class Cevre {
           const b = (o as THREE.InstancedMesh).isInstancedMesh
             ? (o as THREE.InstancedMesh).boundingSphere
             : (o as THREE.Mesh).geometry.boundingSphere;
-          if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * 3;
+          if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * (o.userData.ic ? 1 : 3);
         }
     this.esya.guncelle(k.position, yakin);
   }

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type G = THREE.BufferGeometry;
-const boya = (g: G, r: number) => {
+export const boya = (g: G, r: number) => {
   const h = g.index ? g.toNonIndexed() : g,
     c = new THREE.Color(r),
     a = new Float32Array(h.attributes.position.count * 3);
@@ -14,12 +14,12 @@ const boya = (g: G, r: number) => {
   return h;
 };
 /** Kutu: orta x, alt y, orta z. */
-const K = (w: number, h: number, d: number, x: number, y: number, z: number, r: number, rx = 0) =>
+export const K = (w: number, h: number, d: number, x: number, y: number, z: number, r: number, rx = 0) =>
   boya(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y + h / 2, z), r);
-const S = (r1: number, r2: number, h: number, x: number, y: number, z: number, r: number, n = 10) =>
+export const S = (r1: number, r2: number, h: number, x: number, y: number, z: number, r: number, n = 10) =>
   boya(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y + h / 2, z), r);
 /** Iki nokta arasi boru. */
-const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
+export const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
   const A = new THREE.Vector3(...a),
     d = new THREE.Vector3(...b).sub(A),
     L = d.length();
@@ -31,9 +31,9 @@ const B = (a: number[], b: number[], r: number, renk: number, n = 6) => {
     renk,
   );
 };
-const Y = (r: number, x: number, y: number, z: number, renk: number, ey = 1) =>
+export const Y = (r: number, x: number, y: number, z: number, renk: number, ey = 1) =>
   boya(new THREE.IcosahedronGeometry(r, 0).scale(1, ey, 1).translate(x, y, z), renk);
-const H = (R: number, r: number, x: number, y: number, z: number, renk: number, yatay = true, n = 14) => {
+export const H = (R: number, r: number, x: number, y: number, z: number, renk: number, yatay = true, n = 14) => {
   const t = new THREE.TorusGeometry(R, r, 6, n);
   return boya((yatay ? t.rotateX(Math.PI / 2) : t).translate(x, y, z), renk);
 };
@@ -41,7 +41,7 @@ const AHSAP = 0x9a6a3c,
   DEMIR = 0x4a4f52,
   GALVANIZ = 0xa3a7a8,
   BEYAZ = 0xe9e7e0;
-const dizi = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
+export const dizi = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 const tabure = (x: number, z: number, r = 0x8c5a2e): G[] => [
   K(0.3, 0.04, 0.3, x, 0.4, z, r),
   ...[-0.12, 0.12].flatMap((a) => [-0.12, 0.12].map((b) => K(0.03, 0.4, 0.03, x + a, 0, z + b, 0x6e4522))),

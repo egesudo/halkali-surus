@@ -1,5 +1,6 @@
 // Binanin olculeri: katlar, cepheler, aciklik ve balkonlar. Yalniz hesap; cizim bina.ts'te.
 import { dukkanlari, kapiX } from "./dukkanlar";
+import type { Oda } from "./ic-mekan";
 import { noktalar, type BinaKaydi, type BinaTuru } from "../../ortak/bicim";
 import { sinifi, tohum, type Sinif } from "../../ortak/sinif";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
@@ -83,6 +84,7 @@ export interface BinaPlani {
   /** Kamu yapisinin adi. */ ad?: string;
   basamak?: Basamak;
   /** Yerden yuksekte kalan dukkan kapilarinin basamaklari. */ dukkanBasamak?: Basamak[];
+  /** Icine girilen dukkanlari. */ odalar?: Oda[];
   cati: "kiremit" | "teras";
 }
 

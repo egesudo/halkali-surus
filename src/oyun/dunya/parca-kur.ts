@@ -6,11 +6,12 @@ import { UZAK_KATMAN } from "../goruntu/golge";
 import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
-import { icinde, type Nokta } from "../../ortak/geo";
+import { icinde, sabitRastgele, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
 import { donatiKur } from "./donati";
 import { esyaPlani, type EsyaPlani } from "./esya";
+import { odaAcisi, odaCiz, odaKur, odaYeri } from "./ic-mekan";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
 import { parkPlani, type ParkPlani } from "../arac/park";
@@ -135,6 +136,10 @@ export class ParcaKurucu {
         yol.asfaltta,
       ),
       yanBina = komsu.flatMap((k) => k.b.filter((b) => !b.a).map((b) => ({ zemin: noktalar(b.p) })));
+    for (const b of planlar) {
+      const l = odaKur(b, this.arazi.oku);
+      if (l.length) b.odalar = l;
+    }
     // Ray, peron, rampa ve kopru altinda agac olmaz
     const hat = [
         ...this.temel.raylar.map((r) => ({ l: noktalar(r), g: 3.6 })),
@@ -196,6 +201,24 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    for (const b of planlar)
+      for (const o of b.odalar ?? []) {
+        for (const [poz, x, z, a] of o.kisi) {
+          const q = odaYeri(b, o, x, z);
+          (yasam.kisi[poz] ??= []).push(q[0], q[1], odaAcisi(b, o, a), sabitRastgele(b.i, x * 100 + z * 7));
+        }
+        const [govde, cam] = odaCiz(b, o);
+        for (const [g, mt, ad] of [
+          [govde, this.m.icMekan, "ic-mekan"],
+          [cam, this.m.saydam, "ic-cam"],
+        ] as const)
+          if (g) {
+            const k = new THREE.Mesh(g, mt);
+            k.name = ad;
+            k.userData.ic = true;
+            yol.gorsel.add(k);
+          }
+      }
     const bulvar = bulvarKur(p, yol, icerde, this.m, esya.engeller, esya.agac);
     for (const o of bulvar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...bulvar.engeller);

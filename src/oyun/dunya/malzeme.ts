@@ -46,10 +46,44 @@ export interface Malzemeler {
   camDukkan: THREE.Material;
   uzakCephe: THREE.Material;
   saydam: THREE.Material;
+  /** Girilebilen dukkanin ici: isigi koselere pismis. */ icMekan: THREE.Material;
   levha(tur: LevhaTuru, metin?: string, renk?: number): THREE.Material;
   /** Levhayi kullanan ag silinince cagrilir. */ levhaBirak(l: THREE.Material): void;
 }
 
+/** Ic mekanin paylastigi degerler: lamba ve camdan giren gun isigi. */
+export const IC_ISIK = { icGuc: { value: new THREE.Vector2(1, 1) } };
+/** Kabuk desenleri uv'nin 64'luk katindan okunur (ic-mekan.ts DESEN). */
+function icMalzemesi(): THREE.Material {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, IC_ISIK);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 ic;varying vec2 vIc;varying vec2 vDesen;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvIc=ic;vDesen=uv;");
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec2 vIc;varying vec2 vDesen;uniform vec2 icGuc;
+float ksr(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float drz(vec2 f,float e,float k){vec2 a=min(f,1.-f);return mix(k,1.,smoothstep(0.,e,min(a.x,a.y)));}`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+{float d=floor(vDesen.x/64.);vec2 p=vec2(mod(vDesen.x,64.),vDesen.y);float pr=0.;
+if(d==1.){vec2 q=p/.45;diffuseColor.rgb*=(.93+.1*ksr(floor(q)))*drz(fract(q),.012+fwidth(q.x),.62);pr=.10;}
+else if(d==2.){vec2 q=vec2(p.x/.14,p.y/1.1+.37*floor(p.x/.14));diffuseColor.rgb*=(.78+.34*ksr(floor(q)))*(.94+.06*sin(p.y*61.+9.*ksr(floor(q))+6.*sin(p.x*70.)))*drz(fract(q),.02+fwidth(q.x),.55);pr=.08;}
+else if(d==3.){vec2 q=p/vec2(.3,.15);q.x+=.5*mod(floor(q.y),2.);diffuseColor.rgb*=(.95+.08*ksr(floor(q)))*drz(fract(q),.03+fwidth(q.x),.74);pr=.12;}
+else if(d==4.){vec2 q=vec2(p.x/.12,.5);diffuseColor.rgb*=(.84+.24*ksr(vec2(floor(q.x),3.)))*drz(vec2(fract(q.x),.5),.07,.5)*(.95+.05*sin(p.y*40.+7.*sin(p.x*33.)));}
+else if(d==5.){float b=p.x*.8+p.y;diffuseColor.rgb*=.55+.5*smoothstep(.25,.3,fract(b*.35))*smoothstep(.62,.5,fract(b*.35))+.25*p.y*.12;}
+diffuseColor.rgb*=vIc.x*icGuc.x*vec3(1.,.90,.74)+vIc.y*icGuc.y*vec3(.86,.94,1.)+pr*0.;}`,
+      );
+  };
+  m.customProgramCacheKey = () => "ic-mekan";
+  return m;
+}
 /** Dokusuz, duz renkli malzemeler: testte ve doku inene kadar kullanilir. */
 export function bosMalzemeler(): Malzemeler {
   const d = (color: number, roughness = 0.9, ek: THREE.MeshStandardMaterialParameters = {}) =>
@@ -87,6 +121,7 @@ export function bosMalzemeler(): Malzemeler {
     cam: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.06, ior: 2.2 }),
     camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }),
     uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
+    icMekan: icMalzemesi(),
     saydam: d(0xa9c4c9, 0.08, { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
     adTabela: { malzeme: levha, iste() {} },
     levha: () => levha,
