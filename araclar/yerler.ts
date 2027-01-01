@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { BinaTuru } from "../src/ortak/bicim";
 import { osmTuru, TURLER } from "../src/ortak/dukkan";
 import { icinde, izdusur, ortalama, uzaklik, type Nokta } from "../src/ortak/geo";
-import { KAYNAKLAR, ozAd, type Kaynak } from "../src/ortak/yer";
+import { KAYNAKLAR, ozAd, sadeHarf, type Kaynak } from "../src/ortak/yer";
 import type { Gozlem } from "./gozlem";
 import type { Ham } from "./oku";
 
@@ -21,11 +21,15 @@ const AYNI = 40,
   DUVAR = 9,
   EN_COK = 6;
 
+const ZINCIR = (JSON.parse(readFileSync("veri/yer-turleri.json", "utf8")) as { zincir: string[] }).zincir;
+/** Zincir markanin adi oyunda yazilmaz: "A101 Merkez", "Migros". */
+export const zincirMi = (ad: string) => ZINCIR.some((z) => `${sadeHarf(ad)} `.startsWith(`${z} `));
+
 export function acikYerler(dosya = "veri/yerler.json"): Yer[] {
   type Kayit = [id: string, ad: string, tur: string, enlem: number, boylam: number, guven: number, kume: string, zincir: number];
   return (JSON.parse(readFileSync(dosya, "utf8")) as { yerler: Kayit[] }).yerler.map(
     ([, ad, tur, enlem, boylam, guven, , zincir]) => ({
-      ...(!zincir && { ad }),
+      ...(!zincir && !zincirMi(ad) && { ad }),
       tur: turNo(tur),
       p: izdusur(enlem, boylam),
       kaynak: "acik",
@@ -37,7 +41,7 @@ export function osmYerleri(h: Ham): Yer[] {
   return [...h.noktalar, ...h.binalar].flatMap((o): Yer[] => {
     const tur = osmTuru(o.etiket);
     if (tur === undefined) return [];
-    const zincir = o.etiket.brand || o.etiket["brand:wikidata"];
+    const zincir = o.etiket.brand || o.etiket["brand:wikidata"] || zincirMi(o.etiket.name ?? "");
     return [
       {
         ...(o.etiket.name && !zincir && { ad: o.etiket.name }),

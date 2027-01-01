@@ -8,6 +8,7 @@ import { alanTuru } from "./parcala";
 import odak from "../veri/odak.json";
 import { alan as olcu, izdusur } from "../src/ortak/geo";
 import { araziKur, demOku } from "./arazi";
+import { acikYerler } from "./yerler";
 import { yolKur } from "./yollar";
 import { daralt, type Yuzey } from "./zemin";
 
@@ -36,6 +37,7 @@ export function zeminGirdisi() {
       d,
       odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
       gozlem,
+      acikYerler(),
     );
   gozlemDenetle(gozlem, new Set(binalar.map((b) => b.kimlik)));
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir

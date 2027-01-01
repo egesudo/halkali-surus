@@ -1,7 +1,7 @@
 {
   "not": "Yerinde ya da fotoğrafla doğrulanan bilgiler; haritadaki her bilginin önüne geçer. binalar: OSM kimliği -> kat, tur, renk. yerler: dükkânın adı, türü ve binası. simgeler: elle modellenecek yapılar.",
   "binalar": {},
-  "yerler": [{ "ad": "Çavuşoğlu Pastanesi", "tur": "pastane", "bina": 1177566516, "adres": "1. Karadut Sokağı No: 14" }],
+  "yerler": [{ "ad": "Çavuşoğulları Pastanesi", "tur": "pastane", "bina": 1177566516, "adres": "1. Karadut Sokağı No: 14" }],
   "simgeler": [
     { "ad": "Halkalı Merkez Camii", "osm": 316650288 },
     { "ad": "Özel Halkalı Kent Hastanesi", "osm": 277133443 },

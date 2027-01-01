@@ -54,7 +54,7 @@ test("haritadaki eczane, icinde ya da 9 m yakinindaki binaya eczane tabelasi ver
       atlanan: {},
     },
     s = binaKur(h, bosDuzeltme);
-  expect(s.map((q) => q.dukkanTuru)).toEqual([sira("eczane"), sira("firin"), sira("kasap"), undefined]);
+  expect(s.map((q) => q.yerler.map((y) => y.tur))).toEqual([[sira("eczane")], [sira("firin")], [sira("kasap")], []]);
   expect(s.map((q) => q.dukkan)).toEqual([true, true, true, false]);
   expect(osmTuru({ amenity: "bank" })).toBeUndefined();
 });

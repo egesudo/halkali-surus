@@ -64,7 +64,7 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       ...(b.delik.length && { d: b.delik.map(duz) }),
       ...(b.taban && { a: dm(b.taban) }),
       h: dm(b.h),
-      ...(b.dukkan && { s: b.dukkanTuru === undefined ? 1 : b.dukkanTuru + 2 }),
+      ...(b.dukkan && { s: b.yerler.map((y) => y.tur) }),
     });
 
   const bariyer: Temel["bariyer"] = [];

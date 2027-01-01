@@ -1,11 +1,17 @@
 // Gercek isletmeler: birlestirme, binaya baglama, haritadaki sonuc.
 import { expect, test } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { birlestir, yerBagla, type Yer } from "../araclar/yerler";
+import { birlestir, yerBagla, zincirMi, type Yer } from "../araclar/yerler";
 import type { Parca } from "../src/ortak/bicim";
-import { TURLER } from "../src/ortak/dukkan";
+import { TABELALAR, TURLER } from "../src/ortak/dukkan";
 import type { Nokta } from "../src/ortak/geo";
 import { ozAd, type YerKaydi } from "../src/ortak/yer";
+import { yakinParcala } from "../src/oyun/dunya/bina";
+import type { BinaPlani } from "../src/oyun/dunya/plan";
+import { bolge } from "./bolge";
+
+/** Cephedeki tabelalarin turleri, kurulus sirasiyla. */
+const tabelalar = (p: BinaPlani) => (yakinParcala([p]).T.get("tabela")?.c ?? []).map((c) => TABELALAR[Math.round(c.r * 255)][2]);
 
 const tur = (ad: string) => TURLER.findIndex((t) => t.ad === ad),
   yer = (ad: string | undefined, t: string, x: number, kaynak: Yer["kaynak"] = "acik", guven = 0.8): Yer => ({
@@ -21,6 +27,10 @@ test("ad ozeti: Turkce harf, tur ve semt sozcukleri duser", () => {
   expect(ozAd("KARAKAS Pharmacy")).toEqual(["karakas"]);
   expect(ozAd("IŞIK Market Halkalı")).toEqual(["isik"]);
   expect(ozAd("Meydan Eczanesi")).toEqual(["meydan"]);
+});
+test("zincir adi basindan taninir, benzer ad karismaz", () => {
+  expect(["A101 HalkaliMerkez", "ŞOK", "Migros Jet", "BİM"].map(zincirMi)).toEqual([true, true, true, true]);
+  expect(["Bimer Kırtasiye", "Şokella Kafe", "Floransa Giyim"].map(zincirMi)).toEqual([false, false, false]);
 });
 test("ayni dukkan farkli kaynakta tek kalir, farkli dukkanlar ayri kalir", () => {
   expect(adlar(birlestir([yer("Karakas Pharmacy", "eczane", 8), yer("Karakaş Eczanesi", "eczane", 0, "osm", 1)]))).toEqual([
@@ -73,6 +83,15 @@ test("haritada: turu bilinen dukkanli bina en az 450, pastane yerinde, zincir ad
   expect(s.get(1177566516)?.[0]).toBe(tur("pastane"));
   const y = JSON.parse(readFileSync(`${K}yerler.json`, "utf8")) as YerKaydi[];
   for (const q of y) expect(s.get(q.b)).toContain(q.t);
-  expect(y.filter((q) => /\b(a101|şok|migros|bim|starbucks|vodafone|burger king)\b/i.test(q.ad ?? ""))).toEqual([]);
-  expect(y.find((q) => q.b === 1177566516)).toEqual({ t: tur("pastane"), b: 1177566516, k: 0, ad: "Çavuşoğlu Pastanesi" });
+  expect(y.filter((q) => zincirMi(q.ad ?? ""))).toEqual([]);
+  expect(y.find((q) => q.b === 1177566516)).toEqual({ t: tur("pastane"), b: 1177566516, k: 0, ad: "Çavuşoğulları Pastanesi" });
+});
+test("turu bilinen dukkanlar cephenin ilk tabelalarinda, guven sirasiyla; kalani kuralla", () => {
+  const { pl } = bolge(),
+    duz = pl.find((p) => p.dukkanTurleri === undefined && tabelalar(p).length >= 4)!,
+    turler = ["pastane", "eczane", "kasap"].map(tur);
+  expect(duz).toBeTruthy();
+  const t = tabelalar({ ...duz, dukkanTurleri: turler });
+  expect(t.slice(0, 3)).toEqual(turler);
+  expect(t).toHaveLength(tabelalar(duz).length);
 });

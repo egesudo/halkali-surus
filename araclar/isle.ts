@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { uzaklik } from "../src/ortak/geo";
+import { KAYNAKLAR, type YerKaydi } from "../src/ortak/yer";
 import { kabaArazi, parcaArazi } from "./arazi";
 import { zeminGirdisi, type ZeminIsi } from "./girdi";
 import { kutuda } from "./oku";
@@ -58,6 +59,11 @@ const yaz = (ad: string, v: unknown) => {
   writeFileSync(`${CIKTI}/${ad}.json`, s);
 };
 yaz("temel", temel);
+const yerler = b.flatMap((q) =>
+  q.yerler.map((y): YerKaydi => ({ t: y.tur, b: q.kimlik, k: KAYNAKLAR.indexOf(y.kaynak), ...(y.ad && { ad: y.ad }) })),
+);
+yaz("yerler", yerler);
+console.log(`yer ${yerler.length}, turu bilinen dukkanli bina ${new Set(yerler.map((y) => y.b)).size}`);
 for (const [ad, p] of parcalar) yaz(ad, p);
 const trafik = trafikKur({
   yollar: y,
