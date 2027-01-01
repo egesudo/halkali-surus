@@ -11,7 +11,7 @@ Next.js yalnız uygulama kabuğudur (sayfa, menü, ayar, gösterge); 3B dünya d
 | Bulunan neden | Düzeltme | Ölçüm |
 | --- | --- | --- |
 | Yolunu yitiren yaya bütün mahallenin düğümlerini tarıyordu | Yalnız 60 m içindeki en yakın 24 düğüm | En uzun benzetim adımı 330 ms → 16–24 ms |
-| Sürüş sırasında ilk kez görünen malzeme o anda derleniyordu | Açılışta ısınma, yeni harita parçası derlenince görünür | Sonradan derlenen program: 14 → 2 |
+| Sürüş sırasında ilk kez görünen malzeme o anda derleniyordu | Açılışta ısınma, yeni harita parçası derlenince görünür | Sonradan derlenen program, ölçüm başına: 1–4 → 0–2 |
 | Köşe karartması sahneyi her karede yeniden dolaşıyor, saydam nesneleri iki kez daha çiziyordu | Kapatıldı | Çizim hazırlığı (CPU, ortanca) 11,5 → 7,0 ms |
 | Gölge haritası aynı karede birden çok kez çiziliyordu; görünmeyen yayaların iskeleti güncelleniyordu | Karede bir kez; yalnız görünenler | aynı ölçümün içinde |
 | Çözünürlük yalnız büyük adımla düşüyordu | 30–48 karede bir basamak iner, işe yaramazsa geri döner | birim testi |
