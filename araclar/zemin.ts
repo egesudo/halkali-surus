@@ -313,7 +313,7 @@ export function zeminKur(
     return [a, b, c, d];
   };
   const yb = bolum.map((b) => ({ ...b, k: kutu(b.p) })),
-    bb = binalar.filter((b) => !b.taban).map((b) => ({ p: b.p, k: kutu(b.p), s: b.dukkan })),
+    bb = binalar.filter((b) => !b.taban).map((b) => ({ p: b.p, k: kutu(b.p), s: b.dukkan, c: b.sinif })),
     ab = alanlar.map((a) => ({ ...a, k: kutu(a.p) }));
 
   // Kopru ve alt gecit rampalarinin zemine degen ya da zemini delen bolumu; ustu kapali tunel (kot -1) delmez
@@ -419,6 +419,10 @@ export function zeminKur(
           ),
           K,
         );
+      // Alani haritada cizilmemis okul, hastane ve fabrikanin onu de betondur
+      const kurum = bb
+        .filter((b) => yk(b.k) && ["okul", "hastane", "sanayi", "carsi", "isMerkezi"].includes(b.c))
+        .flatMap((b) => birlestir([cev(b.p)]));
       const dolu = birlestir(K, yaya),
         tur = (...t: Yuzey["t"][]) => al.filter((a) => t.includes(a.t)).flatMap((a) => birlestir([cev(a.p)]));
       let kalan = cikar(kare(0), dolu);
@@ -430,7 +434,7 @@ export function zeminKur(
         ["yaya", tur("meydan")],
         ["cim", tur("yesil")],
         // Okul, carsi ve sanayi avlusu dokme beton
-        ["dokme", tur("sert")],
+        ["dokme", birlestir(tur("sert"), ote(kurum, 16))],
         // Sik dokuda bina aralari da beton avludur: 32 metreden dar bosluklar kapanir
         ["avlu", birlestir(ote(bina, 6), ote(ote(bina, 16), -12))],
         ["cim", tur("bakimli")],
