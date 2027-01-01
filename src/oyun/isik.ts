@@ -90,6 +90,12 @@ export class Isik {
     const don = Math.atan2(d.gunes.x, d.gunes.z) - Math.atan2(GUNES.x, GUNES.z);
     this.s.environmentRotation.set(0, don, 0);
     this.gok.kur(d, don, this.zaman);
+    // Bulutlar ruzgarla kayar; kapali havada gunes zaten dagilmistir
+    const acik = 1 - d.kapali,
+      gunduz = THREE.MathUtils.smoothstep(d.gunes.y, 0.02, 0.2);
+    GOLGE.bulutGolge.value.set((this.zaman * 5.5) % 20000, (this.zaman * 2.4) % 20000, 0.5 * acik * gunduz);
+    GOLGE.pusYon.value.copy(d.gunes);
+    GOLGE.pusRenk.value.copy(d.isik).multiplyScalar(0.55 * acik * THREE.MathUtils.smoothstep(d.gunes.y, -0.05, 0.08));
   }
   /** Gokyuzu ve cevre isigi; inmezse duz gokyuzu kalir. */
   async yukle(kok: string, doku: "yuksek" | "dusuk") {
@@ -161,8 +167,8 @@ export class Isik {
           ? [new BloomEffect({ luminanceThreshold: 1.1, luminanceSmoothing: 0.3, intensity: 0.35, mipmapBlur: true })]
           : []),
         new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
-        new BrightnessContrastEffect({ brightness: 0.035, contrast: 0.17 }),
-        new HueSaturationEffect({ saturation: 0.24 }),
+        new BrightnessContrastEffect({ brightness: 0.035, contrast: 0.2 }),
+        new HueSaturationEffect({ saturation: 0.1 }),
         new SMAAEffect({ preset: a.ao ? SMAAPreset.HIGH : SMAAPreset.MEDIUM }),
         new VignetteEffect({ darkness: 0.32, offset: 0.35 }),
       ),

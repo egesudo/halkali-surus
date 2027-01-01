@@ -139,6 +139,31 @@ function atlas(): THREE.CanvasTexture {
   t.anisotropy = 4;
   return t;
 }
+/** Metalik boya, yol tozu ve lamba camlarinin ic yapisi; ince desen uzakta kendiliginden silinir. */
+const YUZEY = (no: (ad: string) => number) => /* glsl */ `
+float metalik = uYuz[vMal].y, mercek = 1.0, toz = 0.0, kimlik = fract(vNo0 * 0.37 + 0.11);
+float bakis = saturate(dot(normalize(vNormal), normalize(vViewPosition)));
+if (vMal == 0) {
+  float ac = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+  diffuseColor.rgb *= min(1.0, 0.66 / max(ac, 0.01));
+  metalik = 0.45 * (1.0 - smoothstep(0.45, 0.7, ac)) * (1.0 - cizik);
+  roughnessFactor = mix(roughnessFactor, 0.4, metalik);
+  diffuseColor.rgb *= mix(1.0, mix(0.55, 1.3, bakis), min(1.0, metalik * 2.0));
+}
+if (vMal == 0 || vMal == ${no("plastik")} || vMal == ${no("lastik")} || vMal == ${no("jant")}) {
+  float g = ezG(vYerel * vec3(3.1, 5.0, 2.3)) * 0.6 + ezG(vYerel * vec3(17.0, 9.0, 13.0)) * 0.4;
+  toz = (0.18 + 0.82 * kimlik * kimlik) * smoothstep(0.72, 0.2, vYerel.y + (g - 0.5) * 0.42);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.15, 0.125), toz * 0.62);
+  roughnessFactor = mix(roughnessFactor, 0.85, toz);
+  metalik *= 1.0 - toz;
+}
+if (vMal == ${no("stop")} || vMal == ${no("far")} || vMal == ${no("sinyal")}) {
+  vec2 h = vYerel.xy * vec2(34.0, 30.0), f = abs(fract(h) - 0.5);
+  float s = 1.0 - smoothstep(0.2, 0.6, max(fwidth(h.x), fwidth(h.y)));
+  float hucre = smoothstep(0.5, 0.36, max(f.x, f.y)), serit = smoothstep(0.34, 0.12, abs(fract(vYerel.y * 15.0) - 0.5));
+  if (vMal == ${no("far")}) { diffuseColor.rgb *= mix(1.0, 0.6 + 1.5 * hucre * hucre, s); metalik = 0.75; roughnessFactor = 0.12 + 0.2 * (1.0 - hucre) * s; }
+  else { diffuseColor.rgb *= mix(0.9, 0.45 + 0.95 * hucre, s); mercek = mix(1.0, 0.45 + 0.85 * hucre * (0.45 + 0.9 * serit), s); }
+}`;
 /** Modeller, ortak malzemeler ve yazi atlasi. */
 export class TasitModelleri {
   readonly geo = new Map<string, THREE.BufferGeometry>();
@@ -183,6 +208,13 @@ export class TasitModelleri {
       envMapIntensity: 1.4,
       depthWrite: false,
     });
+    // Cam dik bakista icini gosterir, yatik bakista gogu yansitir
+    this.cam.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "diffuseColor.a = mix(diffuseColor.a * 0.86, 0.96, pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 3.0));\n#include <opaque_fragment>",
+      );
+    };
     this.golge = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     this.golge.onBeforeCompile = (s) => {
       s.uniforms.uHasar = { value: this.hasar.doku };
@@ -278,7 +310,7 @@ export class TasitModelleri {
         )
         .replace(
           "#include <roughnessmap_fragment>",
-          "float roughnessFactor = mix(uYuz[vMal].x, 0.75, max(cizik, ezilme * 0.35));",
+          `float roughnessFactor = mix(uYuz[vMal].x, 0.75, max(cizik, ezilme * 0.35));\n${YUZEY(no)}`,
         )
         .replace(
           "#include <normal_fragment_maps>",
@@ -288,16 +320,16 @@ export class TasitModelleri {
           "#include <clearcoat_normal_fragment_begin>",
           "#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\nif (ezilme > 0.01) clearcoatNormal = normal;\n#endif",
         )
-        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = uYuz[vMal].y;")
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = metalik;")
         .replace(
           "#include <emissivemap_fragment>",
           `totalEmissiveRadiance += levhaIsik; if (vMal == ${no("stop")}) totalEmissiveRadiance += vec3(1.0, 0.0, 0.035) * (vDurum.x > 0.5 ? 3.0 : 0.02 + vDurum.y * 0.26); else if (vMal == ${no("led")}) totalEmissiveRadiance += vec3(1.0, 0.96, 0.9) * (0.12 + vDurum.y * 4.5); else if (vMal == ${no("far")}) totalEmissiveRadiance += vec3(1.0, 0.94, 0.84) * vDurum.y * 1.5;
           if (vMal == ${no("sinyal")} || ((vMal == ${no("far")} || vMal == ${no("stop")}) && abs(vYerel.x) > ${(TASITLAR[model as TasitAdi].olcu.en * 0.42).toFixed(3)})) { int b = int(vDurum.z + 0.5); if ((vYerel.x > 0.0 && (b & 1) == 1) || (vYerel.x < 0.0 && (b & 2) == 2)) totalEmissiveRadiance += vec3(1.0, 0.27, 0.0) * 1.7; }
-          totalEmissiveRadiance *= 1.0 - smoothstep(0.35, 0.55, ezilme);`,
+          totalEmissiveRadiance *= (1.0 - smoothstep(0.35, 0.55, ezilme)) * mercek;`,
         )
         .replace(
           "#include <lights_physical_fragment>",
-          "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vMal == 0 ? 1.0 - cizik : vMal == " +
+          "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vMal == 0 ? (1.0 - cizik) * (1.0 - 0.75 * toz) : vMal == " +
             no("kask") +
             " ? 0.6 : 0.0;\n#endif",
         );

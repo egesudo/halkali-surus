@@ -115,6 +115,11 @@ export function tacMalzemesi(doku: THREE.Texture): THREE.MeshStandardMaterial {
     s.fragmentShader = s.fragmentShader
       .replace("#include <normal_fragment_begin>", "vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;")
       // Uzakta kuculen resim yapraklari eritmesin
+      // Kirec gibi acilan yaprak uclarini kisar, yesili koyultur
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.02)) * vec3(0.66, 0.88, 0.4) / (1.0 + 2.2 * l); }",
+      )
       .replace(
         "#include <alphatest_fragment>",
         `{ vec2 b = vMapUv * 1024.0; float d = max(dot(dFdx(b), dFdx(b)), dot(dFdy(b), dFdy(b)));

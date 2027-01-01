@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { Ayar } from "../ayarlar";
 import { Cevre } from "../dunya/cevre";
 import { malzemeleriKur } from "../dunya/malzeme";
+import { Otlar } from "../dunya/ot";
 import { Yasam } from "../dunya/yasam";
 import { FizikDunya, SabitAdim, sinirDuvarlari } from "../fizik/dunya";
 import { GeceIsiklari } from "../gece";
@@ -127,7 +128,8 @@ export async function kur(
   };
   const gece = new GeceIsiklari();
   let simdiki = ilk,
-    carpan = 1;
+    carpan = 1,
+    otlar: Otlar | undefined;
   const uygula = ({ basamak, oran }: { basamak?: Basamak; oran?: number }) => {
     simdiki = basamak ?? simdiki;
     carpan = oran ?? carpan;
@@ -137,11 +139,17 @@ export async function kur(
     if (!basamak) return;
     isik.kur(a);
     gece.kur(a.farGolgesi);
+    otlar?.kapat();
+    otlar = a.ot && new Otlar(a.ot, cevre.cimKotu, cevre.yuklu);
+    if (otlar) s.add(otlar.mesh);
   };
   uygula({ basamak: ilk });
   const goz = new ResizeObserver(boyutla);
   goz.observe(tuval);
-  kapatilacak.push(() => goz.disconnect());
+  kapatilacak.push(
+    () => goz.disconnect(),
+    () => otlar?.kapat(),
+  );
 
   sinirDuvarlari(f);
   const kimlik = ilkKimlik(devam),
@@ -191,6 +199,7 @@ export async function kur(
     park,
     oy,
     yasam,
+    otlar: () => otlar,
     gece,
     zaman,
     hava,

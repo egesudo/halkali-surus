@@ -20,6 +20,7 @@ export interface KaliteAyari {
   yaya: number;
   /** cevredeki yapay arac sayisi */ trafik: number;
   keskinlik: number;
+  /** Cimdeki ot kumeleri: gorunen yaricap (metre) ve hucre basina kume. */ ot?: { r: number; n: number };
 }
 export const AYARLAR: Record<Basamak, KaliteAyari> = {
   yuksek: {
@@ -41,6 +42,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     yaya: 34,
     trafik: 46,
     keskinlik: 16,
+    ot: { r: 24, n: 24 },
   },
   orta: {
     doku: "dusuk",
@@ -61,6 +63,7 @@ export const AYARLAR: Record<Basamak, KaliteAyari> = {
     yaya: 18,
     trafik: 24,
     keskinlik: 4,
+    ot: { r: 15, n: 8 },
   },
   dusuk: {
     doku: "dusuk",

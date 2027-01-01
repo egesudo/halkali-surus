@@ -473,7 +473,23 @@ export class Cevre {
         a = y.v.yuzey.asfalt[i / 3];
       }
     }
-    return a as ZeminSinifi;
+    return (a === 3 ? 2 : a) as ZeminSinifi;
+  };
+  /** Noktanin harita parcasi yuklu mu (harita disi yuklu sayilmaz). */
+  yuklu = (x: number, z: number) => this.parcalar.has(parcaAdi(x, z));
+  /** Cim uzerindeki noktanin kotu; cim degilse ya da bina altindaysa bos. */
+  cimKotu = (x: number, z: number): number | undefined => {
+    const sinir = this.arazi.oku(x, z) + 3;
+    let e = -Infinity,
+      a = 0;
+    for (const y of this.yanlar(x, z, 0.5)) {
+      const [h, i] = kotOku(y.v.yuzey, x, z, sinir);
+      if (i >= 0 && h > e) {
+        e = h;
+        a = y.v.yuzey.asfalt[i / 3];
+      }
+    }
+    return a === 2 && !this.dolu(x, z, 0.25) ? e : undefined;
   };
   dolu = (x: number, z: number, r: number): boolean => this.yanlar(x, z, 12).some((y) => y.dolu(x, z, r));
   /** Yakin binalarin ayrintisini kurar ve acar; hepsi: tek cagrida eksik kalmasin. */

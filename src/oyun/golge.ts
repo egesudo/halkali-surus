@@ -14,12 +14,18 @@ export const GOLGE = {
   uzakGolgeDoku: { value: BOS as THREE.Texture },
   uzakGolgeM: { value: new THREE.Matrix4() },
   golgeAyar: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** xy: bulutlarin kaymasi (metre), z: bulut golgesinin koyulugu. */ bulutGolge: { value: new THREE.Vector3() },
+  /** Gunese bakan pusun rengi (siddeti icinde) ve gunesin yonu. */ pusRenk: { value: new THREE.Color(0, 0, 0) },
+  pusYon: { value: new THREE.Vector3(0, 1, 0) },
 };
 
 const PARS = /* glsl */ `
 #ifdef USE_SHADOWMAP
 #if NUM_DIR_LIGHT_SHADOWS > 0
-uniform highp sampler2DShadow uzakGolgeDoku;uniform mat4 uzakGolgeM;uniform vec4 golgeAyar;
+uniform highp sampler2DShadow uzakGolgeDoku;uniform mat4 uzakGolgeM;uniform vec4 golgeAyar;uniform vec3 bulutGolge;
+float bH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float bG(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bH(i), bH(i + vec2(1, 0)), f.x), mix(bH(i + vec2(0, 1)), bH(i + vec2(1, 1)), f.x), f.y); }
+float bulutIsik(vec3 gp) { vec2 p = ((vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition).xz - bulutGolge.xy; return 1.0 - bulutGolge.z * smoothstep(0.5, 0.68, bG(p * 0.0052) * 0.68 + bG(p * 0.017 + 9.0) * 0.32); }
 float uzakGolge(vec3 gp, vec3 gn) {
   vec3 w = (vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition, n = (vec4(gn, 0.0) * viewMatrix).xyz;
   vec3 c = (uzakGolgeM * vec4(w + n * golgeAyar.y * 1.6, 1.0)).xyz;
@@ -64,8 +70,27 @@ float yumusakGolge(sampler2D m, vec2 boy, float bias, vec4 sc) {
 			float gw = golgeAyar.x * smoothstep( 0.4, 0.49, max( gk.x, gk.y ) ), gs = 1.0;
 			if ( gw < 1.0 ) gs = golgeAyar.z > 0.5 ? yumusakGolge( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] ) : ${eski};
 			if ( gw > 0.0 ) gs = mix( gs, uzakGolge( geometryPosition, geometryNormal ), gw );
+			if ( bulutGolge.z > 0.0 ) gs *= bulutIsik( geometryPosition );
 			directLight.color *= gs;
 		}`,
+    );
+  }
+}
+
+// Pus gunese dogru aydinlanir: uzaktaki sokak gunese karsi bakinca yaldizlanir
+{
+  const C = THREE.ShaderChunk as Record<string, string>,
+    eski = "gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );";
+  if (!C.fog_pars_fragment.includes("pusRenk")) {
+    if (!C.fog_fragment.includes(eski)) throw new Error("sis parcasi bulunamadi");
+    C.fog_pars_fragment += "\n#if defined( USE_FOG ) && defined( STANDARD )\nuniform vec3 pusRenk;uniform vec3 pusYon;\n#endif";
+    C.fog_fragment = C.fog_fragment.replace(
+      eski,
+      /* glsl */ `vec3 pus = fogColor;
+#ifdef STANDARD
+	pus += pusRenk * pow( max( dot( normalize( - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz ), pusYon ), 0.0 ), 5.0 );
+#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, pus, fogFactor );`,
     );
   }
 }

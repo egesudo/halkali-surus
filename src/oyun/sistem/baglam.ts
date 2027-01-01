@@ -1,6 +1,7 @@
 // Sistemlerin paylastigi durum. Her sistem yalniz kendi alanini degistirir; digerlerini okur.
 import type * as THREE from "three";
 import type { Cevre } from "../dunya/cevre";
+import type { Otlar } from "../dunya/ot";
 import type { Yasam } from "../dunya/yasam";
 import type { Arac } from "../fizik/arac";
 import type { FizikDunya, SabitAdim } from "../fizik/dunya";
@@ -70,6 +71,7 @@ export interface Baglam {
   readonly park: ParkAraclari;
   readonly oy: Oyuncu;
   readonly yasam: Yasam;
+  /** Cimdeki otlar; kaliteyle yeniden kurulur, dusukte yoktur. */ readonly otlar: () => Otlar | undefined;
   readonly gece: GeceIsiklari;
   readonly zaman: Zaman;
   readonly hava: Hava;
