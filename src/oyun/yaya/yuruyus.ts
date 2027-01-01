@@ -100,6 +100,9 @@ export class Yayalar {
         y.hedef = this.dolu[0] ?? 0;
       } else if (y.varis && (!ag.dugum[y.varis.n] || y.yol?.some((n) => !ag.dugum[n]))) y.varis = y.yol = undefined;
   }
+  /** Gecilemeyen ara: iki dugum ve ne zamana kadar denenmeyecegi. */ private gecmez = new Map<string, number>();
+  private an = 0;
+  private kapali = (a: number, b: number) => (this.gecmez.get(a < b ? `${a},${b}` : `${b},${a}`) ?? -1) > this.an;
   private r() {
     this.tohum = (this.tohum * 1664525 + 1013904223) >>> 0;
     return this.tohum / 4294967296;
@@ -141,7 +144,7 @@ export class Yayalar {
     if (!l.length) return;
     const u = l[Math.floor(this.r() ** 1.5 * l.length)][1];
     this.hak--;
-    const yol = yolBul(this.ag, y.hedef, u.n);
+    const yol = yolBul(this.ag, y.hedef, u.n, undefined, this.kapali);
     if (!yol) return;
     y.varis = u;
     y.yol = yol;
@@ -478,7 +481,10 @@ export class Yayalar {
       }
     const d = this.ag.dugum[y.hedef],
       g = this.gecitUcu.get(y.hedef),
-      l = d.k.filter((k) => k !== y.son);
+      hepsi = d.k.filter((k) => k !== y.son),
+      acik = this.gecmez.size ? hepsi.filter((k) => !this.kapali(y.hedef, k)) : hepsi,
+      // Az once takildigi araya yeniden girmez; baska yol yoksa geldigi yere doner
+      l = acik.length || !this.ag.dugum[y.son] || this.kapali(y.hedef, y.son) ? (acik.length ? acik : hepsi) : [];
     if (!l.length) {
       const t = y.son;
       y.son = y.hedef;
@@ -489,7 +495,7 @@ export class Yayalar {
       a = l.map((k) => {
         const q = this.ag.dugum[k];
         return (
-          (k === kars ? (y.tur === "cocuk" ? 0.5 : 2.2) : this.gecitUcu.has(k) ? 0.9 : 0.12) +
+          (k === kars ? (y.tur === "cocuk" || g?.serbest ? 0.5 : 2.2) : this.gecitUcu.has(k) ? 0.9 : 0.12) +
           Math.max(0, Math.cos(aci(Math.atan2(q.x - d.x, q.z - d.z) - y.yon))) ** 2
         );
       });
@@ -532,6 +538,8 @@ export class Yayalar {
     const { ag } = this;
     if (!this.dolu.length) return;
     this.hak = 1;
+    this.an += dt;
+    if (this.gecmez.size > 400) this.gecmez.clear();
     for (const y of this.liste) {
       if (y.uyku) continue;
       if (y.yukSure !== undefined && (y.yukSure -= dt) <= 0) y.yuk = y.yukSure = undefined;
@@ -573,7 +581,12 @@ export class Yayalar {
         [hx, hz] = yanda === undefined ? [l.x, l.z] : yer(yanda);
         // Lider durunca yaninda durur; geride kalinca adimini acar
         hedefHiz = Math.max(0, Math.min(y.dogal * 1.45, l.hiz + geri * 1.1));
+        // Lider donup dolaniyorsa da uzakta kalmaz
+        if (lu > 3) hedefHiz = Math.max(hedefHiz, y.dogal * 0.9);
         if (l.hiz < 0.1 && lu < 1.1) hedefHiz = 0;
+        // Arkadasi iceride ya da bir isle ugrasiyorken yakininda bekler
+        if ((l.ugrak || l.hal === "dur") && y.hiz < 0.1 && this.saat !== undefined)
+          y.eylem = Math.floor(y.yan * 1e4) % 2 ? "telefon" : "bekle";
       } else if (Math.hypot(hx - y.x, hz - y.z) < 0.55 && y.hal === "yuru" && birlikte) [y.son, y.hedef] = [l.son, l.hedef];
       else if (Math.hypot(hx - y.x, hz - y.z) < 0.55 && y.hal === "yuru") {
         this.sonraki(y);
@@ -726,9 +739,11 @@ export class Yayalar {
       if (hedefHiz === 0 && y.hiz < 0.05) y.hiz = 0;
       let nx = y.x + Math.sin(y.yon) * y.hiz * dt,
         nz = y.z + Math.cos(y.yon) * y.hiz * dt;
-      const kac = y.hal === "kac";
+      const kac = y.hal === "kac",
+        // Bir esyanin icinde kalmis yaya (yeni gelen kutu, kalkilan bank) kilitlenmez, yoluna cikar
+        icinde = ag.dolu(y.x, y.z, 0.16);
       const olmaz = (x: number, z: number) =>
-        ag.dolu(x, z, 0.16) ||
+        (!icinde && ag.dolu(x, z, 0.16)) ||
         (!kac && !yolda && !g && !(y.yanYol && y.yanSure > 0) && ag.asfaltta(x, z)) ||
         this.liste.some((o) => {
           if (o === y) return false;
@@ -796,9 +811,15 @@ export class Yayalar {
         if (y.takili > 1.6) {
           y.takili = 0;
           const t = y.son;
-          if (t >= 0 && !yolda) {
-            y.son = y.hedef;
-            y.hedef = t;
+          if (Math.abs(y.yan) > 0.12 && !yolda)
+            y.yan *= 0.2; // once yolun ortasindan dener
+          else if (t >= 0 && !yolda) {
+            this.gecmez.set(t < y.hedef ? `${t},${y.hedef}` : `${y.hedef},${t}`, this.an + 90);
+            const q = ag.dugum[t];
+            y.varis = y.yol = undefined;
+            // Arkadasinin ardindan uzaga dusmusse iki dugum de ulasilmazdir: en yakin acik dugume doner
+            if (q && Math.hypot(q.x - y.x, q.z - y.z) > 4.5) this.don(y, y.hedef);
+            else [y.son, y.hedef] = [y.hedef, t];
           } else if (!yolda) this.don(y, y.hedef);
         }
       } else y.takili = Math.max(0, y.takili - dt * 0.5);

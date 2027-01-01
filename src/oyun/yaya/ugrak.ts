@@ -97,7 +97,8 @@ export const duraklar = (l: { x: number; z: number; aci: number }[]): UgrakYeri[
 export const banklar = (l: number[], cins: Cins = "park"): UgrakYeri[] =>
   Array.from({ length: l.length / 3 }, (_, i) => {
     const [x, z, yon] = l.slice(i * 3, i * 3 + 3);
-    return { tur: "bank", cins, x: x + Math.sin(yon) * 0.62, z: z + Math.cos(yon) * 0.62, ix: x, iz: z, yon };
+    const o = cins === "park" ? 1.05 : 0.62;
+    return { tur: "bank", cins, x: x + Math.sin(yon) * o, z: z + Math.cos(yon) * o, ix: x, iz: z, yon };
   });
 /** Sadirvanin cevresi: cemaat ikiserli bekler, ortaya bakar. */
 export const avlular = (l: Nokta[]): UgrakYeri[] =>

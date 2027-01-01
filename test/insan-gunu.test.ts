@@ -87,7 +87,7 @@ for (const [no, [ad, x, z, gun]] of YERLER.entries())
             if (p.ugrak?.oda !== undefined && p.asama === 2 && p.ugrak.yol)
               expect(q.odalar(p.x, p.z, 12).some((o) => odada(o.p, o.oda, p.x, p.z))).toBe(true);
             const s = yeri[i];
-            if (Math.hypot(s.x - p.x, s.z - p.z) > 0.7 || p.asama === 2 || p.hal === "dur" || p.hal === "bekle")
+            if (Math.hypot(s.x - p.x, s.z - p.z) > 0.7 || p.asama === 2 || p.eylem || p.hal === "dur" || p.hal === "bekle")
               yeri[i] = { x: p.x, z: p.z, t: 0 };
             else if ((s.t += DT * 15) > 15) {
               takilan++;

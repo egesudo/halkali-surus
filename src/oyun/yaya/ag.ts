@@ -26,6 +26,7 @@ export interface Gecit {
   a: number;
   g: number;
   uc: [number, number];
+  /** Cizgisiz ara sokak gecisi. */ serbest?: boolean;
 }
 /** Yolun kiyisinda ugranan yer: girilip cikilan kapi, beklenen durak, oturulan bank, bakilan vitrin, toplanilan avlu. */
 export interface UgrakYeri {
@@ -61,7 +62,13 @@ export const egimHizi = (egim: number) => Math.max(0.5, 1 - (egim > 0 ? 2 : -1) 
 export const ayniKat = (a?: number, b?: number) => Math.abs((a ?? 0) - (b ?? 0)) < 2;
 export type Eylem = "otur" | "konus" | "dinle" | "telefon" | "telefonda" | "bekle" | "bak";
 /** Kaldirim agi uzerinde en kisa yol: `bas`tan sonraki dugumler. Ulasilamazsa ya da `sinir` dugumu asarsa undefined. */
-export function yolBul(ag: Pick<YayaAgi, "dugum">, bas: number, son: number, sinir = 1600): number[] | undefined {
+export function yolBul(
+  ag: Pick<YayaAgi, "dugum">,
+  bas: number,
+  son: number,
+  sinir = 1600,
+  kapali?: (a: number, b: number) => boolean,
+): number[] | undefined {
   const D = ag.dugum,
     h = D[son];
   if (!h || !D[bas]) return;
@@ -83,7 +90,7 @@ export function yolBul(ag: Pick<YayaAgi, "dugum">, bas: number, son: number, sin
     const d = D[i];
     for (const k of d.k) {
       const q = D[k];
-      if (!q || bitti.has(k)) continue;
+      if (!q || bitti.has(k) || kapali?.(i, k)) continue;
       const t = g.get(i)! + Math.hypot(q.x - d.x, q.z - d.z);
       if (t >= (g.get(k) ?? Infinity)) continue;
       g.set(k, t);
@@ -147,6 +154,86 @@ function arala(p: Nokta[], m: number): Nokta[] {
   }
   return r;
 }
+/** Cizgili gecit az oldugundan kaldirimlar ada ada kalir; insanlar ara sokakta karsiya dosdogru gecer. */
+const SERBEST_SINIF = 2,
+  SERBEST_EN = 11.5,
+  SERBEST_ARA = 42;
+function serbestGec(
+  parcalar: (Parca & { ad: string })[],
+  d: Dugum[],
+  gecit: Gecit[],
+  y: Pick<YayaAgi, "asfaltta" | "dolu">,
+  cevre: (x: number, z: number, r: number) => number[],
+  bagla: (a: number, b: number) => void,
+) {
+  const uclu = new Set(gecit.flatMap((g) => g.uc)),
+    ust = d.map((_, i) => i),
+    bul = (i: number): number => {
+      while (ust[i] !== i) i = ust[i] = ust[ust[i]];
+      return i;
+    },
+    yol = parcalar.flatMap((p) =>
+      (p.y ?? [])
+        .filter((q) => q.s <= 5)
+        .flatMap((q) =>
+          Array.from({ length: q.p.length / 2 - 1 }, (_, i) => ({
+            a: [q.p[i * 2] / 10, q.p[i * 2 + 1] / 10] as Nokta,
+            b: [q.p[i * 2 + 2] / 10, q.p[i * 2 + 3] / 10] as Nokta,
+            olur: q.s >= SERBEST_SINIF && q.k === 0,
+          })),
+        ),
+    );
+  d.forEach((q, i) => q.k.forEach((k) => (ust[bul(i)] = bul(k))));
+  const aday: [L: number, i: number, j: number][] = [];
+  d.forEach((q, i) => {
+    if (uclu.has(i) || !q.k.length) return;
+    for (const j of cevre(q.x, q.z, SERBEST_EN)) {
+      const r = d[j];
+      if (j <= i || uclu.has(j) || !r.k.length || q.k.includes(j)) continue;
+      const L = Math.hypot(r.x - q.x, r.z - q.z);
+      if (L > 4.5) aday.push([L, i, j]);
+    }
+  });
+  aday.sort((a, b) => a[0] - b[0]);
+  const orta = gecit.map((g) => g.p);
+  for (const [L, i, j] of aday) {
+    if (uclu.has(i) || uclu.has(j)) continue;
+    const [a, b] = [d[i], d[j]],
+      m: Nokta = [(a.x + b.x) / 2, (a.z + b.z) / 2],
+      ada = bul(i) !== bul(j);
+    if (orta.some((q) => uzaklik(q, m) < (ada ? 9 : SERBEST_ARA))) continue;
+    let asfalt = 0,
+      gecer = y.asfaltta(m[0], m[1]);
+    const n = Math.ceil(L / 0.4);
+    for (let t = 0; gecer && t <= n; t++) {
+      const x = a.x + ((b.x - a.x) * t) / n,
+        z = a.z + ((b.z - a.z) * t) / n;
+      if (y.dolu(x, z, 0.3)) gecer = false;
+      if (y.asfaltta(x, z)) asfalt++;
+    }
+    if (!gecer || asfalt < n * 0.5) continue;
+    // Yalniz ara sokak: caddede, koprude, baglanti yolunda karsiya cizgiden gecilir
+    let en = 9,
+      olur = false,
+      yon = 0;
+    for (const s of yol) {
+      const l = uzaklik(s.a, s.b) || 1,
+        t = Math.max(0, Math.min(1, ((m[0] - s.a[0]) * (s.b[0] - s.a[0]) + (m[1] - s.a[1]) * (s.b[1] - s.a[1])) / l / l)),
+        u = Math.hypot(s.a[0] + (s.b[0] - s.a[0]) * t - m[0], s.a[1] + (s.b[1] - s.a[1]) * t - m[1]);
+      if (u < en) {
+        en = u;
+        olur = s.olur;
+        yon = Math.abs(((s.b[0] - s.a[0]) * (b.x - a.x) + (s.b[1] - s.a[1]) * (b.z - a.z)) / l / L);
+      }
+    }
+    if (!olur || yon > 0.45) continue;
+    bagla(i, j);
+    gecit.push({ p: m, a: Math.atan2(-(b.x - a.x), b.z - a.z), g: L - 2.4, uc: [i, j], serbest: true });
+    uclu.add(i).add(j);
+    ust[bul(i)] = bul(j);
+    orta.push(m);
+  }
+}
 /** Yuruyus cizgisi bordurun 1,2 m icinden gecer; gecitler karsi kaldirima baglar. */
 export function yayaAgi(
   parcalar: (Parca & { ad: string })[],
@@ -179,8 +266,9 @@ export function yayaAgi(
   };
   const cevre = (x: number, z: number, r: number) => {
     const l: [number, number][] = [];
-    for (let u = -1; u <= 1; u++)
-      for (let v = -1; v <= 1; v++)
+    const K = Math.ceil(r / 6);
+    for (let u = -K; u <= K; u++)
+      for (let v = -K; v <= K; v++)
         for (const i of izgara.get(an(x + u * 6, z + v * 6)) ?? []) {
           const m = Math.hypot(d[i].x - x, d[i].z - z);
           if (m <= r) l.push([m, i]);
@@ -267,10 +355,14 @@ export function yayaAgi(
       bagla(uc[0], uc[1]);
       gecit.push({ p: m, a: c.a, g, uc: [uc[0], uc[1]] });
     }
+  serbestGec(parcalar, d, gecit, y, cevre, bagla);
   const uclar = new Set(gecit.flatMap((g) => g.uc)),
     ugrak = yerler.flatMap((q): Ugrak[] => {
       if (!uygun(q.x, q.z, 0.25)) return [];
-      const n = cevre(q.x, q.z, 6).find((j) => !uclar.has(j) && d[j].k.length && acik(q, d[j]));
+      // Avlu ve park banki kaldirimdan uzakta olabilir: arada duvar ve yol yoksa oraya yurunur
+      const n = cevre(q.x, q.z, q.tur === "avlu" || (q.tur === "bank" && q.cins === "park") ? 17 : 6).find(
+        (j) => !uclar.has(j) && d[j].k.length && acik(q, d[j]),
+      );
       return n === undefined ? [] : [{ ...q, n }];
     });
   return { dugum: d, gecit, ugrak, ...y };
