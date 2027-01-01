@@ -60,6 +60,7 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
   };
   const dizin = async () => {
     b.rehber.dizin = await dene(() => json<DizinKaydi[]>(`${kok}harita/dizin.json`, sinyal), sinyal);
+    b.defter.dizinKoy(b.rehber.dizin);
   };
   const tasitlar = async () => {
     const g = await TasitModelleri.yukle(kok, d, sinyal);

@@ -9,7 +9,11 @@ const OK = 9,
   ARA = 9,
   /** Rotadan bu kadar uzaklasip bu kadar kalinca yeniden hesaplanir: m, sn. */ SAPMA = 35,
   SAPMA_SURESI = 3,
-  SOKAK = kamuTur("Sokak");
+  SOKAK = kamuTur("Sokak"),
+  /** Kapisi tek nokta olmayan yerler daha uzaktan taninir. */ GENIS = new Set(
+    (["Park", "Meydan", "Üniversite", "Hastane", "İstasyon", "Spor sahası"] as const).map(kamuTur),
+  ),
+  GENIS_PAY = 2.6;
 /** Ok ucu: yola yatik, burnu +z. */
 function okGeo() {
   const s = new THREE.Shape(
@@ -36,16 +40,21 @@ export function kapiyaTasi(l: DizinKaydi[], ad: string, x: number, z: number): D
   if (s) [s[2], s[3]] = [x, z];
   return s;
 }
-/** Oyuncunun tanidigi yer: yurürken 11 m, yavas araçtan 18 m. */
+/** Oyuncunun tanidigi yer: yurürken 11 m, yavas araçtan 18 m; park ve kampus gibi genis yerler daha uzaktan. */
 export function yerTani(l: DizinKaydi[], x: number, z: number, r: number): DizinKaydi | undefined {
   let en = r,
-    s: DizinKaydi | undefined;
+    enGenis = r * GENIS_PAY,
+    s: DizinKaydi | undefined,
+    g: DizinKaydi | undefined;
   for (const k of l) {
-    if (k[1] === SOKAK || Math.abs(k[2] - x) > en) continue;
+    if (k[1] === SOKAK || Math.abs(k[2] - x) > r * GENIS_PAY) continue;
     const u = Math.hypot(k[2] - x, k[3] - z);
-    if (u < en) [en, s] = [u, k];
+    if (GENIS.has(k[1])) {
+      if (u < enGenis) [enGenis, g] = [u, k];
+    } else if (u < en) [en, s] = [u, k];
   }
-  return s;
+  // Parkin icindeki dukkan once gelir
+  return s ?? g;
 }
 
 export class Rehber {
@@ -87,6 +96,10 @@ export class Rehber {
       (this.ok.material as THREE.Material).dispose();
       this.ok.dispose();
     });
+  }
+  /** Onunde durulan yerin adi. */
+  get burasi() {
+    return this.yer?.[0];
   }
   get rota(): Rota | undefined {
     return this.iz?.r;
@@ -147,7 +160,7 @@ export class Rehber {
         y = v < 25 ? yerTani(this.dizin, x, z, oy.arac ? 18 : 11) : undefined;
       if (y !== this.yer) {
         this.yer = y;
-        bildir({ yer: y && { ad: y[0], tur: DIZIN_TUR[y[1]] } });
+        bildir({ yer: y && { ad: y[0], tur: DIZIN_TUR[y[1]], yeni: this.b.defter.yerGor(y) } });
       }
     }
     if (!this.hedef || !this.iz) return;
@@ -155,7 +168,9 @@ export class Rehber {
     if (this.arac !== !!oy.arac && !this.hesapla()) return void this.birak();
     const d = this.iz.guncelle(x, z);
     if (d.vardi) {
-      const { ad } = this.hedef;
+      const { ad } = this.hedef,
+        y = this.dizin.find((k) => k[0] === ad && Math.hypot(k[2] - this.hedef!.x, k[3] - this.hedef!.z) < 2);
+      if (y) this.b.defter.yerGor(y);
       this.birak();
       return ad;
     }

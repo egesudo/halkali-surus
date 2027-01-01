@@ -26,6 +26,7 @@ import { isikDurumu, Zaman } from "../zaman";
 import { mevsimKur } from "./mevsim";
 import { Yolculuk } from "./yolculuk";
 import { Etkilesim } from "./etkilesim";
+import { Defter } from "../defter";
 import { Rehber } from "./rehber";
 import type { Baglam, Devam, Durum } from "./baglam";
 
@@ -217,6 +218,7 @@ export async function kur(
     zaman,
     hava,
     mevsim,
+    defter: new Defter(),
     girdi,
     kol: new OyunKolu(girdi),
     bildir,

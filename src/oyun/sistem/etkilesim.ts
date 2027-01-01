@@ -89,6 +89,7 @@ export class Etkilesim {
       this.al("cay");
       return "Çayın geldi, afiyet olsun";
     }
+    if (y.tur === "koltuk" || !y.oda) b.defter.an(y.oda ? "berber" : "bank");
     return y.tur === "koltuk" ? "Sıhhatler olsun" : "";
   }
   kalk() {
@@ -116,6 +117,7 @@ export class Etkilesim {
     this.elde = undefined;
   }
   private al(ad: Ikram) {
+    this.b.defter.an(ad);
     const o = this.b.oturma;
     this.birakEl();
     this.b.oturma = o;

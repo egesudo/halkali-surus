@@ -36,6 +36,7 @@ export default function YolTarifi({ yol, yer, birak }: Pick<Durum, "yol" | "yer"
         <p className={s.yer} role="status">
           <b>{yer.ad}</b>
           <span>{yer.tur}</span>
+          {yer.yeni && <em>Deftere girdi</em>}
         </p>
       )}
     </>

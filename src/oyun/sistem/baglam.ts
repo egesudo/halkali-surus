@@ -15,6 +15,7 @@ import type { GeceIsiklari } from "../goruntu/gece";
 import type { GirdiOkuyucu } from "../girdi/girdi";
 import type { OyunKolu } from "../girdi/oyun-kolu";
 import type { Yogunluk } from "../ayarlar";
+import type { Defter } from "../defter";
 import type { Hava, HavaHali } from "../hava";
 import type { MevsimHali } from "../mevsim";
 import type { Isik } from "../goruntu/isik";
@@ -47,12 +48,12 @@ export interface Durum {
   oneri?: string;
   uyari?: string;
   sessiz?: boolean;
-  /** Onunden gecilen gercek yer. */ yer?: { ad: string; tur: string };
+  /** Onunden gecilen gercek yer. */ yer?: { ad: string; tur: string; /** Ilk kez goruldu. */ yeni?: boolean };
   /** Yol tarifi; varinca bosalir. */
   yol?: { metin: string; sokak?: string; tur: Donus; hedef: string; kalan: number };
   saat?: string;
   /** Yeni acilan pencere; kapaninca bosalir. */
-  pencere?: "harita" | "ayar";
+  pencere?: "harita" | "ayar" | "defter";
   /** Harita resmi hazir. */
   harita?: boolean;
   /** Ekran karti baglami koptu: oyun yeniden kurulmali. */
@@ -124,6 +125,8 @@ export interface Baglam {
   /** Oturan oyuncunun yeri; ayaktayken bos. */
   oturma?: { x: number; y: number; z: number; yon: number };
   rehber: Rehber;
+  defter: Defter;
+  /** Siradaki kare deftere fotograf olarak girer. */ fotoIste?: boolean;
   etkilesim: Etkilesim;
   /** Oyuncunun yolcu oldugu otobus, minibus, taksi. */ yolculuk: Yolculuk;
   ambulans?: AmbulansGorseli;
