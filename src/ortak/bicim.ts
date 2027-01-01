@@ -44,7 +44,7 @@ export interface NoktaKaydi {
   p: [number, number];
   ad?: string;
 }
-export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "toprak" | "saha" | "su";
+export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "toprak" | "saha" | "su";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
 export interface ZeminKaydi {
   m: ZeminTuru;
@@ -56,7 +56,7 @@ export interface GecitKaydi {
   a: number;
   g: number;
 }
-/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi), sonra parcanin kosesinden cm olarak x, z. */
+/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi, 2 duvar ustu parmaklik), sonra parcanin kosesinden cm olarak x, z. */
 export type CizgiKaydi = number[];
 /** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
 export interface Parca {

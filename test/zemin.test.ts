@@ -48,8 +48,8 @@ const P = zeminKur(yollar, [], [], [[60, 125]]),
   z = P.get("0_0")!;
 
 test("yuzeyler parcayi bosluksuz ve ust uste binmeden kaplar", () => {
-  expect(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim")).toBeCloseTo(62500, -2);
-  expect(Math.abs(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim") - 62500)).toBeLessThan(5);
+  expect(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim", "arsa", "dokme")).toBeCloseTo(62500, -2);
+  expect(Math.abs(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim", "arsa", "dokme") - 62500)).toBeLessThan(5);
 });
 test("yol eni dogru; kaldirim yolun ustune tasmaz; kose yuvarlak", () => {
   expect(var_(z.z, "asfalt", [30, 127.9])).toBe(true);
@@ -181,7 +181,7 @@ test("sik dokuda bina araligi avludur, kaldirim kenarina bahce duvari gelir; duk
       [],
     ).get("0_0")!;
   expect(var_(q.z, "avlu", [62, 143])).toBe(true);
-  expect(var_(q.z, "cim", [110, 143])).toBe(true);
+  expect(var_(q.z, "arsa", [110, 143])).toBe(true);
   const duvar = q.w
     .filter((c) => c[0] === 0)
     .flatMap((c) =>
@@ -193,3 +193,42 @@ test("sik dokuda bina araligi avludur, kaldirim kenarina bahce duvari gelir; duk
   expect(duvar.length).toBeGreaterThan(0);
   expect(duvar.every((x) => x < 125 || x > 180)).toBe(true);
 });
+
+test("okul avlusu beton, site bahcesi cim; parmaklik alanin kenarinda, yolda ve binada degil, kapisi var", () => {
+  const kare = (x: number, z: number, a: number): Nokta[] => [
+      [x, z],
+      [x + a, z],
+      [x + a, z + a],
+      [x, z + a],
+    ],
+    okul = { kimlik: 9, tur: "kamu", p: kare(40, 150, 20), delik: [], taban: 0, h: 12, yerler: [] } as unknown as Bina,
+    q = zeminKur(
+      [
+        yol(1, [
+          [-50, 125],
+          [300, 125],
+        ]),
+      ],
+      [okul],
+      [
+        { t: "sert", p: kare(20, 120, 80), cit: true },
+        { t: "bakimli", p: kare(140, 140, 80), cit: true },
+        { t: "yesil", p: kare(150, 150, 20) },
+      ],
+      [],
+    ).get("0_0")!;
+  expect(var_(q.z, "dokme", [90, 190])).toBe(true);
+  expect(var_(q.z, "cim", [200, 200])).toBe(true);
+  expect(var_(q.z, "arsa", [120, 200])).toBe(true);
+  const cit = q.w.filter((c) => c[0] === 2).map((c) => halka2(c.slice(1)));
+  expect(cit.length).toBeGreaterThan(4);
+  const boy = cit.reduce((t, l) => t + l.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - l[i][0], b[1] - l[i][1]), 0), 0);
+  expect(boy).toBeGreaterThan(400);
+  expect(boy).toBeLessThan(610);
+  for (const l of cit)
+    for (const k of l) {
+      expect(k[1] < 121 || k[1] > 129).toBe(true);
+      expect(icinde(k, okul.p)).toBe(false);
+    }
+});
+const halka2 = (r: number[]): Nokta[] => Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2] / 100, r[i * 2 + 1] / 100]);

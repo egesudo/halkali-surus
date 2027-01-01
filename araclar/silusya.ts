@@ -86,6 +86,8 @@ const RENK = {
   otopark: "#6f6e6b",
   toprak: "#8d7f66",
   peron: "#a5a199",
+  sert: "#8b8982",
+  bakimli: "#76805a",
 };
 export async function zeminResmi(yollar: Yol[], yuzey: Yuzey[], s: Silusya, en = 2048): Promise<Buffer> {
   const w = s.x1 - s.x0,

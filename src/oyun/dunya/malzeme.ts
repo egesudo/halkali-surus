@@ -20,6 +20,9 @@ export interface Malzemeler {
   yaya: THREE.Material;
   avlu: THREE.Material;
   cim: THREE.Material;
+  arsa: THREE.Material;
+  dokme: THREE.Material;
+  /** Duvar ustu demir parmaklik. */ citle: THREE.Material;
   toprak: THREE.Material;
   saha: THREE.Material;
   su: THREE.Material;
@@ -57,6 +60,9 @@ export function bosMalzemeler(): Malzemeler {
     yaya: d(0x9c9488),
     avlu: d(0x8f8c85),
     cim: d(0x6d7348),
+    arsa: d(0x857a58),
+    dokme: d(0x9a9891),
+    citle: d(0x2d3133, 0.6, { side: THREE.DoubleSide }),
     toprak: d(0x8d7a5f),
     saha: d(0x4f7f56),
     su: d(0x35525a, 0.1),
@@ -193,8 +199,10 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   doku("avlu", "kilit_tas", 0xbdbbb5, 0.9);
   doku("bordur", "beton", 0xe2ddd2, 0.8);
   // Su birikintisi yalniz sert zeminde olusur
-  for (const k of ["asfalt", "kaldirim", "yaya", "avlu", "yama"] as const) S(k).userData.suTutar = true;
+  for (const k of ["asfalt", "kaldirim", "yaya", "avlu", "dokme", "yama"] as const) S(k).userData.suTutar = true;
   doku("cim", "toprak", 0x8fb26a, 1, 1.35);
+  doku("arsa", "toprak", 0xa49673, 1, 1.35);
+  doku("dokme", "beton", 0xb5b2aa, 0.9);
   doku("siva", "siva", 0xf2f6ff, 0.8, SIVA_ISIK);
   doku("beton", "beton", 0xffffff, 0.8);
   doku("kiremit", "kiremit", 0xe8d8cc);
@@ -248,6 +256,19 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.228,.215),(1.-smoothstep(0.,.5,
     CIM_GLSL,
   );
   leke("toprak");
+  // Bos arsa: kuru ot, toprak ve moloz lekeleri
+  ekle(
+    S("arsa"),
+    "arsa",
+    "{vec2 p=vDunya.xz;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),a=fb(p*.11+20.),b=fb(p*.6+3.),t=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;vec3 c=mix(cimRengi(p),vec3(.20,.17,.085),.45)*(.5+1.6*l+.55*t);diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.5*b),c,smoothstep(.40,.58,a*.65+b*.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.32,.30)*(.6+.8*t),smoothstep(.66,.74,fb(p*.27+90.))*.7);}",
+    CIM_GLSL,
+  );
+  // Dokme beton: 4 metrelik anolar, catlak ve yag lekesi
+  ekle(
+    S("dokme"),
+    "dokme",
+    "{vec2 p=vDunya.xz,c=p/4.,f=fwidth(c),e=abs(fract(c)-.5);float b=fb(p*.14),o=fb(p*.9),s=1.-smoothstep(.1,.4,max(f.x,f.y));diffuseColor.rgb*=(.62+.42*b+.22*o)*(.93+.1*hs(floor(c)));diffuseColor.rgb*=mix(1.,mix(.55,1.,smoothstep(.498,.490,max(e.x,e.y))),s);diffuseColor.rgb*=1.-.35*smoothstep(.68,.80,fb(p*.5+55.));}",
+  );
   {
     const c = S("cim"),
       once = c.onBeforeCompile;
@@ -337,6 +358,13 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
   if (typeof document === "undefined") return { ...m, hazir: Promise.all(bekleyen).then(() => {}), kapat() {} };
 
   const rast = (i: number, t: number) => sabitRastgele(i, t);
+  const citD = tuval(128, 128, (c, w, h) => {
+    c.fillStyle = "#fff";
+    for (let i = 0; i < 8; i++) c.fillRect(i * 16 + 6, 6, 4, h - 6);
+    for (const y of [14, 110]) c.fillRect(0, y, w, 7);
+  });
+  citD.wrapS = THREE.RepeatWrapping;
+  Object.assign(S("citle"), { map: citD, alphaTest: 0.35 });
   const izD = tuval(256, 64, (c, w, h) => {
     for (let x = 0; x < w; x++) {
       const u = x / w,

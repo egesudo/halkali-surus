@@ -50,6 +50,8 @@ const KARE: Record<ZeminTuru, number> = {
   yaya: 1.6,
   avlu: 1.7,
   cim: 3,
+  arsa: 3,
+  dokme: 4,
   toprak: 3,
   saha: 3,
   su: 8,
@@ -294,7 +296,7 @@ export function yolKur(
       yasla(y, arazi);
       if (!yalnizKot)
         koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true });
-      carp(y, t === "asfalt" ? 1 : t === "cim" ? 2 : t === "toprak" ? 3 : 0);
+      carp(y, t === "asfalt" ? 1 : t === "cim" ? 2 : t === "toprak" || t === "arsa" ? 3 : 0);
     }
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {

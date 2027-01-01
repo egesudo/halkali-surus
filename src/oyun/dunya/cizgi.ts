@@ -48,8 +48,42 @@ function levhaDuvar(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: numbe
   return g;
 }
 
+/** Cizgi boyunca tek yuzlu, iki yani gorunen parmaklik; u metre basina bir doku karesi. */
+function parmaklik(l: Nokta[], y: (q: Nokta) => number, alt: number, ust: number) {
+  const k: number[] = [],
+    n: number[] = [],
+    uv: number[] = [];
+  let u = 0;
+  for (let i = 1; i < l.length; i++) {
+    const [a, b] = [l[i - 1], l[i]],
+      L = uzaklik(a, b);
+    if (L < 0.05) continue;
+    const m = [-(b[1] - a[1]) / L, 0, (b[0] - a[0]) / L],
+      [ya, yb] = [y(a), y(b)];
+    for (const [q, h, s, t] of [
+      [a, ya + alt, u, 0],
+      [b, yb + alt, u + L, 0],
+      [b, yb + ust, u + L, 1],
+      [a, ya + alt, u, 0],
+      [b, yb + ust, u + L, 1],
+      [a, ya + ust, u, 1],
+    ] as [Nokta, number, number, number][]) {
+      k.push(q[0], h, q[1]);
+      n.push(...m);
+      uv.push(s, t);
+    }
+    u += L;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(k, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+
 export interface CizgiSonucu {
   tas: THREE.BufferGeometry[];
+  /** Parmaklik yuzeyleri, dokusu alfa kesimli. */ cit: THREE.BufferGeometry[];
   /** Carpisma: dikey yuzler, ucgen. */ duvar: { k: number[]; s: number[] };
 }
 /** w: haritanin yer cizgileri; X, Z parcanin kosesi. */
@@ -60,7 +94,7 @@ export function cizgiKur(
   kot: (x: number, z: number) => number,
   arazi: (x: number, z: number) => number = () => 0,
 ): CizgiSonucu {
-  const s: CizgiSonucu = { tas: [], duvar: { k: [], s: [] } },
+  const s: CizgiSonucu = { tas: [], cit: [], duvar: { k: [], s: [] } },
     y = (q: Nokta) => {
       const h = kot(q[0], q[1]);
       return arazi(q[0], q[1]) + (Number.isFinite(h) && h > -0.3 && h < 1 ? h : 0.12);
@@ -90,6 +124,21 @@ export function cizgiKur(
         levhaDuvar(l, y, -0.4, 1.95, 0.06, PERDE[Math.floor(r(0) * PERDE.length)]),
         levhaDuvar(l, y, 1.95, H, 0.09, BEYAZ),
       );
+    } else if (c[0] === 2) {
+      // Alcak duvar, ustunde demir parmaklik; iki ucta kapi babasi
+      const renk = SIVA[Math.floor(r(0) * SIVA.length)],
+        al = 0.45 + 0.25 * r(1);
+      H = al + 1.25;
+      s.tas.push(levhaDuvar(l, y, -0.4, al, 0.22, renk), levhaDuvar(l, y, al, al + 0.05, 0.3, KAPAK));
+      s.cit.push(parmaklik(l, y, al + 0.05, H));
+      for (const [q, t] of [
+        [l[0], l[1]],
+        [l.at(-1)!, l.at(-2)!],
+      ]) {
+        const L = uzaklik(q, t) || 1,
+          v: Nokta = [q[0] + ((t[0] - q[0]) / L) * 0.38, q[1] + ((t[1] - q[1]) / L) * 0.38];
+        s.tas.push(levhaDuvar([q, v], y, -0.4, H + 0.2, 0.4, renk), levhaDuvar([q, v], y, H + 0.2, H + 0.27, 0.48, KAPAK));
+      }
     } else {
       H = 0.55 + 0.6 * r(1);
       s.tas.push(

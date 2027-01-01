@@ -124,11 +124,11 @@ export function esyaPlani(
   for (const p of parcalar) {
     const [X, Z] = p.ad.split("_").map((v) => Number(v) * 250);
     for (const z of p.z ?? [])
-      if (z.m === "cim")
+      if (z.m === "cim" || z.m === "arsa")
         for (let i = 0; i < z.r[0].length; i += 3 * 5) {
           const q: Nokta = [X + z.r[0][i] / 100, Z + z.r[0][i + 1] / 100],
             r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
-          if (r > 0.45) continue;
+          if (r > (z.m === "cim" ? 0.45 : 0.13)) continue;
           const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
           if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18, 7)) {
             e.agac.push([k[0], k[1], 1.05 + r, r * 20, sabitRastgele(Math.round(q[0] * 3 + q[1]), 8) < 0.3 ? 1 : 0]);

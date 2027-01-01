@@ -32,6 +32,17 @@ export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.railway === "platform") return "peron";
 }
 
+/** Ozel bir alani olmayan yerin zemini: okul, carsi ve sanayi beton; site ve kampus bahce. */
+export function avluTuru(t: Record<string, string>, m2: number): { t: "sert" | "bakimli"; cit: boolean } | undefined {
+  if (t.building) return;
+  if (["school", "kindergarten"].includes(t.amenity)) return { t: "sert", cit: true };
+  if (["commercial", "retail", "industrial", "garages"].includes(t.landuse)) return { t: "sert", cit: false };
+  if (["university", "college", "hospital"].includes(t.amenity)) return { t: "bakimli", cit: true };
+  if (["religious", "recreation_ground", "cemetery"].includes(t.landuse)) return { t: "bakimli", cit: t.landuse === "cemetery" };
+  if (t.leisure === "sports_centre") return { t: "sert", cit: false };
+  if (t.landuse === "residential" && (t.name || m2 < 80_000)) return { t: "bakimli", cit: !!t.name && m2 < 150_000 };
+}
+
 function noktaTuru(t: Record<string, string>): NoktaTuru | undefined {
   if (t.natural === "tree") return "agac";
   if (t.highway === "traffic_signals") return "isik";

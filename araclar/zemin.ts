@@ -13,8 +13,9 @@ export interface ZeminParcasi {
   w: CizgiKaydi[];
 }
 export interface Yuzey {
-  t: AlanTuru;
+  /** sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi. */ t: AlanTuru | "sert" | "bakimli";
   p: Nokta[];
+  /** Cevresi duvar ve parmaklikla cevrili. */ cit?: boolean;
 }
 type Y = { X: number; Y: number }[];
 type Yollar = Y[];
@@ -224,8 +225,18 @@ export function kapiAc(p: Nokta[], boy: (i: number) => number, ara: number): Nok
   if (dolu) son.push(l);
   return son.filter((q) => q.slice(1).reduce((t, r, k) => t + uzaklik(q[k], r), 0) > 1.4);
 }
-/** Kaldirimla avlu arasindaki bahce duvarlari ve santiyelerin cevresindeki perde. */
-function yerCizgileri(kare: Yollar, K: Yollar, bina: Yollar, avlu: Yollar, santiye: Yollar, delik: Yollar, X: number, Z: number) {
+/** Kaldirimla avlu arasindaki bahce duvarlari, santiyelerin perdesi, okul ve site cevresinin parmakligi. */
+function yerCizgileri(
+  kare: Yollar,
+  K: Yollar,
+  bina: Yollar,
+  avlu: Yollar,
+  santiye: Yollar,
+  delik: Yollar,
+  cit: { alan: Yollar; engel: Yollar },
+  X: number,
+  Z: number,
+) {
   const w: CizgiKaydi[] = [],
     engel = birlestir(ote(bina, 0.7), delik);
   const yaz = (tur: number, l: Yollar, boy: (n: number, i: number) => number, ara: number) => {
@@ -243,6 +254,14 @@ function yerCizgileri(kare: Yollar, K: Yollar, bina: Yollar, avlu: Yollar, santi
       cizgiKes(ote(santiye, -0.4), kare, birlestir(ote(K, 0.2), ote(bina, 0.7))),
       (n, i) => 45 + 40 * sabitRastgele(n, i),
       6,
+    );
+  // Kapi araligi 4 m; yol, yaya yolu ve bina cevresi bos kalir
+  for (const p of cit.alan)
+    yaz(
+      2,
+      cizgiKes([p], kare, birlestir(ote(K, 0.45), ote(bina, 1), cit.engel, delik)),
+      (n, i) => 34 + 26 * sabitRastgele(n, i),
+      4,
     );
   return w;
 }
@@ -401,7 +420,7 @@ export function zeminKur(
           K,
         );
       const dolu = birlestir(K, yaya),
-        tur = (...t: AlanTuru[]) => al.filter((a) => t.includes(a.t)).flatMap((a) => birlestir([cev(a.p)]));
+        tur = (...t: Yuzey["t"][]) => al.filter((a) => t.includes(a.t)).flatMap((a) => birlestir([cev(a.p)]));
       let kalan = cikar(kare(0), dolu);
       const alt: [ZeminTuru, Yollar][] = [];
       for (const [m, p] of [
@@ -410,14 +429,18 @@ export function zeminKur(
         ["toprak", tur("toprak")],
         ["yaya", tur("meydan")],
         ["cim", tur("yesil")],
+        // Okul, carsi ve sanayi avlusu dokme beton
+        ["dokme", tur("sert")],
         // Sik dokuda bina aralari da beton avludur: 32 metreden dar bosluklar kapanir
         ["avlu", birlestir(ote(bina, 6), ote(ote(bina, 16), -12))],
+        ["cim", tur("bakimli")],
       ] as [ZeminTuru, Yollar][])
         if (p.length) {
           alt.push([m, kes(kalan, p)]);
           kalan = cikar(kalan, p);
         }
-      alt.push(["cim", kalan], ["yaya", kes(yaya, kare(0))], ["kaldirim", kes(cikar(K, tas), kare(0))]);
+      // Kalan yer bos arsa
+      alt.push(["arsa", kalan], ["yaya", kes(yaya, kare(0))], ["kaldirim", kes(cikar(K, tas), kare(0))]);
 
       // Dukkanin onune bahce duvari gelmez
       const vitrin = ote(birlestir(bb.filter((b) => b.s && yk(b.k)).map((b) => cev(b.p))), 9);
@@ -428,6 +451,10 @@ export function zeminKur(
         alt.find(([m]) => m === "avlu")?.[1] ?? [],
         tur("toprak"),
         birlestir(delik, vitrin),
+        {
+          alan: al.filter((a) => a.cit).map((a) => cev(a.p)),
+          engel: birlestir(ote(yaya, 0.6), tur("saha", "meydan", "su"), vitrin),
+        },
         X,
         Z,
       );
