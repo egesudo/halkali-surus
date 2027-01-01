@@ -78,6 +78,8 @@ export interface BinaPlani {
   cepheler: Cephe[];
   dukkan: boolean;
   /** Bilinen dukkan turleri, bkz. ortak/dukkan.ts */ dukkanTurleri?: number[];
+  /** Gercek adlari, ayni sirada. */ dukkanAdlari?: (string | 0)[];
+  /** Kamu yapisinin adi. */ ad?: string;
   basamak?: Basamak;
   cati: "kiremit" | "teras";
 }
@@ -329,6 +331,8 @@ export function binaPlani(
       cepheler,
       dukkan,
       ...(dukkan && k.s!.length && { dukkanTurleri: k.s }),
+      ...(dukkan && k.ad && { dukkanAdlari: k.ad }),
+      ...(k.kad && { ad: k.kad }),
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
       cati: ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
     } satisfies BinaPlani as BinaPlani;

@@ -5,7 +5,7 @@ import { ekBinalar, ekOku } from "./ek-bina";
 import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
-import { alanTuru, avluTuru } from "./parcala";
+import { alanTuru, avluTuru, sahaTuru } from "./parcala";
 import odak from "../veri/odak.json";
 import { alan as olcu, izdusur } from "../src/ortak/geo";
 import { araziKur, demOku } from "./arazi";
@@ -28,7 +28,8 @@ export function zeminGirdisi() {
     }),
     ...h.alanlar.flatMap((a) => {
       const t = alanTuru(a.etiket);
-      return t && !a.etiket.building ? [{ t, p: a.p }] : [];
+      const o = sahaTuru(a.etiket);
+      return t && !a.etiket.building ? [{ t, ...(o && { o }), p: a.p }] : [];
     }),
   ];
   const yol = yolKur(h, d),

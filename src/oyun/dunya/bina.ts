@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { AFISLER } from "./dukkan-yuzu";
+import { ACIL, dukkanlari, KAMU, levhaNo } from "./dukkanlar";
 import { icMekan } from "./vitrin";
-import { APARTMANLAR, TABELALAR, tabelaSec, TURLER } from "../../ortak/dukkan";
+import { APARTMANLAR, TABELALAR, TURLER } from "../../ortak/dukkan";
 import { cepheEki } from "./cephe/ek";
 import { KAPLAMA, KURALLAR } from "./cephe/kural";
 import type { Malzemeler } from "./malzeme";
@@ -409,7 +410,6 @@ export function yakinParcala(planlar: BinaPlani[]) {
       vurguAcik = vurgu.clone().lerp(beyaz, 0.55),
       soveRenk = r(29) < 0.7 ? beyaz : vurgu,
       koyuCam = ["isMerkezi", "carsi", "hastane"].includes(p.sinif);
-    let bilinen = 0;
     p.cepheler.forEach((c, ci) => {
       const yon = new THREE.Matrix4().makeBasis(
         new THREE.Vector3(c.u[0], 0, c.u[1]),
@@ -465,11 +465,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
             );
 
       cepheEki(p, c, ci, (x, y, o, w, h, d, k) => ekle("kutu", M(x, y, o, w, h, d), k));
-      let dn = 0,
-        no = 0,
-        n = 0,
-        onceVitrin: Aciklik | undefined,
-        onceki: number | undefined;
+      const dukkani = new Map(dukkanlari(p).flatMap((d) => (d.cephe === ci ? d.vitrinler.map((v) => [v, d] as const) : [])));
       for (const q of c.acikliklar) {
         const x = (q.x0 + q.x1) / 2,
           y = (q.y0 + q.y1) / 2,
@@ -486,43 +482,26 @@ export function yakinParcala(planlar: BinaPlani[]) {
         if (pencere && q.kat > 0 && p.sinif === "yeniApartman" && !c.boyasiz) ekle("sove", M(x, y, o, w, h, 1), soveRenk);
         if (q.t !== "vitrin" && q.t !== "fabrika") ekle("cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
         if (q.t === "vitrin") {
-          // Yan yana iki vitrin tek dukkandir; aradaki duvar genisse ikincisi ayri dukkan olur
-          const ilk = !(onceVitrin && q.x0 > onceVitrin.x1 && q.x0 - onceVitrin.x1 < 0.7 && dn);
-          dn = ilk ? 1 : 0;
-          if (ilk) {
-            n = tabelaSec(
-              sabitRastgele(p.i, 50 + ci * 7 + no),
-              sabitRastgele(p.i, 700 + ci * 7 + no),
-              // Turu bilinen dukkanlar cephenin ilk yerlerindedir
-              p.dukkanTurleri?.[bilinen++],
-              onceki,
-            );
-            no++;
-            onceki = TABELALAR[n][2];
-          }
-          onceVitrin = q;
-          const tur = TABELALAR[n][2];
+          const d = dukkani.get(q)!,
+            n = d.tabela,
+            tur = d.tur;
           ekle(
             "camDukkan",
             M(x, y, o - GIRINTI + 0.02, w, h, 1),
             new THREE.Color(Math.max(0, icMekan(TURLER[tur].ad)) / 255, tur / 255, 0),
           );
           ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
-          if (ilk) {
-            const cift = c.acikliklar.find((d) => d.t === "vitrin" && d.x0 > q.x1 && d.x0 - q.x1 < 0.7),
-              x2 = cift ? cift.x1 : q.x1,
-              W = x2 - q.x0 + 0.3;
+          if (d.vitrinler[0] === q) {
+            const x2 = d.x1,
+              W = x2 - q.x0 + 0.3,
+              no = d.ad ? levhaNo(d.ad, tur) : 0;
             ekle(
-              "tabela",
+              d.ad ? "adTabela" : "tabela",
               M((q.x0 + x2) / 2, Math.min(p.zeminH - 0.26, q.y1 + 0.52), o + 0.1, Math.min(W, 6.4), 0.62, 0.16),
-              new THREE.Color(n / 255, 0, 0),
+              d.ad ? new THREE.Color((no % 256) / 255, Math.floor(no / 256) / 255, 0) : new THREE.Color(n / 255, 0, 0),
             );
-            if (s(6) < (TURLER[TABELALAR[n][2]].yan === "E" ? 1 : 0.55))
-              ekle(
-                "yanTabela",
-                M(q.x0 + 0.08, p.zeminH - 0.36, o + 0.56, 0.09, 0.5, 0.72),
-                new THREE.Color(TABELALAR[n][2] / 255, 0, 0),
-              );
+            if (s(6) < (TURLER[tur].yan === "E" ? 1 : 0.55))
+              ekle("yanTabela", M(q.x0 + 0.08, p.zeminH - 0.36, o + 0.56, 0.09, 0.5, 0.72), new THREE.Color(tur / 255, 0, 0));
             if (s(1) < 0.6)
               ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length]));
           }
@@ -597,6 +576,10 @@ export function yakinParcala(planlar: BinaPlani[]) {
           if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05));
         }
       }
+      kamuLevhasi(p, c, ci, (ad, tur, x, y, w, h) => {
+        const no = levhaNo(ad, tur);
+        ekle("adTabela", M(x, y, 0.1, w, h, 0.14), new THREE.Color((no % 256) / 255, Math.floor(no / 256) / 255, 0));
+      });
       duvarDibi(p, c, ci, ic, kat(0), (ad, x, y, o, w, h, d, renk) => ekle(ad, M(x, y, o, w, h, d), renk));
       if (p.basamak?.cephe === ci)
         for (const [x, y, o, w, h, d] of basamakKutulari(p)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
@@ -714,25 +697,51 @@ export function uzakParcala(planlar: BinaPlani[]) {
   }
   return { cephe, kiremit };
 }
+/** Kamu binasinin adi girisin ustunde; hastanede ayrica ACIL levhasi. Girissiz binada en uzun sokak cephesi. */
+function kamuLevhasi(
+  p: BinaPlani,
+  c: Cephe,
+  ci: number,
+  koy: (ad: string, tur: number, x: number, y: number, w: number, h: number) => void,
+) {
+  if (!p.ad || p.tur !== "kamu" || p.taban) return;
+  const acik = p.cepheler.map((q, i) => ({ q, i })).filter(({ q }) => q.tur !== "bitisik"),
+    giris = acik.find(({ q }) => q.acikliklar.some((a) => a.t === "giris")),
+    ana = giris ?? acik.sort((a, b) => Number(b.q.tur === "sokak") - Number(a.q.tur === "sokak") || b.q.L - a.q.L)[0];
+  if (!ana || ana.i !== ci) return;
+  const g = c.acikliklar.find((a) => a.t === "giris"),
+    w = Math.min(c.L - 0.4, 9, Math.max(3.4, p.ad.length * 0.2)),
+    x = Math.max(w / 2 + 0.2, Math.min(c.L - w / 2 - 0.2, g ? (g.x0 + g.x1) / 2 : c.L / 2)),
+    y = p.zeminH + 0.28;
+  if (w < 2) return;
+  koy(p.ad, KAMU, x, y, w, 0.9);
+  if (p.sinif === "hastane") {
+    const bos = [x - w / 2 - 2, x + w / 2 + 2].find((q) => q > 1.5 && q < c.L - 1.5);
+    if (bos) koy("ACİL", ACIL, bos, y, 2.8, 0.9);
+  }
+}
 /** Bir parca turunun geometrisi, malzemesi ve golge secimi. */
 export function parcaTuru(ad: string, m: Malzemeler) {
   const G = (geoBellek ??= parcaGeometrileri()),
     tab = YAZILI[ad],
     cam = ad === "cam" || ad === "camDukkan";
   return {
-    geo: tab ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi],
-    mt: tab
-      ? m.levha(...tab)
-      : ad === "cam"
-        ? m.cam
-        : ad === "camPano"
-          ? m.saydam
-          : ad === "camDukkan"
-            ? m.camDukkan
-            : ["duvar", "kapali", "kutu"].includes(ad)
-              ? m.parcaSiva
-              : m.parca,
-    golge: ad === "tabela" || GOLGELI.has(ad),
+    geo: tab || ad === "adTabela" ? tabelaGeo : cam ? camGeo : G[ad as ParcaAdi],
+    mt:
+      ad === "adTabela"
+        ? m.adTabela.malzeme
+        : tab
+          ? m.levha(...tab)
+          : ad === "cam"
+            ? m.cam
+            : ad === "camPano"
+              ? m.saydam
+              : ad === "camDukkan"
+                ? m.camDukkan
+                : ["duvar", "kapali", "kutu"].includes(ad)
+                  ? m.parcaSiva
+                  : m.parca,
+    golge: ad === "tabela" || ad === "adTabela" || GOLGELI.has(ad),
   };
 }
 

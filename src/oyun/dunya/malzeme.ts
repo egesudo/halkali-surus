@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { levhaCiz, type LevhaTuru } from "./levha-ciz";
+import { TabelaBellegi } from "./tabela-bellegi";
 import { uzakCepheKur } from "./uzak-cephe";
 import { tuval, type Ciz } from "./tuval";
 import { TURLER } from "../../ortak/dukkan";
@@ -14,6 +15,7 @@ import { sabitRastgele } from "../../ortak/geo";
 
 export type { LevhaTuru };
 export interface Malzemeler {
+  /** Gercek adli tabelalar. */ adTabela: Pick<TabelaBellegi, "malzeme" | "iste">;
   asfalt: THREE.Material;
   bordur: THREE.Material;
   kaldirim: THREE.Material;
@@ -22,6 +24,7 @@ export interface Malzemeler {
   cim: THREE.Material;
   arsa: THREE.Material;
   dokme: THREE.Material;
+  /** Oyun parki zemini. */ kaucuk: THREE.Material;
   /** Duvar ustu demir parmaklik. */ citle: THREE.Material;
   toprak: THREE.Material;
   saha: THREE.Material;
@@ -62,6 +65,7 @@ export function bosMalzemeler(): Malzemeler {
     cim: d(0x6d7348),
     arsa: d(0x857a58),
     dokme: d(0x9a9891),
+    kaucuk: d(0xffffff, 0.95),
     citle: d(0x2d3133, 0.6, { side: THREE.DoubleSide }),
     toprak: d(0x8d7a5f),
     saha: d(0x4f7f56),
@@ -84,6 +88,7 @@ export function bosMalzemeler(): Malzemeler {
     camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }),
     uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
     saydam: d(0xa9c4c9, 0.08, { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+    adTabela: { malzeme: levha, iste() {} },
     levha: () => levha,
     levhaBirak() {},
   };
@@ -263,6 +268,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.228,.215),(1.-smoothstep(0.,.5,
     "{vec2 p=vDunya.xz;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),a=fb(p*.11+20.),b=fb(p*.6+3.),t=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;vec3 c=mix(cimRengi(p),vec3(.20,.17,.085),.45)*(.5+1.6*l+.55*t);diffuseColor.rgb=mix(vec3(l)*vec3(1.12,1.,.82),diffuseColor.rgb,.3)*(.95+.5*b);diffuseColor.rgb=mix(diffuseColor.rgb,c,smoothstep(.40,.58,a*.65+b*.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.19,.175)*(.5+.8*t),smoothstep(.66,.80,fb(p*.27+90.)+.1*t-.05)*.6);}",
     CIM_GLSL,
   );
+  // Kaucuk: buyuk, yumusak kenarli renk adalari
+  ekle(
+    S("kaucuk"),
+    "kaucuk",
+    "{vec2 p=vDunya.xz;float a=fb(p*.13+7.),b=fb(p*.11+60.),t=gr(p*vec2(61.,57.));vec3 c=mix(vec3(.33,.075,.045),vec3(.045,.13,.27),smoothstep(.50,.51,a));c=mix(c,vec3(.08,.20,.06),smoothstep(.60,.61,b));diffuseColor.rgb=c*(.82+.3*t)*(.85+.3*fb(p*.9));}",
+  );
   // Dokme beton: 4 metrelik anolar, catlak ve yag lekesi
   ekle(
     S("dokme"),
@@ -358,10 +369,23 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
   if (typeof document === "undefined") return { ...m, hazir: Promise.all(bekleyen).then(() => {}), kapat() {} };
 
   const rast = (i: number, t: number) => sabitRastgele(i, t);
-  const citD = tuval(128, 128, (c, w, h) => {
-    c.fillStyle = "#fff";
-    for (let i = 0; i < 8; i++) c.fillRect(i * 16 + 6, 6, 4, h - 6);
-    for (const y of [14, 110]) c.fillRect(0, y, w, 7);
+  // Ustte demir parmaklik (v .67-1), altta baklava orgulu saha teli (v 0-.63); enine bir metrede yinelenir
+  const citD = tuval(128, 256, (c, w, h) => {
+    c.fillStyle = c.strokeStyle = "#fff";
+    for (let i = 0; i < 8; i++) c.fillRect(i * 16 + 6, 5, 4, 80);
+    for (const y of [8, 70]) c.fillRect(0, y, w, 6);
+    c.beginPath();
+    c.rect(0, 94, w, h - 94);
+    c.clip();
+    c.lineWidth = 2;
+    for (let i = -12; i < 20; i++)
+      for (const yn of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(i * 16, 94);
+        c.lineTo(i * 16 + yn * (h - 94), h);
+        c.stroke();
+      }
+    for (const y of [94, h - 4]) c.fillRect(0, y, w, 4);
   });
   citD.wrapS = THREE.RepeatWrapping;
   Object.assign(S("citle"), { map: citD, alphaTest: 0.35 });
@@ -443,6 +467,8 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
     (l as THREE.MeshStandardMaterial).map?.dispose();
     l.dispose();
   });
+  const adTabela = new TabelaBellegi();
+  m.adTabela = adTabela;
   m.levhaBirak = (l) => levhalar.birak(l);
   m.levha = (tur, metin = "", renk = 0) => levhalar.al(`${tur}|${metin}|${renk}`, () => levhaCiz(tur, metin));
   return {
@@ -453,6 +479,7 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
       dokular.forEach((d) => d.dispose());
       for (const x of Object.values(m)) if (x instanceof THREE.Material) x.dispose();
       levhalar.kapat();
+      adTabela.kapat();
     },
   };
 }

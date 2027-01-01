@@ -9,6 +9,7 @@ import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
+import { donatiKur } from "./donati";
 import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
@@ -173,6 +174,7 @@ export class ParcaKurucu {
         q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200),
       ),
       icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]);
+    for (const o of donatiKur(p, this.temel, esya, yol, icerde, this.m)) yol.gorsel.add(o);
     const yasam = yasamPlani({
       parca: p,
       binalar: planlar,

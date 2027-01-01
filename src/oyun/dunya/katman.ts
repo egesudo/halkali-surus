@@ -65,6 +65,7 @@ export class BinaKatmani {
   private acik = new Set<number>();
   private tur = new Map<string, Tur>();
   private imza = "";
+  private levhalar = new Set<number>();
   private sayac = 0;
   private no = 0;
   /** Telefonda ince parcalar golge dusurmez: secilmez, ama iki kat cizim yuku olur. */ sade = false;
@@ -217,6 +218,8 @@ export class BinaKatmani {
     );
     const gor = new Set([...yeni].filter((i) => f.intersectsSphere(this.b.get(i)!.kure))),
       imza = [...yeni].join() + "|" + [...gor].join();
+    if (imza !== this.imza) this.levhalar = this.adLevhalari(yeni);
+    this.m.adTabela.iste(this.levhalar);
     if (imza === this.imza) return;
     this.imza = imza;
     const say = new Map<string, number>();
@@ -251,6 +254,15 @@ export class BinaKatmani {
           y.duvar.geometry.dispose();
           this.yakin.delete(i);
         }
+  }
+  /** Yakindaki gercek adli levhalarin siralari. */
+  private adLevhalari(acik: Set<number>) {
+    const s = new Set<number>();
+    for (const i of acik) {
+      const c = this.yakin.get(i)!.T.get("adTabela")?.c;
+      if (c) for (let j = 0; j < c.length; j += 3) s.add(Math.round(c[j] * 255) + 256 * Math.round(c[j + 1] * 255));
+    }
+    return s;
   }
   private goster(i: number, uzak: boolean) {
     const k = this.b.get(i)!;

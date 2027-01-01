@@ -1,5 +1,7 @@
 // Dukkan yuzleri: ture gore simge, dort tabela bicimi, vitrin cami yazilari, afis ve kaldirim tahtasi cizimleri.
 import { TABELALAR, TURLER } from "../../ortak/dukkan";
+import { sadeHarf } from "../../ortak/yer";
+import { ACIL } from "./dukkanlar";
 
 type C = CanvasRenderingContext2D;
 export type Yazi = (c: C, s: string, x: number, y: number, en: number, b: number, f: string) => void;
@@ -189,10 +191,45 @@ function simge(c: C, ad: string, x: number, y: number, s: number, renk: string) 
 /** i. tabela: ture gore simge, sirasina gore dort bicimden biri. Ilk ve son sutun duz kalir: genis dukkanda kenar oradan uzar. */
 export function tabelaCiz(c: C, i: number, w: number, h: number, yazi: Yazi) {
   const [metin, r, tur] = TABELALAR[i],
-    [ad, alt] = metin.split("|"),
-    t = TURLER[tur].ad,
+    [ad, alt] = metin.split("|");
+  yuzCiz(c, ad, alt, r, tur, i * 5 + tur * 3, w, h, yazi);
+}
+/** Gercek adli tabela ya da kamu levhasi. Turu addan anlasilmiyorsa altina turu yazilir; rengi ve bicimi addan gelir. */
+export function adLevhasiCiz(c: C, ad: string, tur: number, w: number, h: number, yazi: Yazi) {
+  const buyuk = ad.toLocaleUpperCase("tr");
+  if (tur < 0) {
+    const acil = tur === ACIL;
+    c.fillStyle = acil ? "#c4121d" : "#f4f3ee";
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = acil ? "#fbfaf5" : "#1b3f7a";
+    c.lineWidth = 3;
+    c.strokeRect(6, 6, w - 12, h - 12);
+    return satirla(c, buyuk, w, h, yazi, acil ? "#fbfaf5" : "#1b3f7a");
+  }
+  const t = TURLER[tur],
+    z = [...ad].reduce((a, k) => (a * 31 + k.charCodeAt(0)) >>> 0, 7),
+    tr = TUR_ADI[t.ad] ?? t.yan,
+    kok = sadeHarf(tr).slice(0, 5);
+  yuzCiz(c, buyuk, sadeHarf(ad).includes(kok) ? "" : tr, t.tabela[z % t.tabela.length][1], tur, z >>> 4, w, h, yazi);
+}
+/** Yan tabeladaki kisaltma yerine yazilan tur adi. */
+const TUR_ADI: Record<string, string> = { eczane: "ECZANE", telefon: "TELEFON" };
+/** Uzun adi iki satira boler. */
+function satirla(c: C, s: string, w: number, h: number, yazi: Yazi, renk: string) {
+  const k = s.split(" ");
+  if (s.length < 24 || k.length < 2) return yazi(c, s, w / 2, h / 2 + 2, w - 36, h * 0.5, renk);
+  let en = 1;
+  for (let i = 1; i < k.length; i++) {
+    const fark = (n: number) => Math.abs(k.slice(0, n).join(" ").length - s.length / 2);
+    if (fark(i) < fark(en)) en = i;
+  }
+  yazi(c, k.slice(0, en).join(" "), w / 2, h * 0.31, w - 30, h * 0.36, renk);
+  yazi(c, k.slice(en).join(" "), w / 2, h * 0.71, w - 30, h * 0.36, renk);
+}
+function yuzCiz(c: C, ad: string, alt: string, r: number, tur: number, sira: number, w: number, h: number, yazi: Yazi) {
+  const t = TURLER[tur].ad,
     acik = parlak(r) > 0.62,
-    bicim = t === "eczane" ? 1 : (i * 5 + tur * 3) % 4,
+    bicim = t === "eczane" ? 1 : sira % 4,
     sx = h * 0.62,
     ox = (w + sx * 1.5) / 2,
     en = w - sx * 2.3;
