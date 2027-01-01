@@ -5,19 +5,20 @@ import type { Otlar } from "../dunya/ot";
 import type { Yasam } from "../dunya/yasam";
 import type { Arac } from "../fizik/arac";
 import type { FizikDunya, SabitAdim } from "../fizik/dunya";
-import type { GeceIsiklari } from "../gece";
-import type { GirdiOkuyucu } from "../girdi";
-import type { OyunKolu } from "../oyun-kolu";
+import type { GeceIsiklari } from "../goruntu/gece";
+import type { GirdiOkuyucu } from "../girdi/girdi";
+import type { OyunKolu } from "../girdi/oyun-kolu";
 import type { Yogunluk } from "../ayarlar";
 import type { Hava, HavaHali } from "../hava";
-import type { Isik } from "../isik";
+import type { Isik } from "../goruntu/isik";
 import type { TakipKamera } from "../kamera";
-import type { KaliteSecici } from "../kalite";
+import type { EkranKarti } from "../goruntu/ekran-karti";
+import type { KaliteSecici } from "../goruntu/kalite";
 import type { HaritaResmi } from "../kroki";
 import type { Kimlik, Oyuncu } from "../oyuncu";
-import type { ParkAraclari } from "../park-araclari";
+import type { ParkAraclari } from "../arac/park-araclari";
 import type { Ses } from "../ses";
-import type { TasitCizer, TasitCizimi } from "../tasit";
+import type { TasitCizer, TasitCizimi } from "../arac/tasit";
 import type { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
 import type { TrafikAgi } from "../trafik/serit";
 import type { Insan } from "../yaya/insan";
@@ -32,6 +33,8 @@ export interface Durum {
   hata?: string;
   bilgi?: string;
   /** Yavas ekran karti uyarisi. */ kart?: string;
+  /** Oyunu cizen kart; ayarlarda gosterilir. */ cizen?: EkranKarti;
+  /** Elle secilen kalite bu bilgisayara agir geliyor. */ agir?: boolean;
   mod?: "arac" | "yaya";
   /** Inme/binme onerisi. */
   oneri?: string;
@@ -80,6 +83,7 @@ export interface Baglam {
   readonly kol: OyunKolu;
   readonly takip: TakipKamera;
   readonly secici: KaliteSecici;
+  readonly kart: EkranKarti;
   /** Fizik adiminin birikimi; ara konumlar bununla hesaplanir. */
   readonly saat: SabitAdim;
   /** Acilistaki doku kalitesi; oyun boyunca degismez. */

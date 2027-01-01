@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { afterEach, expect, test, vi } from "vitest";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
-import { GirdiOkuyucu } from "../src/oyun/girdi";
+import { GirdiOkuyucu } from "../src/oyun/girdi/girdi";
 import { Oyuncu } from "../src/oyun/oyuncu";
-import { ParkAraclari } from "../src/oyun/park-araclari";
+import { ParkAraclari } from "../src/oyun/arac/park-araclari";
 import type { TrafikAgi } from "../src/oyun/trafik/serit";
 import { seritBul, yanYer } from "../src/oyun/yer";
 

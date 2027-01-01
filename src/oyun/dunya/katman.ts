@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { YANSIMA_KATMANI } from "../yansima/islak";
-import { DEGISIM, UZAK_KATMAN } from "../golge";
+import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
+import { DEGISIM, UZAK_KATMAN } from "../goruntu/golge";
 import type { Malzemeler } from "./malzeme";
 import { parcaTuru, uzakParcala, yakinParcala } from "./bina";
 import type { BinaPlani } from "./plan";

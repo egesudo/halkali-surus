@@ -7,18 +7,19 @@ import { malzemeleriKur } from "../dunya/malzeme";
 import { Otlar } from "../dunya/ot";
 import { Yasam } from "../dunya/yasam";
 import { FizikDunya, SabitAdim, sinirDuvarlari } from "../fizik/dunya";
-import { GeceIsiklari } from "../gece";
+import { GeceIsiklari } from "../goruntu/gece";
 import { havaBaslat, HAVA_ADLARI, havaUygula, type HavaSecimi } from "../hava";
 import { zeminTutusu } from "../fizik/zemin";
-import { GirdiOkuyucu } from "../girdi";
-import { OyunKolu } from "../oyun-kolu";
-import { Isik } from "../isik";
-import { AYARLAR, ilkBasamak, KaliteSecici, type Basamak } from "../kalite";
+import { GirdiOkuyucu } from "../girdi/girdi";
+import { OyunKolu } from "../girdi/oyun-kolu";
+import { Isik } from "../goruntu/isik";
+import { kartOku } from "../goruntu/ekran-karti";
+import { AYARLAR, ilkBasamak, KaliteSecici, type Basamak } from "../goruntu/kalite";
 import { TakipKamera } from "../kamera";
 import { Oyuncu, type Kimlik } from "../oyuncu";
-import { ParkAraclari } from "../park-araclari";
+import { ParkAraclari } from "../arac/park-araclari";
 import { Ses } from "../ses";
-import { TASITLAR, type TasitAdi } from "../tasitlar";
+import { TASITLAR, type TasitAdi } from "../arac/tasitlar";
 import { secenek } from "../yukle";
 import { isikDurumu, Zaman } from "../zaman";
 import type { Baglam, Devam, Durum } from "./baglam";
@@ -70,10 +71,12 @@ export async function kur(
   devam?: Devam,
 ): Promise<Kurulum> {
   const kok = new URL("./", document.baseURI).href,
-    [ilk, tavan, sabit] = ilkBasamak(secim.kalite),
-    ayar = AYARLAR[ilk],
     bas = devam ?? BASLANGIC;
   const r = new THREE.WebGLRenderer({ canvas: tuval, antialias: false, powerPreference: "high-performance", stencil: false }),
+    kart = kartOku(r.getContext()),
+    kalite = ilkBasamak(secim.kalite, kart.tur),
+    { ilk } = kalite,
+    ayar = AYARLAR[ilk],
     s = new THREE.Scene(),
     k = new THREE.PerspectiveCamera(58, 1, 0.12, 1600);
   r.info.autoReset = false;
@@ -130,7 +133,7 @@ export async function kur(
   };
   const gece = new GeceIsiklari();
   let simdiki = ilk,
-    carpan = 1,
+    carpan = kalite.oran,
     otlar: Otlar | undefined;
   const uygula = ({ basamak, oran }: { basamak?: Basamak; oran?: number }) => {
     simdiki = basamak ?? simdiki;
@@ -212,7 +215,8 @@ export async function kur(
     gun,
     ses: sesiKur(secim, kapatilacak),
     takip: new TakipKamera(k, (a, y, u) => f.isin(a, y, u)?.u ?? null, TASITLAR[kimlik.ad].kamera, TASITLAR[kimlik.ad].olcu),
-    secici: new KaliteSecici(ilk, tavan, sabit),
+    secici: new KaliteSecici(ilk, kalite.tavan, kalite.secim, kalite.oran),
+    kart,
     saat: new SabitAdim(),
     doku: ayar.doku,
     kapaliMi: () => kapali,

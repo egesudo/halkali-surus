@@ -1,5 +1,5 @@
 // Trafigin ortak turleri: isik, engel, yoldaki yaya, yapay arac.
-import type { TasitAdi } from "../tasitlar";
+import type { TasitAdi } from "../arac/tasitlar";
 import type { Hat } from "./serit";
 
 export type IsikRengi = "kirmizi" | "hazir" | "yesil" | "sari";

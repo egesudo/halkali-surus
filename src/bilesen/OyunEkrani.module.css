@@ -201,6 +201,10 @@ p.oneri {
   padding: 6px 16px;
   cursor: pointer;
 }
+.kart .ikinci {
+  color: #1b3f8f;
+  background: none;
+}
 .kaynak {
   position: absolute;
   left: max(10px, env(safe-area-inset-left));

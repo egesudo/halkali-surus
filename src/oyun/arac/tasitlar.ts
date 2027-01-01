@@ -1,6 +1,6 @@
 // Butun tasitlarin gorunum ve fizik ayarlari tek tabloda. Olculer modellerle ayni: +z on, +x sol, yer y = 0.
-import type { TasitAyari, TekerAyari } from "./fizik/arac";
-import type { KameraAyari } from "./kamera";
+import type { TasitAyari, TekerAyari } from "../fizik/arac";
+import type { KameraAyari } from "../kamera";
 
 export type TasitAdi = "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet" | "deville";
 export interface TasitTanimi {

@@ -1,13 +1,13 @@
 // Park etmis ve oyuncunun biraktigi tasitlar: cizim, yakinken fizik, binilecek araci bulma.
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Cevre } from "./dunya/cevre";
-import { GRUP, type FizikDunya } from "./fizik/dunya";
+import type { Cevre } from "../dunya/cevre";
+import { GRUP, type FizikDunya } from "../fizik/dunya";
 import type { Hasar } from "./hasar";
 import { PARK_ALAN, PARK_TURLERI, type ParkPlani } from "./park";
 import type { TasitCizer, TasitCizimi } from "./tasit";
 import { sec, TASITLAR, type TasitAdi } from "./tasitlar";
-import type { Engel } from "./trafik/trafik";
+import type { Engel } from "../trafik/trafik";
 
 export interface ParkEtmis {
   ad: TasitAdi;

@@ -1,4 +1,4 @@
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
 import { FizikDunya, SabitAdim } from "../src/oyun/fizik/dunya";

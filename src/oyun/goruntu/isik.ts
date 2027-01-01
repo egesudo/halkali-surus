@@ -22,8 +22,8 @@ import { Alisma, IsikOlcer } from "./pozlama";
 import { ISLAK, YANSIMA_KATMANI } from "./yansima/islak";
 import { KupYansima } from "./yansima/kup";
 import { YerYansimasi } from "./yansima/yer";
-import { ikili } from "./yukle";
-import { ILK_SAAT, isikDurumu, type IsikDurumu } from "./zaman";
+import { ikili } from "../yukle";
+import { ILK_SAAT, isikDurumu, type IsikDurumu } from "../zaman";
 
 // Camdaki gunes parlamasi yarim duyarlikli tamponu tasirir; tasan tek piksel isimayla butun ekrani karartir.
 if (!THREE.ShaderChunk.opaque_fragment.includes("vec3( 40.0 )"))

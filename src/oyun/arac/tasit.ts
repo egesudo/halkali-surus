@@ -2,10 +2,10 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import type { Arac } from "./fizik/arac";
+import type { Arac } from "../fizik/arac";
 import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, type Hasar } from "./hasar";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
-import { json, model } from "./yukle";
+import { json, model } from "../yukle";
 
 export type Seviye = "yuksek" | "dusuk" | "uzak" | "kutu";
 interface Levha {

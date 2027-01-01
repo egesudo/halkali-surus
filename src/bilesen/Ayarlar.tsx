@@ -1,6 +1,7 @@
 "use client";
 import { YOGUNLUK, type Ayar, type Yogunluk } from "@/oyun/ayarlar";
 import { HAVA_ADLARI, type HavaSecimi } from "@/oyun/hava";
+import { kartUyarisi, type EkranKarti } from "@/oyun/goruntu/ekran-karti";
 import { saatYaz } from "@/oyun/zaman";
 import s from "./Ayarlar.module.css";
 
@@ -16,7 +17,18 @@ const GORUNTU: [Ayar["kalite"], string][] = [
     [19.2, "Gün batımı"],
     [22, "Gece"],
   ];
-export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; degis(a: Partial<Ayar>): void }) {
+export default function Ayarlar({
+  a,
+  saat,
+  cizen,
+  degis,
+}: {
+  a: Ayar;
+  saat: number;
+  cizen?: EkranKarti;
+  degis(a: Partial<Ayar>): void;
+}) {
+  const oneri = cizen && kartUyarisi(cizen);
   return (
     <div className={s.liste}>
       <div className={s.satir}>
@@ -107,9 +119,10 @@ export default function Ayarlar({ a, saat, degis }: { a: Ayar; saat: number; deg
           ))}
         </div>
         <p>
-          Otomatik, oyun takılınca görüntüyü sadeleştirir; öbürleri seçtiğin gibi kalır. Kalite değişince sokaklar yeniden
-          kurulur.
+          Otomatik, bilgisayarına uygun görüntüyü kendi bulur. Öbürlerinde seçtiğin kalite kalır, oyun çok yavaşlarsa yalnız
+          çözünürlük iner. Kalite değişince sokaklar yeniden kurulur.
         </p>
+        {oneri && <p className={s.cizen}>{oneri}</p>}
       </fieldset>
       <label className={s.onay}>
         <input type="checkbox" checked={a.gosterge} onChange={(e) => degis({ gosterge: e.target.checked })} />

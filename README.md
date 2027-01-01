@@ -24,7 +24,7 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 ## Kod düzeni
 
 - `src/oyun/oyun.ts` kare döngüsü; `src/oyun/sistem/` kurulum, yükleme, denetim, fizik, sokak, görünüm, etki, duyum
-- `src/oyun/fizik/` araç ve dünya; `src/oyun/dunya/` harita parçaları; `src/oyun/trafik/`, `src/oyun/yaya/`; `src/oyun/yansima/`
+- `src/oyun/fizik/` araç ve dünya; `src/oyun/dunya/` harita parçaları; `src/oyun/trafik/`, `src/oyun/yaya/`; `src/oyun/goruntu/` ışık, gölge, kalite; `src/oyun/arac/` taşıt modelleri; `src/oyun/girdi/`
 - `src/isci/` parça işçisi; `araclar/` haritayı ve varlıkları üreten araçlar; `src/bilesen/` arayüz
 
 Harita verisi © OpenStreetMap katkıcıları (ODbL). OSM'de eksik olan 2.262 bina izi: Overture Maps Foundation, Microsoft (ODbL), `veri/ek-binalar.json` (`araclar/ek-bina.py` ile yenilenir).

@@ -31,5 +31,5 @@ export function kartUyarisi(k: EkranKarti): string | undefined {
   if (k.tur === "yazilim")
     return "Tarayıcın oyunu ekran kartıyla değil işlemciyle çiziyor, bu yüzden çok yavaş çalışır. Tarayıcı ayarlarında Sistem bölümünü aç, “Kullanılabilir olduğunda grafik hızlandırma özelliğini kullan” seçeneğini işaretle ve tarayıcıyı yeniden başlat.";
   if (k.tur === "tumlesik")
-    return `Tarayıcın işlemcinin içindeki grafik birimini kullanıyor (${k.ad}). Bilgisayarında ayrı bir ekran kartı varsa Windows’ta Ayarlar, Sistem, Ekran, Grafik yolunu aç, tarayıcını seç ve “Yüksek performans” de. Sonra tarayıcıyı yeniden başlat.`;
+    return `Oyunu işlemcinin içindeki grafik birimi çiziyor (${k.ad}). Bilgisayarında ayrı ekran kartı varsa oyun onunla çok daha akıcı olur: Windows’ta Ayarlar, Sistem, Ekran, Grafik yolunu aç, tarayıcını ekle, Seçenekler’den “Yüksek performans”ı seç ve tarayıcıyı tamamen kapatıp aç.`;
 }

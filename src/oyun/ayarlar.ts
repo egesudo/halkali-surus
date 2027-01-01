@@ -1,6 +1,6 @@
 // Kullanicinin secimleri; yalniz bu cihazda saklanir.
 import { HAVA_ADLARI, type HavaSecimi } from "./hava";
-import type { Basamak } from "./kalite";
+import type { Basamak } from "./goruntu/kalite";
 export interface Ayar {
   kalite: "oto" | Basamak;
   /** 0..1 */ ses: number;

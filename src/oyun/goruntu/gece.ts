@@ -1,6 +1,6 @@
 // Gece isiklari. Yuzlerce sokak lambasi tek bir ustten gorunus dokusuna yazilir; butun yuzeyler oradan aydinlanir.
 import * as THREE from "three";
-import { icinde, type Nokta } from "../ortak/geo";
+import { icinde, type Nokta } from "../../ortak/geo";
 import { GOLGE } from "./golge";
 import { islakEkle, YANSIMA_KATMANI } from "./yansima/islak";
 

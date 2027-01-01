@@ -2,12 +2,12 @@
 import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type { Arac } from "../fizik/arac";
-import { carpmaYerel, Hasar } from "../hasar";
-import { AYARLAR } from "../kalite";
-import { LastikIzi } from "../lastik-izi";
-import { Parcacik, TUR } from "../parcacik";
-import { Savrulan } from "../savrulan";
-import { TASITLAR } from "../tasitlar";
+import { carpmaYerel, Hasar } from "../arac/hasar";
+import { AYARLAR } from "../goruntu/kalite";
+import { LastikIzi } from "../arac/lastik-izi";
+import { Parcacik, TUR } from "../goruntu/parcacik";
+import { Savrulan } from "../arac/savrulan";
+import { TASITLAR } from "../arac/tasitlar";
 import type { Baglam } from "./baglam";
 
 const r = (a = 1) => (Math.random() - 0.5) * 2 * a;

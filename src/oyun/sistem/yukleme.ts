@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { Kroki } from "../../ortak/bicim";
 import { haritaCiz } from "../kroki";
-import { TasitCizer, TasitModelleri } from "../tasit";
+import { TasitCizer, TasitModelleri } from "../arac/tasit";
 import type { TrafikAgi } from "../trafik/serit";
 import { Insanlar } from "../yaya/insanlar";
 import { dene, ikili, json, model } from "../yukle";
