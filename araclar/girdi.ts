@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
+import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
 import { alanTuru } from "./parcala";
@@ -29,11 +30,14 @@ export function zeminGirdisi() {
       yuzey.filter((q) => q.t === "yesil" || q.t === "su" || q.t === "saha").map((q) => q.p),
     );
   h.binalar.push(...ek);
-  const binalar = binaKur(
-    h,
-    d,
-    odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
-  );
+  const gozlem = gozlemOku(),
+    binalar = binaKur(
+      h,
+      d,
+      odak.alanlar.map((o) => ({ p: izdusur(o.enlem, o.boylam), r: o.r })),
+      gozlem,
+    );
+  gozlemDenetle(gozlem, new Set(binalar.map((b) => b.kimlik)));
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
   const dar = daralt(yol, binalar),
     geri = geriCek(binalar, dar);

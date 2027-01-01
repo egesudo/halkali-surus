@@ -1,6 +1,7 @@
 import { osmTuru } from "../src/ortak/dukkan";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../src/ortak/geo";
 import type { BinaTuru } from "../src/ortak/bicim";
+import type { Gozlem } from "./gozlem";
 import { kutuda, type Ham, type Oge } from "./oku";
 
 export type { BinaTuru } from "../src/ortak/bicim";
@@ -85,8 +86,8 @@ const enYakin = <T extends { b: Oge }>(n: Nokta, l: T[]): T | undefined => {
     });
   return en;
 };
-/** odak: sokaga bakan binalarinin alti dukkan olan carsi bolgeleri. */
-export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] = []): Bina[] {
+/** odak: sokaga bakan binalarinin alti dukkan olan carsi bolgeleri. gozlem: yerinde dogrulanan, her seyin onune gecer. */
+export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] = [], gozlem?: Gozlem): Bina[] {
   const sil = new Set(d.silBina),
     ust = new Set(d.ustGecit);
   const yeralti = (b: Oge) => b.etiket.location === "underground" || parseInt(b.etiket.layer ?? "0", 10) < 0;
@@ -96,8 +97,9 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
       b,
       m: ortalama(b.p),
       a: Math.abs(alan(b.p)),
-      kat: sayi(b.etiket["building:levels"]),
-      y: sayi(b.etiket.height),
+      g: gozlem?.binalar[b.kimlik],
+      kat: gozlem?.binalar[b.kimlik]?.kat ?? sayi(b.etiket["building:levels"]),
+      y: gozlem?.binalar[b.kimlik]?.kat ? undefined : sayi(b.etiket.height),
     }))
     .filter((q) => kutuda(q.m));
   const bilinen = l.filter((q) => q.kat);
@@ -145,7 +147,7 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
   return l.map((q) => {
     const t = q.b.etiket.building,
       kat = q.kat ?? katTahmin(q);
-    const tur = binaTuru(q.b, q.a, { sanayi: icindeMi(sanayi, q.m), kamu: icindeMi(kurum, q.m) });
+    const tur = q.g?.tur ?? binaTuru(q.b, q.a, { sanayi: icindeMi(sanayi, q.m), kamu: icindeMi(kurum, q.m) });
     const taban = ust.has(q.b.kimlik) || t === "roof" || t === "gate" ? UST_GECIT : 0;
     const boy = q.y ?? Math.round((kat * 3 + (kat > 1 ? 0.8 : 0)) * 10) / 10;
     return {
