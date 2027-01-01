@@ -1,0 +1,78 @@
+// Gercek isletmeler: birlestirme, binaya baglama, haritadaki sonuc.
+import { expect, test } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { birlestir, yerBagla, type Yer } from "../araclar/yerler";
+import type { Parca } from "../src/ortak/bicim";
+import { TURLER } from "../src/ortak/dukkan";
+import type { Nokta } from "../src/ortak/geo";
+import { ozAd, type YerKaydi } from "../src/ortak/yer";
+
+const tur = (ad: string) => TURLER.findIndex((t) => t.ad === ad),
+  yer = (ad: string | undefined, t: string, x: number, kaynak: Yer["kaynak"] = "acik", guven = 0.8): Yer => ({
+    ad,
+    tur: tur(t),
+    p: [x, 0],
+    kaynak,
+    guven,
+  }),
+  adlar = (l: Yer[]) => l.map((y) => [y.ad, y.kaynak]);
+test("ad ozeti: Turkce harf, tur ve semt sozcukleri duser", () => {
+  expect(ozAd("Karakaş Eczanesi")).toEqual(["karakas"]);
+  expect(ozAd("KARAKAS Pharmacy")).toEqual(["karakas"]);
+  expect(ozAd("IŞIK Market Halkalı")).toEqual(["isik"]);
+  expect(ozAd("Meydan Eczanesi")).toEqual(["meydan"]);
+});
+test("ayni dukkan farkli kaynakta tek kalir, farkli dukkanlar ayri kalir", () => {
+  expect(adlar(birlestir([yer("Karakas Pharmacy", "eczane", 8), yer("Karakaş Eczanesi", "eczane", 0, "osm", 1)]))).toEqual([
+    ["Karakaş Eczanesi", "osm"],
+  ]);
+  expect(birlestir([yer("Meydan Eczanesi", "eczane", 0, "osm"), yer("Meydan Eczanesi", "eczane", 300, "osm")])).toHaveLength(2);
+  expect(birlestir([yer("Yıldız Kasap", "kasap", 0, "osm"), yer("Güven Kasap", "kasap", 10)])).toHaveLength(2);
+  expect(
+    adlar(birlestir([yer("ÇAvuŞOĞUllari Pastahanesİ", "pastane", 12), yer("Çavuşoğlu Pastanesi", "pastane", 0, "gozlem")])),
+  ).toEqual([["Çavuşoğlu Pastanesi", "gozlem"]]);
+  // Adi bilinmeyen kayit yalniz ayni turdeyse ayni yerdir; ayni kaynaktaki iki zincir market ayridir
+  expect(birlestir([yer(undefined, "market", 5), yer(undefined, "market", 0, "osm")])).toHaveLength(1);
+  expect(birlestir([yer(undefined, "market", 5), yer("Umut Bakkal", "bakkal", 0, "osm")])).toHaveLength(2);
+  expect(birlestir([yer(undefined, "market", 5), yer(undefined, "market", 30)])).toHaveLength(2);
+});
+test("baglama: icindeki ve 9 m yakinindaki bina; uzak nokta ve cami almaz; en cok 6 tur", () => {
+  const kare = (x: number): Nokta[] => [
+      [x, -5],
+      [x + 10, -5],
+      [x + 10, 5],
+      [x, 5],
+    ],
+    b = [
+      { kimlik: 1, p: kare(0), tur: "konut" as const },
+      { kimlik: 2, p: kare(100), tur: "cami" as const },
+      { kimlik: 3, p: kare(200), tur: "sanayi" as const },
+    ],
+    bag = (...y: Yer[]) => [...yerBagla(y, b)].map(([k, l]) => [k, l.length]);
+  expect(bag(yer("a", "kafe", 5))).toEqual([[1, 1]]);
+  expect(bag(yer("a", "kafe", 18))).toEqual([[1, 1]]);
+  expect(bag(yer("a", "kafe", 20))).toEqual([]);
+  expect(bag(yer("a", "kafe", 105))).toEqual([]);
+  expect(bag(yer("a", "kafe", 205), yer("b", "tamir", 205))).toEqual([[3, 1]]);
+  expect(bag({ ...yer("a", "kafe", 60), bina: 1 })).toEqual([[1, 1]]);
+  const cok = ["kafe", "market", "firin", "kasap", "manav", "eczane", "berber", "terzi"].map((t, i) =>
+      yer(t, t, 5, i === 7 ? "gozlem" : i === 6 ? "osm" : "acik", 0.7 + i / 100),
+    ),
+    l = yerBagla(cok, b).get(1)!;
+  expect(l.map((y) => y.ad)).toEqual(["terzi", "berber", "eczane", "manav", "kasap", "firin"]);
+});
+test("haritada: turu bilinen dukkanli bina en az 450, pastane yerinde, zincir adi yok", () => {
+  const K = "public/harita/",
+    s = new Map(
+      readdirSync(K)
+        .filter((f) => /^-?\d+_-?\d+\.json$/.test(f))
+        .flatMap((f) => (JSON.parse(readFileSync(K + f, "utf8")) as Parca).b)
+        .map((b) => [b.i, b.s]),
+    );
+  expect([...s.values()].filter((q) => q?.length).length).toBeGreaterThanOrEqual(450);
+  expect(s.get(1177566516)?.[0]).toBe(tur("pastane"));
+  const y = JSON.parse(readFileSync(`${K}yerler.json`, "utf8")) as YerKaydi[];
+  for (const q of y) expect(s.get(q.b)).toContain(q.t);
+  expect(y.filter((q) => /\b(a101|şok|migros|bim|starbucks|vodafone|burger king)\b/i.test(q.ad ?? ""))).toEqual([]);
+  expect(y.find((q) => q.b === 1177566516)).toEqual({ t: tur("pastane"), b: 1177566516, k: 0, ad: "Çavuşoğlu Pastanesi" });
+});
