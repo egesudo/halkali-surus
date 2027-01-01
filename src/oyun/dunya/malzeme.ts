@@ -377,7 +377,7 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
     c.beginPath();
     c.rect(0, 94, w, h - 94);
     c.clip();
-    c.lineWidth = 2;
+    c.lineWidth = 1;
     for (let i = -12; i < 20; i++)
       for (const yn of [-1, 1]) {
         c.beginPath();

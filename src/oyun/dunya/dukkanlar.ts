@@ -1,7 +1,7 @@
 // Binadaki dukkanlarin tek listesi: yeri, turu, tabelasi, biliniyorsa gercek adi. Cephe, kapi onu esyasi ve yer tanima buradan okur.
 import { TABELALAR, tabelaSec } from "../../ortak/dukkan";
 import { sabitRastgele } from "../../ortak/geo";
-import type { Aciklik, BinaPlani } from "./plan";
+import { BODRUM_H, type Aciklik, type BinaPlani } from "./plan";
 
 export interface Dukkan {
   /** Cephenin sirasi; x0 ve x1 cephe boyunca metre. */ cephe: number;
@@ -11,6 +11,7 @@ export interface Dukkan {
   tur: number;
   /** Kurmaca tabelanin sirasi; gercek adi varsa yalniz rengi kullanilir. */ tabela: number;
   ad?: string;
+  /** Dukkan tabaninin binaya gore yuksekligi, m; yokusta bodrum kati. */ taban: number;
   /** Turu gercek kayittan gelir. */ bilinen: boolean;
 }
 const ONCE = new WeakMap<BinaPlani, Dukkan[]>();
@@ -27,7 +28,7 @@ export function dukkanlari(p: BinaPlani): Dukkan[] {
       onceki: number | undefined;
     for (const q of c.acikliklar) {
       if (q.t !== "vitrin") continue;
-      if (son && son.vitrinler.length === 1 && q.x0 > son.x1 && q.x0 - son.x1 < ARA) {
+      if (son && son.vitrinler.length === 1 && son.vitrinler[0].kat === q.kat && q.x0 > son.x1 && q.x0 - son.x1 < ARA) {
         son.vitrinler.push(q);
         son.x1 = q.x1;
         continue;
@@ -43,6 +44,7 @@ export function dukkanlari(p: BinaPlani): Dukkan[] {
         x0: q.x0,
         x1: q.x1,
         vitrinler: [q],
+        taban: q.kat * BODRUM_H,
         tur: onceki,
         tabela: n,
         bilinen: tur !== undefined,

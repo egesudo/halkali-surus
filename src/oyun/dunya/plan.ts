@@ -214,6 +214,8 @@ export function binaPlani(
           c.acikliklar.push({ t, x0: x - w / 2, x1: x + w / 2, y0, y1, kat: f }),
         en = (w: number) => (w > 0 ? Math.min(w, c.bolme - 0.3) : c.bolme + w);
       let kapiKat = 0;
+      /** Vitrini bodrum katina inen bolmeler. */
+      const inen = new Set<number>();
       // Kapi, cephede yere en yakin bolmede; duzde ortada
       const orta = (c.n - 1) >> 1,
         kapi = Array.from({ length: c.n }, (_, j) => j).reduce(
@@ -242,8 +244,23 @@ export function binaPlani(
               if (kapiKat && konut) ekle("pencere", x, 1.35, 1.15, Math.min(2.4, ustY - 0.4), 0);
               if (fark - kapiKat * BODRUM_H > 0.2)
                 basamak = basamakKur(ci, c, x, -kapiKat * BODRUM_H, fark - kapiKat * BODRUM_H, yer, kot, asfaltta);
-            } else if (dukkan && c.tur === "sokak") ekle("vitrin", x, c.bolme - 0.5, 0.12, Math.min(2.55, ustY - 0.4), 0);
-            else if (hol) {
+            } else if (dukkan && c.tur === "sokak") {
+              // Yokusta dukkan sokak hizasindaki kata iner; toprak vitrini ortmez
+              const yerY = yer(c, x),
+                vk = Math.max(0, Math.min(c.alt.bodrum, Math.floor((0.9 - yerY) / BODRUM_H))),
+                t = -vk * BODRUM_H,
+                y0 = Math.max(t + 0.12, yerY + 0.1),
+                y1 = t + (vk ? BODRUM_H - 0.4 : Math.min(2.55, ustY - 0.4));
+              if (y1 - y0 > 1.35) {
+                ekle("vitrin", x, c.bolme - 0.5, y0, y1, -vk);
+                if (vk) inen.add(j);
+              }
+              if (vk || y1 - y0 <= 1.35) {
+                const p0 = Math.max(1.05, yerY + 0.2),
+                  p1 = Math.min(2.4, ustY - 0.4);
+                if (p1 - p0 > 0.45) ekle("pencere", x, 1.35, p0, p1, 0);
+              }
+            } else if (hol) {
               // Fabrika: genis kapilar, aralarinda yukarida serit pencere
               const ust = ustY - 0.6;
               if (c.bolme > 3.4 && j % 3 === ci % 3 && yer(c, x) < 0.3 && yer(c, x) > -0.5 && ustY > 3.6)
@@ -302,6 +319,11 @@ export function binaPlani(
       for (let f = 1; f <= c.alt.bodrum; f++)
         for (let j = 0; j < c.n; j++) {
           if (ci === giris && f === kapiKat && j === kapi) continue;
+          if (
+            inen.has(j) &&
+            c.acikliklar.some((q) => q.t === "vitrin" && q.kat === -f && Math.abs((q.x0 + q.x1) / 2 - mrk(j)) < 0.1)
+          )
+            continue;
           const y0 = -f * BODRUM_H + 1.05;
           if (yer(c, mrk(j)) < y0 - 0.25) ekle("bodrum", mrk(j), konut ? 1.2 : 1.6, y0, y0 + 1.15, -f);
         }
@@ -345,6 +367,7 @@ export function binaPlani(
     }
   return planlar;
 }
+/** Pencereli bodrum katinin yuksekligi. */
 export const BODRUM_H = 2.9,
   BASAMAK = 0.17,
   BASAMAK_EN = 0.28,

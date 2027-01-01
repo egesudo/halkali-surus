@@ -153,7 +153,14 @@ export class ParcaKurucu {
         ),
       peron = this.temel.alanlar.filter((a) => a.t === "peron").map((a) => noktalar(a.p)),
       agacsiz = (q: Nokta) => hat.some(([a, b, g]) => cizgiye(q, a, b) < g) || peron.some((r) => icinde(q, r));
-    const esya = esyaPlani([p], planlar, yol.kot, icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]), arac);
+    const esya = esyaPlani(
+      [p],
+      planlar,
+      yol.kot,
+      icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
+      arac,
+      yol.yukseklik,
+    );
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z]));
     esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));
     const simge = simgeKur(

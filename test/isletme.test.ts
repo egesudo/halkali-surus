@@ -49,6 +49,18 @@ test("adi yazilmayacak kayit kurmaca tabelayla kalir", () => {
   expect(l[0].bilinen).toBe(true);
   expect(l[1].ad).toBe("Şükrü Usta Lokantası");
 });
+test("yokusta dukkan sokak hizasindaki kata iner", () => {
+  // Guneyde yer 3,6 m asagida
+  const yer = (_x: number, z: number) => (z > 11 ? -3.6 : 0),
+    k = [kayit()],
+    [p] = binaPlani(k, duz, k, yer),
+    l = dukkanlari(p).filter((d) => p.cepheler[d.cephe].d[1] > 0.9);
+  expect(l.length).toBeGreaterThan(1);
+  for (const d of l) {
+    expect(Math.abs(p.kot0 + d.taban + 3.6)).toBeLessThan(1.1);
+    for (const v of d.vitrinler) expect(p.kot0 + v.y0).toBeGreaterThan(-3.5);
+  }
+});
 test("levha sirasi ayni ada hep ayni", () => {
   const a = levhaNo("Deneme", 3);
   expect(levhaNo("Deneme", 3)).toBe(a);
@@ -69,7 +81,7 @@ test("her turun kurali var; esya kapinin onunu kapatmaz ve ust uste binmez", () 
   const gorulen = new Set<string>();
   for (let bina = 1; bina < 60; bina++)
     TURLER.forEach((t, tur) => {
-      const d = { cephe: 0, x0: 2, x1: 8.2, vitrinler: [], tur, tabela: 0, bilinen: true },
+      const d = { cephe: 0, x0: 2, x1: 8.2, vitrinler: [], tur, tabela: 0, taban: 0, bilinen: true },
         l = onEsyasi(bina, d).filter((e) => e.ad !== "berber");
       l.forEach((e, i) => {
         gorulen.add(e.ad);

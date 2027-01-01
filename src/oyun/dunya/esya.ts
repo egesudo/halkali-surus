@@ -55,6 +55,7 @@ export function esyaPlani(
   kot: (x: number, z: number) => number,
   icerde: (q: Nokta) => boolean,
   /** Noktadan arac gecer mi: esya oraya konmaz. */ arac: Koridor = () => false,
+  /** Yerin mutlak yuksekligi: merdivenle cikilan dukkanin onune esya konmaz. */ yukseklik?: (x: number, z: number) => number,
 ): EsyaPlani {
   const e: EsyaPlani = { direk: [], hat: [], agac: [], konteyner: [], kasa: [], masa: [], ayak: [], nesne: [], engeller: [] },
     dolu = new Map<string, Nokta[]>();
@@ -152,6 +153,7 @@ export function esyaPlani(
         ];
       for (const { ad, x, o, r, h } of onEsyasi(b.i, d)) {
         const k = q(x, o);
+        if (yukseklik && Math.abs(yukseklik(...k) - b.kot0 - d.taban) > 0.7) continue;
         if (kot(...k) <= 0.14 || icerde(k) || arac(...k, Math.min(0.45, r)) || !bos(k, r + 0.25)) continue;
         if (ad === "kasa" || ad === "masa") e[ad].push([k[0], k[1], a]);
         else if (ad === "ayak") e.ayak.push([k[0], k[1], a + Math.PI / 2 + (sabitRastgele(b.i, 77 + d.cephe) - 0.5) * 0.5]);

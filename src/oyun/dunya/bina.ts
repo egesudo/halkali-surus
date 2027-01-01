@@ -497,11 +497,22 @@ export function yakinParcala(planlar: BinaPlani[]) {
               no = d.ad ? levhaNo(d.ad, tur) : 0;
             ekle(
               d.ad ? "adTabela" : "tabela",
-              M((q.x0 + x2) / 2, Math.min(p.zeminH - 0.26, q.y1 + 0.52), o + 0.1, Math.min(W, 6.4), 0.62, 0.16),
+              M(
+                (q.x0 + x2) / 2,
+                q.kat ? q.y1 + 0.52 : Math.min(p.zeminH - 0.26, q.y1 + 0.52),
+                o + 0.1,
+                Math.min(W, 6.4),
+                0.62,
+                0.16,
+              ),
               d.ad ? new THREE.Color((no % 256) / 255, Math.floor(no / 256) / 255, 0) : new THREE.Color(n / 255, 0, 0),
             );
             if (s(6) < (TURLER[tur].yan === "E" ? 1 : 0.55))
-              ekle("yanTabela", M(q.x0 + 0.08, p.zeminH - 0.36, o + 0.56, 0.09, 0.5, 0.72), new THREE.Color(tur / 255, 0, 0));
+              ekle(
+                "yanTabela",
+                M(q.x0 + 0.08, q.kat ? q.y1 + 0.45 : p.zeminH - 0.36, o + 0.56, 0.09, 0.5, 0.72),
+                new THREE.Color(tur / 255, 0, 0),
+              );
             if (s(1) < 0.6)
               ekle("tente", M((q.x0 + x2) / 2, q.y1 + 0.02, o + 0.1, W, 1, 1.15), new THREE.Color(TENTE[n % TENTE.length]));
           }
