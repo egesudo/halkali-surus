@@ -64,3 +64,22 @@ test("tur, yon ve duzeltmeler", () => {
   expect(s[2].taban).toBe(4.5);
   expect(s[0].taban).toBe(0);
 });
+test("bina turu: etiket, bulundugu alan, en son buyukluk", () => {
+  const buyuk = 55; // 3025 m2
+  const tur = (etiket: Record<string, string>, k = buyuk, alan?: Record<string, string>) => {
+    const h = ham(b(1, etiket, 0, k));
+    if (alan) h.alanlar.push({ ...b(2, {}, -50, 200), etiket: alan });
+    return binaKur(h, bosDuzeltme)[0].tur;
+  };
+  expect(tur({ amenity: "library" })).toBe("kamu");
+  expect(tur({ amenity: "townhall" })).toBe("kamu");
+  expect(tur({ building: "dormitory" })).toBe("konut");
+  expect(tur({ building: "apartments" })).toBe("konut");
+  expect(tur({ building: "industrial" })).toBe("sanayi");
+  expect(tur({ building: "industrial", office: "company" }, 15)).toBe("sanayi");
+  expect(tur({})).toBe("kamu");
+  expect(tur({}, buyuk, { landuse: "industrial" })).toBe("sanayi");
+  expect(tur({}, 14)).toBe("konut");
+  expect(tur({}, 14, { amenity: "school" })).toBe("kamu");
+  expect(tur({ building: "residential" }, 14, { amenity: "university" })).toBe("konut");
+});

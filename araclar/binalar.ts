@@ -27,12 +27,35 @@ export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [],
 
 export const UST_GECIT = 4.5;
 const SANAYI = ["warehouse", "industrial", "roof", "garage", "garages", "shed", "service"];
-const KAMU = ["school", "kindergarten", "university", "hospital", "commercial", "office", "retail", "train_station"];
+const KONUT = ["apartments", "residential", "house", "detached", "semidetached_house", "terrace", "dormitory"];
+const KAMU = [
+  ...["school", "kindergarten", "university", "college", "hospital", "commercial", "office", "retail", "train_station"],
+  ...["public", "civic", "government"],
+];
+const KURUM = [
+  ...["library", "kindergarten", "school", "university", "college", "hospital", "clinic"],
+  ...["townhall", "police", "theatre", "community_centre"],
+];
+/** Turu yazmayan yapinin boyle bir alanin icindeyse kamu sayildigi alanlar. */
+const KURUM_ALANI = ["school", "university", "college", "hospital", "kindergarten"];
 const DUKKAN = ["pharmacy", "cafe", "fast_food", "restaurant", "bank"];
 
 export function sayi(v?: string): number | undefined {
   const s = parseFloat((v ?? "").replace(",", "."));
   return Number.isFinite(s) && s > 0 ? s : undefined;
+}
+
+const camiMi = (b: Oge) => b.etiket.building === "mosque" || b.etiket.amenity === "place_of_worship";
+/** cevre: binanin ortasi sanayi ya da okul, hastane gibi bir kurum alaninda mi. Buyukluge yalniz baska bilgi yoksa bakilir. */
+export function binaTuru(b: Oge, m2: number, cevre: { sanayi: boolean; kamu: boolean }): BinaTuru {
+  const e = b.etiket;
+  if (camiMi(b)) return "cami";
+  if (KURUM.includes(e.amenity)) return "kamu";
+  if (KONUT.includes(e.building)) return "konut";
+  if (KAMU.includes(e.building)) return "kamu";
+  if (SANAYI.includes(e.building)) return "sanayi";
+  if (e.office || cevre.kamu) return "kamu";
+  return m2 > 2500 ? (cevre.sanayi ? "sanayi" : "kamu") : "konut";
 }
 
 /** Bina ortasinin yol eksenine uzakligi `u`dan kisa mi. */
@@ -98,7 +121,9 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
     ),
     carsida = (q: { m: Nokta; a: number }) =>
       odak.some((o) => uzaklik(o.p, q.m) < o.r) && yolaYakin(q.m, carsi, 15 + Math.sqrt(q.a) / 2);
-  const camiMi = (b: Oge) => b.etiket.building === "mosque" || b.etiket.amenity === "place_of_worship";
+  const sanayi = h.alanlar.filter((a) => a.etiket.landuse === "industrial"),
+    kurum = h.alanlar.filter((a) => KURUM_ALANI.includes(a.etiket.amenity)),
+    icindeMi = (l: Oge[], p: Nokta) => l.some((a) => icinde(p, a.p));
 
   const katTahmin = (q: (typeof l)[number]): number => {
     const t = q.b.etiket.building;
@@ -120,13 +145,7 @@ export function binaKur(h: Ham, d: Duzeltmeler, odak: { p: Nokta; r: number }[] 
   return l.map((q) => {
     const t = q.b.etiket.building,
       kat = q.kat ?? katTahmin(q);
-    const tur: BinaTuru = camiMi(q.b)
-      ? "cami"
-      : KAMU.includes(t)
-        ? "kamu"
-        : SANAYI.includes(t) || q.a > 2500
-          ? "sanayi"
-          : "konut";
+    const tur = binaTuru(q.b, q.a, { sanayi: icindeMi(sanayi, q.m), kamu: icindeMi(kurum, q.m) });
     const taban = ust.has(q.b.kimlik) || t === "roof" || t === "gate" ? UST_GECIT : 0;
     const boy = q.y ?? Math.round((kat * 3 + (kat > 1 ? 0.8 : 0)) * 10) / 10;
     return {
