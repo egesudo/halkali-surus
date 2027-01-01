@@ -1,7 +1,7 @@
 // Park etmis tasitlarin yeri: sokak kenari, hizmet yollari ve otoparklar. Harita araci serit kaydirmak, isci yerlestirmek icin kullanir.
-import { noktalar, type GecitKaydi, type Kavsak, type NoktaKaydi, type YolParcasi } from "../ortak/bicim";
-import { icinde, sabitRastgele, uzaklik, type Nokta } from "../ortak/geo";
-import { boy, ornekle } from "./dunya/serit";
+import { noktalar, type GecitKaydi, type Kavsak, type NoktaKaydi, type YolParcasi } from "../../ortak/bicim";
+import { icinde, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { boy, ornekle } from "../dunya/serit";
 
 export const PARK_TURLERI = ["sedan", "hatchback", "kamyonet", "minibus", "taksi", "motosiklet"] as const;
 const AGIRLIK = [40, 36, 8, 5, 2, 9],

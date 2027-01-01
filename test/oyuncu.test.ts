@@ -4,10 +4,10 @@ import { beforeAll, expect, test } from "vitest";
 import { ParcaKurucu } from "../src/oyun/dunya/parca-kur";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
 import { KOSMA, Oyuncu, YURUME } from "../src/oyun/oyuncu";
-import { PARK_ALAN, PARK_TURLERI } from "../src/oyun/park";
-import { ParkAraclari } from "../src/oyun/park-araclari";
+import { PARK_ALAN, PARK_TURLERI } from "../src/oyun/arac/park";
+import { ParkAraclari } from "../src/oyun/arac/park-araclari";
 import { MOTOR_SESI, motorDongusu } from "../src/oyun/ses";
-import { TASITLAR, type TasitAdi } from "../src/oyun/tasitlar";
+import { TASITLAR, type TasitAdi } from "../src/oyun/arac/tasitlar";
 import { icinde, type Nokta } from "../src/ortak/geo";
 import { seritHatti, type TrafikAgi } from "../src/oyun/trafik/serit";
 

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import * as THREE from "three";
 import { ayarCoz, ILK_AYAR } from "../src/oyun/ayarlar";
-import { binaKareleri, lambaDokusu } from "../src/oyun/gece";
-import { GUNES } from "../src/oyun/isik";
-import { Alisma } from "../src/oyun/pozlama";
+import { binaKareleri, lambaDokusu } from "../src/oyun/goruntu/gece";
+import { GUNES } from "../src/oyun/goruntu/isik";
+import { Alisma } from "../src/oyun/goruntu/pozlama";
 import { trafikSaati, gunesYonu, ILK_SAAT, isikDurumu, saatYaz, Zaman } from "../src/oyun/zaman";
 
 test("gunes: sabah dogudan, ogle guneyden, ilk saatte gorseldeki yerinde", () => {

@@ -201,7 +201,8 @@ test("sehir surdukce akar: zemin kaybolmaz, uzak parca silinir", async ({ page }
   expect(son.kalan).toBeLessThan(son.ilk);
 });
 test("trafik akar, kare butcesi trafikle de tutar", async ({ page }, bilgi) => {
-  await ac(page, bilgi.project.name === "telefon" ? "?debug" : "?debug&kalite=yuksek");
+  // Kalite sabit: kendi secimi karta bakar, yazilimla cizen sunucuda "dusuk" ve az trafikle baslar
+  await ac(page, `?debug&kalite=${bilgi.project.name === "telefon" ? "orta" : "yuksek"}`);
   type O = {
     trafik(): { t: { liste: { v: number }[] } } | undefined;
     cizer(): { cizilen: number } | undefined;

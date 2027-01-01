@@ -1,7 +1,7 @@
 "use client";
 import { useRef, type PointerEvent } from "react";
 import type { Girdi } from "@/oyun/fizik/arac";
-import type { Olay } from "@/oyun/girdi";
+import type { Olay } from "@/oyun/girdi/girdi";
 import s from "./Dokunma.module.css";
 
 const YARICAP = 70;

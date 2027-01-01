@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
 import { Arac, type Girdi, type TasitAyari, type Yardim } from "../src/oyun/fizik/arac";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 import { sinirDuvarlari } from "../src/oyun/fizik/dunya";
 import { SINIR } from "../src/ortak/geo";
 import { TakipKamera } from "../src/oyun/kamera";

@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { Arazi } from "../../ortak/arazi";
 import { PARCA, type KabaArazi } from "../../ortak/bicim";
 import { sabitRastgele, type Nokta } from "../../ortak/geo";
+import { catiKulesi } from "./bina";
+import { cepheKodu } from "./uzak-cephe";
 import { camiOlcu } from "./simge";
 import { binaRengi, CAMI_RENGI } from "./plan";
 
@@ -60,7 +62,8 @@ export class Silusya {
       uv.push(U, V);
       return k.length / 3 - 1;
     };
-    const govde = (p: Nokta[], y0: number, h: number, pencere: boolean, cati = 0x8d8a83) => {
+    const govde = (p: Nokta[], y0: number, h: number, kod: number, cati = 0x8d8a83, zemin = y0) => {
+      const pencere = kod > 0;
       let A = 0;
       p.forEach((a, i) => {
         const b = p[(i + 1) % p.length];
@@ -74,8 +77,8 @@ export class Silusya {
           dx = -(b[1] - a[1]) / L,
           dz = (b[0] - a[0]) / L,
           m = pencere ? Math.max(1, Math.round(L / 3.2)) * 0.5 : 0,
-          V = (y: number) => (pencere ? (y - 3.4) / 2.9 : 0.5),
-          U = pencere ? 0 : 0.02,
+          V = (y: number) => (pencere ? (y - zemin - 3.4) / 2.9 : 0.5),
+          U = pencere ? kod : 0.02,
           e = nokta(a[0], y0, a[1], dx, 0, dz, U, V(y0));
         nokta(b[0], y0, b[1], dx, 0, dz, U + m, V(y0));
         nokta(b[0], h, b[1], dx, 0, dz, U + m, V(h));
@@ -143,19 +146,42 @@ export class Silusya {
           const kot = p.map((q) => arazi.oku(...q)),
             y0 = Math.min(...kot) - GOMME,
             yo = kot.reduce((t, v) => t + v, 0) / kot.length;
-          govde(p, y0, yo + h / 10, !tur, p.length === 4 && !tur && sabitRastgele(no, 7) < 0.6 ? 0x8f5a45 : 0x8d8a83);
+          const H = h / 10;
+          govde(
+            p,
+            y0,
+            yo + H,
+            tur ? 0 : cepheKodu(no, Math.round((H - 3.4) / 2.9) + 1, sabitRastgele(no, 9) < 0.45),
+            p.length === 4 && !tur && H < 20 && sabitRastgele(no, 7) < 0.6 ? 0x8f5a45 : 0x8d8a83,
+            yo,
+          );
+          const kule = !tur && catiKulesi(p, H);
+          if (kule) {
+            const [x, z, R, b] = kule;
+            govde(
+              [
+                [x - R, z - R],
+                [x + R, z - R],
+                [x + R, z + R],
+                [x - R, z + R],
+              ],
+              yo + H,
+              yo + H + b,
+              0,
+            );
+          }
           if (tur && p.length > 2) {
             const o = camiOlcu(p, h / 10),
               y = yo + h / 10;
             if (o.R > 2.5) {
               r.set(CAMI_RENGI);
-              govde(cokgen(o.x, o.z, o.R, 10), y, y + 2.4, false);
+              govde(cokgen(o.x, o.z, o.R, 10), y, y + 2.4, 0);
               koni(o.x, o.z, o.R, y + 2.4, y + 2.4 + o.R * 0.86, 0x7d888c, 10);
               const mx = o.x + (o.U + 1.5) * Math.cos(o.a) - o.V * Math.sin(o.a),
                 mz = o.z + (o.U + 1.5) * Math.sin(o.a) + o.V * Math.cos(o.a);
               r.set(0xeae4d6);
-              govde(cokgen(mx, mz, 1.05), y0, yo + o.H * 0.84, false);
-              govde(cokgen(mx, mz, 1.7), yo + o.H * 0.64, yo + o.H * 0.64 + 2, false);
+              govde(cokgen(mx, mz, 1.05), y0, yo + o.H * 0.84, 0);
+              govde(cokgen(mx, mz, 1.7), yo + o.H * 0.64, yo + o.H * 0.64 + 2, 0);
               koni(mx, mz, 1, yo + o.H * 0.84, yo + o.H, 0x7d888c);
             }
           }

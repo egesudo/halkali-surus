@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, test } from "vitest";
-import { UzakGolge } from "../src/oyun/golge";
+import { UzakGolge } from "../src/oyun/goruntu/golge";
 
 const yon = (derece: number) => new THREE.Vector3(Math.cos((derece * Math.PI) / 180), Math.sin((derece * Math.PI) / 180), 0);
 test("uzak golge yalniz gunes ya da goz yeterince oynayinca yeniden cizilir", () => {

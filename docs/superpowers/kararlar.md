@@ -190,3 +190,14 @@ Ayrıntı ve ölçümler: `docs/rapor-asama-10.md`.
 - 1964 Cadillac DeVille kullanıcının açık isteğiyle gerçek adıyla yer alır; arma ve logo yok - diğer bütün markalar uydurma kalır
 - DeVille'in geri vites oranı 2,08 yerine 3,8 - geri hızı 60 km/sa'nın altında kalsın diye
 - DeVille trafikte ve parkta yok - ana araç tek kalsın diye
+
+## Aşama 11 (akıcılık ve özen)
+
+Ayrıntı ve ölçümler: `docs/rapor-asama-11.md`.
+
+- Tümleşik kartta başlangıç "Orta" ve %80 çözünürlük - ağır ayarla başlayıp düşmek yerine akıcı başlayıp yükselir
+- Elle seçilen kalite basamağı yine değişmez; yalnız çok yavaşta çözünürlük %50'ye kadar iner ve uyarı çıkar
+- "Orta"da çoklu örnekleme kapandı, kenarları son işlem yumuşatır - uzak cephelerde biraz titreme pahasına akıcılık
+- Yön levhaları yalnız gidilen yönde kalan gerçek semtleri yazar - yer adı gerçektir, levhanın yeri uydurmadır
+- Yan yana olmayan iki vitrin iki ayrı dükkân sayılır - tabelasız vitrin kalmasın diye
+- Afişler yalnız konut duvarına asılır, cami ve kamu binasına asılmaz; adlar uydurma, telefon numarası yok

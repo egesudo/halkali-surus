@@ -1,14 +1,14 @@
 // Sokaktaki canlilar: trafik, yuruyenler, sokak hayati ve araçtan inen oyuncunun govdesi.
 import * as THREE from "three";
 import { YOGUNLUK } from "../ayarlar";
-import { AYARLAR } from "../kalite";
+import { AYARLAR } from "../goruntu/kalite";
 import { IsikDirekleri, TrafikAraclari } from "../trafik/gorsel";
 import type { TrafikAgi } from "../trafik/serit";
 import { Trafik, type Engel, type YolYayasi } from "../trafik/trafik";
 import { aracDurumu, type AracDurumu } from "../yaya/yuruyus";
 import { secenek } from "../yukle";
 import { kalabalik, trafikSaati } from "../zaman";
-import type { Savrulan } from "../savrulan";
+import type { Savrulan } from "../arac/savrulan";
 import type { Baglam } from "./baglam";
 
 export class SokakSistemi {

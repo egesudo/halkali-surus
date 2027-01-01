@@ -1,7 +1,7 @@
 // Gokyuzu kubbesi: gunduz fotograf, alacakaranlikta ve gece ayni bulutlarin ustune saatin renkleri, gunes, ay ve yildizlar.
 import * as THREE from "three";
 import { YANSIMA_KATMANI } from "./yansima/islak";
-import type { IsikDurumu } from "./zaman";
+import type { IsikDurumu } from "../zaman";
 
 export class Gokyuzu {
   readonly mesh: THREE.Mesh;

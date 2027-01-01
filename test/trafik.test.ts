@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import * as THREE from "three";
 import { Arac } from "../src/oyun/fizik/arac";
 import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 import { TrafikAraclari } from "../src/oyun/trafik/gorsel";
 import { Trafik, type Engel } from "../src/oyun/trafik/trafik";
 import { seritHatti, tur, type TrafikAgi } from "../src/oyun/trafik/serit";

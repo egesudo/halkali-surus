@@ -1,9 +1,12 @@
 import * as THREE from "three";
-import { ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { AFISLER } from "./dukkan-yuzu";
+import { icMekan } from "./vitrin";
 import { APARTMANLAR, TABELALAR, tabelaSec, TURLER } from "../../ortak/dukkan";
 import type { Malzemeler } from "./malzeme";
 import { parcaGeometrileri, type ParcaAdi } from "./parcalar";
 import type { Aciklik, BinaPlani, Cephe } from "./plan";
+import { cepheKodu } from "./uzak-cephe";
 import { balkonZari, BASAMAK_EN, BODRUM_H, CAMASIR, SAHANLIK } from "./plan";
 
 /** Golge dusuren parcalar; kucukler golge gecisine girmez. */
@@ -187,6 +190,22 @@ function kiremitCati(p: BinaPlani, kiremit: Yuzey, sacak: Yuzey) {
   });
   return { r1, r2, h1 };
 }
+/** Yuksek blogun catisindaki asansor ve merdiven kulesi: uzaktan da gorunen cati cizgisi. */
+export const catiKulesi = (p: Nokta[], h: number): [x: number, z: number, yari: number, boy: number] | undefined => {
+  const o = ortalama(p),
+    R = 2.3;
+  if (
+    h < 17 ||
+    ![
+      [-R, -R],
+      [R, -R],
+      [R, R],
+      [-R, R],
+    ].every(([x, z]) => icinde([o[0] + x, o[1] + z], p))
+  )
+    return;
+  return [o[0], o[1], R, h > 30 ? 3.6 : 2.7];
+};
 /** Duz cati: cokgen yuzey ve 0,9 m korkuluk duvari. */
 function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean) {
   const o = y.k.length / 3,
@@ -209,6 +228,47 @@ function terasCati(p: BinaPlani, y: Yuzey, renk: THREE.Color, korkuluk: boolean)
       s = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]);
     if (s > 0) y.s.push(o + a, o + b, o + c);
     else y.s.push(o + a, o + c, o + b);
+  }
+  const kule = catiKulesi(p.ust, p.h);
+  if (kule) {
+    const [x, z, R, H] = kule,
+      K: Nokta[] = [
+        [x - R, z - R],
+        [x + R, z - R],
+        [x + R, z + R],
+        [x - R, z + R],
+      ],
+      uv = [
+        [0.02, 0],
+        [0.02, 0],
+        [0.02, 0.1],
+        [0.02, 0.1],
+      ];
+    K.forEach((b, i) => {
+      const a = K[(i + 1) % 4];
+      y.dortgen(
+        [
+          [a[0], p.h, a[1]],
+          [b[0], p.h, b[1]],
+          [b[0], p.h + H, b[1]],
+          [a[0], p.h + H, a[1]],
+        ],
+        [(a[0] + b[0]) / 2 - x, 0, (a[1] + b[1]) / 2 - z].map((v) => v / R) as [number, number, number],
+        uv,
+        renk,
+      );
+    });
+    y.dortgen(
+      [
+        [K[3][0], p.h + H, K[3][1]],
+        [K[2][0], p.h + H, K[2][1]],
+        [K[1][0], p.h + H, K[1][1]],
+        [K[0][0], p.h + H, K[0][1]],
+      ],
+      [0, 1, 0],
+      uv,
+      gri,
+    );
   }
   if (!korkuluk) return;
   for (const c of p.cepheler) {
@@ -241,9 +301,10 @@ const camGeo = new THREE.PlaneGeometry(1, 1),
   tabelaGeo = new THREE.BoxGeometry(1, 1, 1);
 tabelaGeo.clearGroups();
 const metni = (l: [string, number][]) => l.map(([a, r]) => `${a.includes("|") ? a : a + "|"}|${r}`).join("\n"),
-  /** Yazili levhalar: [levha turu, satirlar]. */ YAZILI: Record<string, ["dukkan" | "yan" | "apartman", string]> = {
+  /** Yazili levhalar: [levha turu, satirlar]. */ YAZILI: Record<string, ["dukkan" | "yan" | "apartman" | "afis", string]> = {
     tabela: ["dukkan", metni(TABELALAR.map(([a, r]) => [a, r]))],
     yanTabela: ["yan", metni(TURLER.map((t) => [t.yan, t.tabela[0][1]]))],
+    afis: ["afis", AFISLER.join("\n")],
     apartman: ["apartman", metni(APARTMANLAR.map((a) => [a, 0x1d3f86]))],
   };
 
@@ -272,6 +333,28 @@ export function basamakKutulari(p: BinaPlani): [number, number, number, number, 
   // Korkuluk
   l.push([b.x, b.y, b.sahan - 0.04, 1.9, 0.9, 0.05]);
   return l;
+}
+type Koyucu = (ad: string, x: number, y: number, o: number, w: number, h: number, d: number, renk: THREE.Color) => void;
+/** Apartmanin zemin katinda pencere aralarina afis ve sayac panosu. Cami ve kamu binasina asilmaz. */
+function duvarDibi(p: BinaPlani, c: Cephe, ci: number, ic: number, zemin: Aciklik[], koy: Koyucu) {
+  if (p.tur !== "konut" || p.taban || p.kat < 3 || c.tur === "bitisik" || c.alt.bosluk > 0.6) return;
+  const r = (t: number) => sabitRastgele(p.i, 1700 + ci * 31 + t),
+    // Zemini yuksekte kalan pencere yamaca giren yuzdedir: orada duvar dibi toprak altindadir
+    duz = (q?: Aciklik) => !!q && (q.t !== "pencere" || q.y0 < 1.2);
+  let pano = false;
+  for (let i = 0; i + 1 < zemin.length; i++) {
+    const [a, b] = [zemin[i], zemin[i + 1]],
+      x = (a.x1 + b.x0) / 2;
+    // Kapinin sagi dogalgaz kutusunun yeridir
+    if (b.x0 - a.x1 < 1.35 || a.t === "giris" || !duz(a) || !duz(b)) continue;
+    if (!pano && r(i) < 0.12) {
+      pano = true;
+      koy("kutu", x, 1.15, -ic + 0.11, 0.85, 1.1, 0.22, new THREE.Color(0x8d9692));
+      koy("kutu", x, 1.72, -ic + 0.13, 0.95, 0.05, 0.28, new THREE.Color(0x6f7774));
+      koy("kutu", x, 1.15, -ic + 0.222, 0.012, 1, 0.01, new THREE.Color(0x4e5553));
+    } else if (r(40 + i) < (c.tur === "sokak" ? 0.3 : 0.08))
+      koy("afis", x, 1.78, -ic + 0.012, 0.92, 1.3, 0.012, new THREE.Color(Math.floor(r(80 + i) * AFISLER.length) / 255, 0, 0));
+  }
 }
 export function yakinParcala(planlar: BinaPlani[]) {
   const siva = new Yuzey(),
@@ -349,6 +432,9 @@ export function yakinParcala(planlar: BinaPlani[]) {
             );
 
       let dn = 0,
+        no = 0,
+        n = 0,
+        onceVitrin: Aciklik | undefined,
         onceki: number | undefined;
       for (const q of c.acikliklar) {
         const x = (q.x0 + q.x1) / 2,
@@ -358,25 +444,32 @@ export function yakinParcala(planlar: BinaPlani[]) {
           o = -(q.kat > 0 ? 0 : ic),
           s = (t: number) => sabitRastgele(p.i, 1000 + ci * 211 + Math.round(q.x0 * 7) + q.kat * 37 + t * 1009);
         ekle(q.t === "bodrum" ? "pencere" : q.t, M(x, y, o - GIRINTI + 0.035, w, h, 1));
-        ekle(q.t === "vitrin" ? "camDukkan" : "cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
+        if (q.t !== "vitrin") ekle("cam", M(x, y, o - GIRINTI + 0.02, w, h, 1));
         if (q.t === "vitrin") {
-          const no = dn++ >> 1,
-            n =
-              dn % 2
-                ? tabelaSec(
-                    sabitRastgele(p.i, 50 + ci * 7 + no),
-                    sabitRastgele(p.i, 700 + ci * 7 + no),
-                    // Haritada turu yazan dukkan cephenin ilk yerindedir
-                    p.dukkanTuru !== undefined && !turKondu ? p.dukkanTuru : undefined,
-                    onceki,
-                  )
-                : 0;
-          if (dn % 2) {
+          // Yan yana iki vitrin tek dukkandir; aradaki duvar genisse ikincisi ayri dukkan olur
+          const ilk = !(onceVitrin && q.x0 > onceVitrin.x1 && q.x0 - onceVitrin.x1 < 0.7 && dn);
+          dn = ilk ? 1 : 0;
+          if (ilk) {
+            n = tabelaSec(
+              sabitRastgele(p.i, 50 + ci * 7 + no),
+              sabitRastgele(p.i, 700 + ci * 7 + no),
+              // Haritada turu yazan dukkan cephenin ilk yerindedir
+              p.dukkanTuru !== undefined && !turKondu ? p.dukkanTuru : undefined,
+              onceki,
+            );
+            no++;
             turKondu ||= p.dukkanTuru !== undefined;
             onceki = TABELALAR[n][2];
           }
+          onceVitrin = q;
+          const tur = TABELALAR[n][2];
+          ekle(
+            "camDukkan",
+            M(x, y, o - GIRINTI + 0.02, w, h, 1),
+            new THREE.Color(Math.max(0, icMekan(TURLER[tur].ad)) / 255, tur / 255, 0),
+          );
           ekle("kepenk", M(x, q.y1 + 0.1, o, w + 0.1, 1, 1));
-          if (dn % 2) {
+          if (ilk) {
             const cift = c.acikliklar.find((d) => d.t === "vitrin" && d.x0 > q.x1 && d.x0 - q.x1 < 0.7),
               x2 = cift ? cift.x1 : q.x1,
               W = x2 - q.x0 + 0.3;
@@ -429,6 +522,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
           if (s(4) < 0.15) ekle("klima", M(b.x0 + 0.5, b.y + 0.36, 0.05));
         }
       }
+      duvarDibi(p, c, ci, ic, kat(0), (ad, x, y, o, w, h, d, renk) => ekle(ad, M(x, y, o, w, h, d), renk));
       if (p.basamak?.cephe === ci)
         for (const [x, y, o, w, h, d] of basamakKutulari(p)) ekle("kutu", M(x, y + h / 2, o - ic, w, h, d), BETON);
       // Dogalgaz kutusu ve sari boru; yagmur inisi
@@ -504,13 +598,14 @@ export function uzakParcala(planlar: BinaPlani[]) {
   for (const p of planlar) {
     const r = new THREE.Color(p.renk),
       subasman = new THREE.Color(0x8d8a84).lerp(r, 0.25),
-      bas = [cephe.k.length, kiremit.k.length];
+      bas = [cephe.k.length, kiremit.k.length],
+      kod = cepheKodu(p.i, p.kat, p.dukkan);
     for (const c of p.cepheler) {
       const uv = c.tur === "bitisik" || !c.n ? 0 : 1,
         y0 = p.taban || (c.alt.bodrum ? -c.alt.bosluk - 0.5 : 0),
         L = c.L;
       // u: bolme sayisi (0: penceresiz), v: kat; ikinci sutun balkonlu cizim
-      const U = (x: number) => (uv ? ((x - c.bosluk) / c.bolme) * 0.5 : 0.02),
+      const U = (x: number) => (uv ? kod + ((x - c.bosluk) / c.bolme) * 0.5 : 0.02),
         V = (h: number) => (h - p.zeminH) / p.katH;
       cephe.dortgen(
         [nokta(c, 0, y0, 0), nokta(c, L, y0, 0), nokta(c, L, p.h, 0), nokta(c, 0, p.h, 0)],

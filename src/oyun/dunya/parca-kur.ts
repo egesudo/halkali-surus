@@ -2,8 +2,8 @@
 import { gecitBaslari, koridorKur, type Koridor } from "./koridor";
 import type { TrafikAgi } from "../trafik/serit";
 import * as THREE from "three";
-import { UZAK_KATMAN } from "../golge";
-import { YANSIMA_KATMANI } from "../yansima/islak";
+import { UZAK_KATMAN } from "../goruntu/golge";
+import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
 import { icinde, type Nokta } from "../../ortak/geo";
@@ -12,8 +12,9 @@ import { binaCarpisma } from "./bina";
 import { esyaPlani, type EsyaPlani } from "./esya";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
-import { parkPlani, type ParkPlani } from "../park";
+import { parkPlani, type ParkPlani } from "../arac/park";
 import { duraklar, kapilar } from "../yaya/ugrak";
+import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
 import { cizgiye, duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
@@ -185,6 +186,10 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    const bulvar = bulvarKur(p, yol, icerde, this.m, esya.engeller, esya.agac);
+    for (const o of bulvar.mesh) yol.gorsel.add(o);
+    esya.engeller.push(...bulvar.engeller);
+    esya.direk.push(...bulvar.direk);
     const levhalar = levhaKur(p, yol, icerde, arac, this.m, esya.engeller);
     for (const o of levhalar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...levhalar.engeller);

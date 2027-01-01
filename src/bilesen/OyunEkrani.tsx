@@ -181,13 +181,31 @@ export default function OyunEkrani() {
           {acik?.harita && <KucukHarita harita={acik.harita} saat={d.saat} ac={() => acik.girdi.olay("harita")} />}
           {d.sessiz && <p className={s.sessiz}>Ses kapalı, M açar</p>}
           {d.bilgi && <p className={s.bilgi}>{d.bilgi}</p>}
-          {d.kart && (
-            <div className={s.kart} role="note">
-              <p>{d.kart}</p>
-              <button type="button" onClick={() => setD((e) => ({ ...e, kart: undefined }))}>
-                Anladım
+          {d.agir ? (
+            <div className={s.kart} role="alert">
+              <p>Seçtiğin görüntü kalitesi bu bilgisayara ağır geliyor. Otomatik, akıcı çalışan en iyi görüntüyü kendi bulur.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setD((e) => ({ ...e, agir: undefined }));
+                  degis({ kalite: "oto" });
+                }}
+              >
+                Otomatiğe geç
+              </button>{" "}
+              <button type="button" className={s.ikinci} onClick={() => setD((e) => ({ ...e, agir: undefined }))}>
+                Böyle kalsın
               </button>
             </div>
+          ) : (
+            d.kart && (
+              <div className={s.kart} role="note">
+                <p>{d.kart}</p>
+                <button type="button" onClick={() => setD((e) => ({ ...e, kart: undefined }))}>
+                  Anladım
+                </button>
+              </div>
+            )
           )}
           <p className={s.cevir}>Telefonu yan çevir</p>
         </>
@@ -236,7 +254,7 @@ export default function OyunEkrani() {
             />
           ) : (
             <>
-              <Ayarlar a={a} saat={saat} degis={degis} />
+              <Ayarlar a={a} saat={saat} cizen={d.cizen} degis={degis} />
               <button>Kapat</button>
             </>
           )}

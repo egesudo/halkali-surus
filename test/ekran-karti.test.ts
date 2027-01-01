@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { kartCoz, kartUyarisi } from "../src/oyun/ekran-karti";
+import { kartCoz, kartUyarisi } from "../src/oyun/goruntu/ekran-karti";
 test("tarayicinin verdigi satirdan kart adi ve turu cikar", () => {
   for (const [ham, ad, tur] of [
     ["ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)", "NVIDIA GeForce RTX 3060", "harici"],

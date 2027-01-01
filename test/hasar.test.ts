@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { beforeAll, expect, test } from "vitest";
 import { Arac } from "../src/oyun/fizik/arac";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
-import { carpmaYerel, Hasar, HasarDokusu } from "../src/oyun/hasar";
+import { carpmaYerel, Hasar, HasarDokusu } from "../src/oyun/arac/hasar";
 import { Oyuncu } from "../src/oyun/oyuncu";
-import { ParkAraclari } from "../src/oyun/park-araclari";
-import { Savrulan, type HafifEsya } from "../src/oyun/savrulan";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { ParkAraclari } from "../src/oyun/arac/park-araclari";
+import { Savrulan, type HafifEsya } from "../src/oyun/arac/savrulan";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 beforeAll(() => FizikDunya.hazirla());
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z),
   G = V(0, 0, -1),

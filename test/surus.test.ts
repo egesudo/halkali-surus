@@ -1,9 +1,9 @@
 import { kenardaBekler } from "../src/oyun/sistem/fizik";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 import { beforeAll, expect, test } from "vitest";
 import * as THREE from "three";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
-import { GirdiOkuyucu } from "../src/oyun/girdi";
+import { GirdiOkuyucu } from "../src/oyun/girdi/girdi";
 import { TakipKamera, type Hedef } from "../src/oyun/kamera";
 beforeAll(() => FizikDunya.hazirla());
 const hedef = (h: Partial<Hedef> = {}): Hedef => ({ konum: new THREE.Vector3(), donus: new THREE.Quaternion(), hiz: 0, ...h });

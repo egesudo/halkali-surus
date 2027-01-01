@@ -1,6 +1,6 @@
 // Yapay suruculer: serit agi uzerinde takip mesafesi, viraj hizi, isik, gecit, kavsak onceligi ve oyuncu. Goruntuden bagimsiz.
 import type { Nokta } from "../../ortak/geo";
-import { TASITLAR, sec, type TasitAdi } from "../tasitlar";
+import { TASITLAR, sec, type TasitAdi } from "../arac/tasitlar";
 import { BOS_ARA, donusHatti, FREN, HAZIR, Hat, SARI, seritHatti, type TrafikAgi } from "./serit";
 
 import { carpar, icte, izdeki, KAT, kaydirNokta, komsular } from "./kutu";

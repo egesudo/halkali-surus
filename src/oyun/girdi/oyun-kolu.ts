@@ -1,5 +1,5 @@
 // Oyun kolu: standart dugme duzeni, titresim. Takili degilse hicbir sey yapmaz.
-import type { Girdi } from "./fizik/arac";
+import type { Girdi } from "../fizik/arac";
 import type { GirdiOkuyucu, Olay } from "./girdi";
 
 const OLU = 0.12,

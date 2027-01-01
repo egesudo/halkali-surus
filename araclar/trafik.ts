@@ -14,7 +14,7 @@ import {
   type TrafikAgi,
 } from "../src/oyun/trafik/serit";
 import { sinirda, uzaklik, type Nokta } from "../src/ortak/geo";
-import { parkTarafi, SERIT_KAYMA, SERIT_YARI } from "../src/oyun/park";
+import { parkTarafi, SERIT_KAYMA, SERIT_YARI } from "../src/oyun/arac/park";
 import type { Yol } from "./yollar";
 
 interface Kol {

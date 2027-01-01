@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Arac, type Girdi } from "./fizik/arac";
-import type { Hasar } from "./hasar";
+import type { Hasar } from "./arac/hasar";
 import type { Zemin } from "./fizik/zemin";
 import { ADIM, GRUP, type FizikDunya } from "./fizik/dunya";
-import type { ParkAraclari } from "./park-araclari";
-import { TASITLAR, type TasitAdi } from "./tasitlar";
+import type { ParkAraclari } from "./arac/park-araclari";
+import { TASITLAR, type TasitAdi } from "./arac/tasitlar";
 
 export const YURUME = 1.6,
   KOSMA = 4.3;

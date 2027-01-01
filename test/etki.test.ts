@@ -4,12 +4,12 @@ import * as THREE from "three";
 import { beforeAll, expect, test } from "vitest";
 import { Arac } from "../src/oyun/fizik/arac";
 import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
-import { Hasar } from "../src/oyun/hasar";
+import { Hasar } from "../src/oyun/arac/hasar";
 import type { Baglam } from "../src/oyun/sistem/baglam";
 import { Denetim } from "../src/oyun/sistem/denetim";
 import { EtkiSistemi } from "../src/oyun/sistem/etki";
 import { FizikSistemi } from "../src/oyun/sistem/fizik";
-import { TASITLAR } from "../src/oyun/tasitlar";
+import { TASITLAR } from "../src/oyun/arac/tasitlar";
 
 beforeAll(() => FizikDunya.hazirla());
 const BOS = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false };

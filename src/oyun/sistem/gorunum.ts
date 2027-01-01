@@ -1,10 +1,10 @@
 // Gunun isigi, farlar ve butun tasitlarin cizim listesi.
 import * as THREE from "three";
 import { havaUygula } from "../hava";
-import { AYARLAR } from "../kalite";
-import { Yagmur } from "../yagmur";
-import { ISLAK } from "../yansima/islak";
-import { aracCizimi } from "../tasit";
+import { AYARLAR } from "../goruntu/kalite";
+import { Yagmur } from "../goruntu/yagmur";
+import { ISLAK } from "../goruntu/yansima/islak";
+import { aracCizimi } from "../arac/tasit";
 import { isikDurumu } from "../zaman";
 import type { Baglam } from "./baglam";
 

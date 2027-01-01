@@ -1,5 +1,6 @@
 // Golgenin iki eki: uzaktaki binalarin seyrek yenilenen golge haritasi ve uzakligiyla yumusayan yakin golge.
 import * as THREE from "three";
+import { GURULTU, GURULTU_GLSL } from "./gurultu";
 
 /** Uzak golgeye dusen nesnelerin katmani. */
 export const UZAK_KATMAN = 3;
@@ -15,6 +16,7 @@ export const GOLGE = {
   uzakGolgeM: { value: new THREE.Matrix4() },
   golgeAyar: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** xy: bulutlarin kaymasi (metre), z: bulut golgesinin koyulugu. */ bulutGolge: { value: new THREE.Vector3() },
+  gurDoku: GURULTU as { value: THREE.Texture },
   /** Gunese bakan pusun rengi (siddeti icinde) ve gunesin yonu. */ pusRenk: { value: new THREE.Color(0, 0, 0) },
   pusYon: { value: new THREE.Vector3(0, 1, 0) },
 };
@@ -23,9 +25,8 @@ const PARS = /* glsl */ `
 #ifdef USE_SHADOWMAP
 #if NUM_DIR_LIGHT_SHADOWS > 0
 uniform highp sampler2DShadow uzakGolgeDoku;uniform mat4 uzakGolgeM;uniform vec4 golgeAyar;uniform vec3 bulutGolge;
-float bH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float bG(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bH(i), bH(i + vec2(1, 0)), f.x), mix(bH(i + vec2(0, 1)), bH(i + vec2(1, 1)), f.x), f.y); }
-float bulutIsik(vec3 gp) { vec2 p = ((vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition).xz - bulutGolge.xy; return 1.0 - bulutGolge.z * smoothstep(0.5, 0.68, bG(p * 0.0052) * 0.68 + bG(p * 0.017 + 9.0) * 0.32); }
+${GURULTU_GLSL}
+float bulutIsik(vec3 gp) { vec2 p = ((vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition).xz - bulutGolge.xy; return 1.0 - bulutGolge.z * smoothstep(0.5, 0.68, gr(p * 0.0052) * 0.68 + gr(p * 0.017 + 9.0) * 0.32); }
 float uzakGolge(vec3 gp, vec3 gn) {
   vec3 w = (vec4(gp, 0.0) * viewMatrix).xyz + cameraPosition, n = (vec4(gn, 0.0) * viewMatrix).xyz;
   vec3 c = (uzakGolgeM * vec4(w + n * golgeAyar.y * 1.6, 1.0)).xyz;
@@ -36,6 +37,15 @@ float uzakGolge(vec3 gp, vec3 gn) {
   float t = golgeAyar.w * 0.8;
   float s = texture(uzakGolgeDoku, c + vec3(-t, -t, 0.0)) + texture(uzakGolgeDoku, c + vec3(t, -t, 0.0)) + texture(uzakGolgeDoku, c + vec3(-t, t, 0.0)) + texture(uzakGolgeDoku, c + vec3(t, t, 0.0));
   return mix(1.0, s * 0.25, k);
+}
+/** Dort ornek, iki yonde karisim: ekran karti zayifken yeten, kenari duzgun golge. */
+float hafifGolge(sampler2D m, vec2 boy, float bias, vec4 sc) {
+  sc.xyz /= sc.w; sc.z += bias;
+  vec2 e = abs(sc.xy - 0.5);
+  if (max(e.x, e.y) > 0.5 || sc.z > 1.0) return 1.0;
+  vec2 u = sc.xy * boy - 0.5, f = fract(u), d = 1.0 / boy, t = (floor(u) + 0.5) * d;
+  vec4 s = step(vec4(sc.z), vec4(unpackRGBAToDepth(texture2D(m, t)), unpackRGBAToDepth(texture2D(m, t + vec2(d.x, 0.0))), unpackRGBAToDepth(texture2D(m, t + vec2(0.0, d.y))), unpackRGBAToDepth(texture2D(m, t + d))));
+  return mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y);
 }
 vec2 vogel(float i, float n, float a) { float t = i * 2.39996 + a; return sqrt((i + 0.5) / n) * vec2(cos(t), sin(t)); }
 float yumusakGolge(sampler2D m, vec2 boy, float bias, vec4 sc) {
@@ -68,7 +78,7 @@ float yumusakGolge(sampler2D m, vec2 boy, float bias, vec4 sc) {
       /* glsl */ `if ( directLight.visible && receiveShadow ) {
 			vec2 gk = abs( vDirectionalShadowCoord[ i ].xy / vDirectionalShadowCoord[ i ].w - 0.5 );
 			float gw = golgeAyar.x * smoothstep( 0.4, 0.49, max( gk.x, gk.y ) ), gs = 1.0;
-			if ( gw < 1.0 ) gs = golgeAyar.z > 0.5 ? yumusakGolge( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] ) : ${eski};
+			if ( gw < 1.0 ) gs = golgeAyar.z > 0.5 ? yumusakGolge( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] ) : hafifGolge( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] );
 			if ( gw > 0.0 ) gs = mix( gs, uzakGolge( geometryPosition, geometryNormal ), gw );
 			if ( bulutGolge.z > 0.0 ) gs *= bulutIsik( geometryPosition );
 			directLight.color *= gs;

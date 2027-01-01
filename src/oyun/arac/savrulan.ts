@@ -1,7 +1,7 @@
 // Carpinca savrulan hafif esya: cop konteyneri ve meyve kasalari. Duragan carpisma silindiri kalkar, yerine gercek govde gelir.
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { GRUP, type FizikDunya } from "./fizik/dunya";
+import { GRUP, type FizikDunya } from "../fizik/dunya";
 
 export type HafifAd = "konteyner" | "kasa";
 export interface HafifEsya {

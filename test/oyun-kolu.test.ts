@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { GirdiOkuyucu, type Olay } from "../src/oyun/girdi";
-import { kolOku, OyunKolu } from "../src/oyun/oyun-kolu";
+import { GirdiOkuyucu, type Olay } from "../src/oyun/girdi/girdi";
+import { kolOku, OyunKolu } from "../src/oyun/girdi/oyun-kolu";
 
 const kol = (axes = [0, 0, 0, 0], bas: Record<number, number> = {}) =>
   ({

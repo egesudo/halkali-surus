@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, test } from "vitest";
-import { AYARLAR } from "../src/oyun/kalite";
-import { ISLAK } from "../src/oyun/yansima/islak";
-import { KupYansima } from "../src/oyun/yansima/kup";
+import { AYARLAR } from "../src/oyun/goruntu/kalite";
+import { ISLAK } from "../src/oyun/goruntu/yansima/islak";
+import { KupYansima } from "../src/oyun/goruntu/yansima/kup";
 
 test("yansima haritasi karede bir yuz cizer; altisi bitince ve ayni yerden kullanilir", () => {
   const yuzler: number[] = [],

@@ -89,6 +89,10 @@
   margin: 8px 0 0;
   font-size: 15px;
 }
+.goruntu .cizen {
+  border-left: 5px solid #b8232c;
+  padding-left: 10px;
+}
 @media (max-height: 500px), (max-height: 860px) and (min-width: 760px) {
   .liste {
     display: block;

@@ -2,13 +2,13 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Hasar } from "../hasar";
+import type { Hasar } from "../arac/hasar";
 import type { Cevre } from "../dunya/cevre";
 import { GRUP, type FizikDunya } from "../fizik/dunya";
 import type { Arac } from "../fizik/arac";
-import type { TasitCizer, TasitCizimi } from "../tasit";
-import type { FarYeri } from "../gece";
-import { TASITLAR } from "../tasitlar";
+import type { TasitCizer, TasitCizimi } from "../arac/tasit";
+import type { FarYeri } from "../goruntu/gece";
+import { TASITLAR } from "../arac/tasitlar";
 import { BOS_ARA, HAZIR, SARI, tur } from "./serit";
 import { Trafik, carpar, type Engel, type Kutu, type TrafikAraci, type YolYayasi } from "./trafik";
 

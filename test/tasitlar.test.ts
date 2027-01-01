@@ -6,7 +6,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { readFileSync } from "node:fs";
 import { FizikDunya } from "../src/oyun/fizik/dunya";
-import { TASITLAR, type TasitAdi } from "../src/oyun/tasitlar";
+import { TASITLAR, type TasitAdi } from "../src/oyun/arac/tasitlar";
 beforeAll(() => FizikDunya.hazirla());
 const DT = 1 / 120,
   bos: Girdi = { gaz: 0, fren: 0, direksiyon: 0, elFreni: false };

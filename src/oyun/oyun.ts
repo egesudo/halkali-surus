@@ -2,10 +2,10 @@
 import * as THREE from "three";
 import { ILK_AYAR, type Ayar } from "./ayarlar";
 import { ADIM } from "./fizik/dunya";
-import { kartOku, kartUyarisi, type EkranKarti } from "./ekran-karti";
-import type { GirdiOkuyucu } from "./girdi";
-import { enCok, Isinma } from "./isinma";
-import { AYARLAR } from "./kalite";
+import { kartUyarisi } from "./goruntu/ekran-karti";
+import type { GirdiOkuyucu } from "./girdi/girdi";
+import { enCok, Isinma } from "./goruntu/isinma";
+import { AYARLAR } from "./goruntu/kalite";
 import type { Baglam, Devam, Durum, HaritaBilgisi } from "./sistem/baglam";
 import { Denetim } from "./sistem/denetim";
 import { sesAdimi } from "./sistem/duyum";
@@ -78,7 +78,8 @@ export async function oyunBaslat(
       dt = Math.max(0, Math.min(0.1, ms / 1000));
     once = t;
     const yeni = secici.kare(ms);
-    if (yeni) uygula(yeni);
+    if (yeni?.agir) bildir({ agir: true });
+    else if (yeni) uygula(yeni);
     b.kol.guncelle(dt, !oy.arac);
     const g = girdi.oku();
     if (!serbestKamera) {
@@ -134,7 +135,7 @@ export async function oyunBaslat(
         isik.ciz(0.016);
       },
     });
-  bildir({ yukleme: 1, kart: kartUyarisi(gosterge.kart) });
+  bildir({ yukleme: 1, kart: kartUyarisi(b.kart), cizen: b.kart });
   return {
     kapat,
     girdi,
@@ -167,13 +168,10 @@ class Gosterge {
   private sure = 0;
   private enUzun = 0;
   private sonHiz = "";
-  readonly kart: EkranKarti;
   constructor(
     private b: Baglam,
     private acik: boolean,
-  ) {
-    this.kart = kartOku(b.r.getContext());
-  }
+  ) {}
   ac(a: boolean) {
     this.acik = a;
     if (!a) this.b.bildir({ bilgi: undefined });
@@ -209,7 +207,7 @@ class Gosterge {
       `${hizi} kare/sn, en uzun ${Math.round(this.enUzun)} ms`,
       `${KALITE_ADI[this.b.secici.basamak]} kalite, çözünürlük %${Math.round(this.b.secici.oran * 100)}`,
       `${calls} çizim, ${Math.round(triangles / 1000)} bin üçgen`,
-      this.kart.ad,
+      this.b.kart.ad,
     ].join("\n");
   }
 }

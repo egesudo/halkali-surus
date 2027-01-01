@@ -1,5 +1,5 @@
 // Butun sesler WebAudio ile uretilir: motor, lastik, ruzgar, korna, carpma, adim ve sokak ugultusu. Ses dosyasi yoktur.
-import type { TasitAdi } from "./tasitlar";
+import type { TasitAdi } from "./arac/tasitlar";
 
 export interface MotorSesi {
   /** Bir cevrimdeki (iki tur) ateslemeler. */ silindir: number;
