@@ -59,9 +59,10 @@ export function bosMalzemeler(): Malzemeler {
     saha: d(0x4f7f56),
     su: d(0x35525a, 0.1),
     boya: d(0xe4e2d8, 0.7, cik),
-    iz: d(0x1b1b1d, 0.8, { ...cik, opacity: 0.25 }),
+    // Siyaha yakin ortuler: isik hesabi gormeden ayni gorunur, yolu ikinci kez boyamak ucuz kalir
+    iz: new THREE.MeshBasicMaterial({ ...cik, color: 0x1b1b1d, opacity: 0.25 }),
     yama: d(0x3f4043, 0.95, { ...cik, transparent: false, depthWrite: true }),
-    catlak: d(0x1c1c1c, 1, { ...cik, opacity: 0.6 }),
+    catlak: new THREE.MeshBasicMaterial({ ...cik, color: 0x1c1c1c, opacity: 0.6 }),
     rogar: d(0x4b4a48, 0.55, { ...cik, metalness: 0.6 }),
     metal: d(0x9a9da0, 0.42, { metalness: 0.85 }),
     hissedilir: d(0xc9a63a, 0.8),
