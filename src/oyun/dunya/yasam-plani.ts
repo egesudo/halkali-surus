@@ -236,7 +236,7 @@ export function yasamPlani(g: YasamGirdisi): YasamPlani {
           c.tur === "bitisik"
             ? []
             : c.balkonlar
-                .filter((q) => q.t !== "kapali" && balkonZari(b.i, ci, q, 1) >= CAMASIR && q.x1 - q.x0 > 1.9)
+                .filter((q) => q.t !== "kapali" && q.t !== "camli" && balkonZari(b.i, ci, q, 1) >= CAMASIR && q.x1 - q.x0 > 1.9)
                 .map((q) => ({ c, q })),
         ),
         k = l[Math.floor(r(1) * l.length)];

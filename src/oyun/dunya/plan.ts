@@ -1,8 +1,10 @@
 // Binanin olculeri: katlar, cepheler, aciklik ve balkonlar. Yalniz hesap; cizim bina.ts'te.
 import { noktalar, type BinaKaydi, type BinaTuru } from "../../ortak/bicim";
+import { sinifi, tohum, type Sinif } from "../../ortak/sinif";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { agirlikli, gorunum, KURALLAR, type BalkonTuru } from "./cephe/kural";
 
-export type AciklikTuru = "pencere" | "kapi" | "kucuk" | "vitrin" | "giris" | "bodrum";
+export type AciklikTuru = "pencere" | "kapi" | "kucuk" | "vitrin" | "giris" | "bodrum" | "fabrika";
 /** Cephe duzleminde metre; x soldan, y zeminden. */
 export interface Aciklik {
   t: AciklikTuru;
@@ -12,7 +14,7 @@ export interface Aciklik {
   y1: number;
   kat: number;
 }
-export type BalkonTuru = "demir" | "duvar" | "kapali";
+export type { BalkonTuru } from "./cephe/kural";
 export interface Balkon {
   t: BalkonTuru;
   x0: number;
@@ -38,6 +40,7 @@ export interface Cephe {
   acikliklar: Aciklik[];
   balkonlar: Balkon[];
   iceri: number;
+  /** Boyanmamis yan ve arka yuz: 1 kaba siva, 2 tugla. */ boyasiz?: 1 | 2;
   /** Giris kotunun altinda kalan duvar: en derin bosluk (m) ve pencereli bodrum sayisi. */ alt: {
     bosluk: number;
     bodrum: number;
@@ -57,8 +60,13 @@ export interface BinaPlani {
   i: number;
   tur: BinaTuru;
   orta: Nokta;
+  sinif: Sinif;
+  grup?: number;
   renk: number;
   vurgu: number;
+  cerceve: number;
+  /** Duvar kaplamasi, cephe/kural.ts KAPLAMA. */ kaplama: number;
+  /** 0 yeni, 1 orta, 2 eski. */ yas: number;
   /** Giris kotu, mutlak; asagidaki butun olculer buradan. */ kot0: number;
   taban: number;
   h: number;
@@ -74,12 +82,10 @@ export interface BinaPlani {
   cati: "kiremit" | "teras";
 }
 
-const RENKLER = [
-  0xe9dfc8, 0xe3bfa6, 0xe8d9a8, 0xe8e5dd, 0xd6c8ad, 0xc9d3c0, 0xc3ced6, 0xcdcbc5, 0xcf9d80, 0xdccbb8, 0xe6d3bd, 0xb9b2a4,
-];
-const VURGU = [0x9b5f45, 0x8a7a63, 0xb98a4f, 0x7c8790, 0xf0ece2, 0x6f7f6a, 0xa8483a, 0xe9e4d8];
-export const CAMI_RENGI = 0xd8ceb8,
-  binaRengi = (i: number) => RENKLER[Math.floor(sabitRastgele(i, 5) * RENKLER.length)];
+export const CAMI_RENGI = 0xd8ceb8;
+export { binaRengi } from "./cephe/kural";
+/** Haritadaki yukseklik kat basina 3 m + 0,8 m yazilir; zemin katin fazlasi dusunce kalan kat boyu. */
+export const KAT = 3.02;
 const CIKMA = 1,
   BALKON = 1.15,
   H = 24;
@@ -111,12 +117,17 @@ export function binaPlani(
   const planlar = b.map((k) => {
     const r = (t: number) => sabitRastgele(k.i, t),
       h = k.h / 10,
-      taban = (k.a ?? 0) / 10;
+      taban = (k.a ?? 0) / 10,
+      sinif = sinifi(k.t, k.c),
+      R = KURALLAR[sinif],
+      /** Gorunum zari: ayni sitenin bloklarinda ayni. */ st = (t: number) => sabitRastgele(tohum(k.i, k.g), t),
+      [dar, bol] = [R.bolme - 0.4, R.bolme + 0.6],
+      hol = !!R.hol && h - taban <= R.hol;
     // Dis yon (-uz, ux) olsun diye halka yonu sabitlenir
     let ust = noktalar(k.p).filter((q, i, l) => uzaklik(q, l[(i + 1) % l.length]) > 0.05);
     if (alan(ust) > 0) ust = ust.reverse();
-    const zeminH = taban ? 0 : Math.min(3.4, h),
-      kat = Math.max(1, Math.round((h - taban - zeminH) / 2.9) + (zeminH ? 1 : 0)),
+    const zeminH = taban ? 0 : hol ? h : Math.min(R.zeminH, h),
+      kat = Math.max(1, Math.round((h - taban - zeminH) / KAT) + (zeminH ? 1 : 0)),
       katH = kat > 1 ? (h - taban - zeminH) / (kat - 1) : h - taban;
     const konut = k.t === "konut",
       cepheler: Cephe[] = ust.map((a, i) => {
@@ -124,10 +135,10 @@ export function binaPlani(
           L = uzaklik(a, c),
           u: Nokta = [(c[0] - a[0]) / L, (c[1] - a[1]) / L],
           d: Nokta = [-u[1], u[0]],
-          n = L < 2.6 ? 0 : Math.max(1, Math.round(L / 3.2)),
-          bolme = n ? Math.min(3.8, Math.max(2.8, L / n)) : 3.2;
-        const nn = n && n * bolme > L ? Math.max(1, Math.floor(L / 2.8)) : n,
-          bb = nn ? Math.min(3.8, Math.max(Math.min(2.8, L), L / nn)) : bolme;
+          n = L < 2.6 ? 0 : Math.max(1, Math.round(L / R.bolme)),
+          bolme = n ? Math.min(bol, Math.max(dar, L / n)) : R.bolme;
+        const nn = n && n * bolme > L ? Math.max(1, Math.floor(L / dar)) : n,
+          bb = nn ? Math.min(bol, Math.max(Math.min(dar, L), L / nn)) : bolme;
         const nokta = (t: number, o: number): Nokta => [a[0] + u[0] * L * t + d[0] * o, a[1] + u[1] * L * t + d[1] * o];
         const bitisik = [0.2, 0.5, 0.8].filter((t) => [0.3, 0.9, 1.7].some((o) => dolu(nokta(t, o), k.i))).length >= 2;
         const sokak =
@@ -144,7 +155,7 @@ export function binaPlani(
           d,
           L,
           n: nn,
-          bolme: Math.max(2.8, bb),
+          bolme: Math.max(Math.min(dar, Math.max(L, 2.8)), bb),
           bosluk: Math.max(0, (L - nn * bb) / 2),
           tur: bitisik ? "bitisik" : sokak ? "sokak" : "arka",
           acikliklar: [],
@@ -154,7 +165,8 @@ export function binaPlani(
         } as Cephe;
       });
     const buyukAlan = Math.abs(alan(ust)) > 55;
-    if (konut && kat >= 3 && !taban && buyukAlan) for (const c of cepheler) if (c.tur === "sokak" && c.L > 5) c.iceri = CIKMA;
+    if (konut && kat >= 3 && !taban && buyukAlan && st(8) < R.cikma)
+      for (const c of cepheler) if (c.tur === "sokak" && c.L > 5) c.iceri = CIKMA;
     let zemin = ust.map((q, i) => {
       const s = cepheler[(i + ust.length - 1) % ust.length],
         g = cepheler[i];
@@ -166,9 +178,14 @@ export function binaPlani(
     }
 
     const dukkan = !!k.s && kat > 1 && cepheler.some((c) => c.tur === "sokak"),
-      kalip = Math.floor(r(1) * 3),
-      balkonTuru: BalkonTuru = r(2) < 0.55 ? "demir" : "duvar",
-      genis = r(3) < 0.45;
+      kalip = Math.floor(st(1) * 3),
+      B = R.balkon,
+      balkonTuru: BalkonTuru = B ? agirlikli(B.tur, st(2)) : "demir",
+      genis = R.genis && st(3) < 0.45 ? R.genis : R.pencere[0];
+    if (R.boyasiz && !taban)
+      cepheler.forEach((c, i) => {
+        if (c.tur !== "sokak" && r(60 + (c.tur === "arka" ? 0 : i)) < R.boyasiz) c.boyasiz = r(59) < 0.3 ? 2 : 1;
+      });
     const kot0 = girisKotu(zemin, cepheler, arazi),
       /** Cephenin onundeki zeminin giris kotuna gore yuksekligi. */
       yer = (c: Cephe, x: number, o = 0.5) => {
@@ -192,7 +209,8 @@ export function binaPlani(
       if (c.tur === "bitisik" || !c.n) return;
       const mrk = (j: number) => c.bosluk + (j + 0.5) * c.bolme,
         ekle = (t: AciklikTuru, x: number, w: number, y0: number, y1: number, f: number) =>
-          c.acikliklar.push({ t, x0: x - w / 2, x1: x + w / 2, y0, y1, kat: f });
+          c.acikliklar.push({ t, x0: x - w / 2, x1: x + w / 2, y0, y1, kat: f }),
+        en = (w: number) => (w > 0 ? Math.min(w, c.bolme - 0.3) : c.bolme + w);
       let kapiKat = 0;
       // Kapi, cephede yere en yakin bolmede; duzde ortada
       const orta = (c.n - 1) >> 1,
@@ -223,30 +241,44 @@ export function binaPlani(
               if (fark - kapiKat * BODRUM_H > 0.2)
                 basamak = basamakKur(ci, c, x, -kapiKat * BODRUM_H, fark - kapiKat * BODRUM_H, yer, kot, asfaltta);
             } else if (dukkan && c.tur === "sokak") ekle("vitrin", x, c.bolme - 0.5, 0.12, Math.min(2.55, ustY - 0.4), 0);
-            else {
+            else if (hol) {
+              // Fabrika: genis kapilar, aralarinda yukarida serit pencere
+              const ust = ustY - 0.6;
+              if (c.bolme > 3.4 && j % 3 === ci % 3 && yer(c, x) < 0.3 && yer(c, x) > -0.5 && ustY > 3.6)
+                ekle("fabrika", x, c.bolme - 0.7, 0.04, Math.min(4.2, ustY - 0.9), 0);
+              else {
+                const y0 = Math.max(ust - 1.1, yer(c, x) + 0.2);
+                if (ust - y0 > 0.45) ekle("pencere", x, en(R.zemin[0]), y0, ust, 0);
+              }
+            } else {
               // Yamaca giren yuzde pencere yerden yukarida baslar
-              const y1 = Math.min(konut ? 2.4 : 2.6, ustY - 0.4),
-                y0 = Math.max(konut ? 1.15 : 0.9, yer(c, x) + 0.2);
-              if (y1 - y0 > 0.45) ekle("pencere", x, konut ? 1.35 : c.bolme - 1, y0, y1, 0);
+              const y1 = Math.min(R.zemin[2] > 0 ? R.zemin[2] : 2.6, ustY - 0.4),
+                y0 = Math.max(R.zemin[1] > 0 ? R.zemin[1] : 1, yer(c, x) + 0.2);
+              if (y1 - y0 > 0.45) ekle("pencere", x, en(R.zemin[0]), y0, y1, 0);
             }
             continue;
           }
           const bal =
-            konut &&
+            !!B &&
             (c.tur === "sokak"
               ? kalip === 0
                 ? j % 2 === 0
                 : kalip === 1
                   ? j === 0 || j === c.n - 1
                   : c.n < 3 || (j > 0 && j < c.n - 1)
-              : c.n > 1 && j === c.n - 1 && r(20 + ci) < 0.6);
+              : c.n > 1 && j === c.n - 1 && r(20 + ci) < B.arka);
           const bw = c.bolme - 0.24,
             bos =
               bal && [x - bw / 2, x, x + bw / 2].every((q) => [0.4, BALKON, BALKON + 0.7].every((o) => !dolu(daire(o, q), k.i)));
           if (bos) {
             ekle("kapi", x, 2, y + 0.06, y + 2.2, f);
             c.balkonlar.push({
-              t: sabitRastgele(k.i, 100 + f * 17 + j * 5 + ci) < 0.3 ? "kapali" : balkonTuru,
+              t:
+                sabitRastgele(k.i, 100 + f * 17 + j * 5 + ci) < B!.kapali
+                  ? balkonTuru === "cam"
+                    ? "camli"
+                    : "kapali"
+                  : balkonTuru,
               x0: x - bw / 2,
               x1: x + bw / 2,
               y,
@@ -258,9 +290,9 @@ export function binaPlani(
             ekle(
               "pencere",
               x,
-              konut ? (genis && c.tur === "sokak" ? 1.95 : 1.4) : c.bolme - 0.9,
-              y + 0.92,
-              y + Math.min(2.3, katH - 0.4),
+              en(c.tur === "sokak" ? genis : R.pencere[0]),
+              y + R.pencere[1],
+              y + Math.min(R.pencere[2], katH - 0.3),
               f,
             );
         }
@@ -283,8 +315,9 @@ export function binaPlani(
       i: k.i,
       tur: k.t,
       orta: ortalama(ust),
-      renk: k.t === "cami" ? CAMI_RENGI : binaRengi(k.i),
-      vurgu: VURGU[Math.floor(r(6) * VURGU.length)],
+      sinif,
+      ...(k.g && { grup: k.g }),
+      ...gorunum(k.i, sinif, k.g),
       kot0,
       taban,
       h,
@@ -297,7 +330,7 @@ export function binaPlani(
       dukkan,
       ...(dukkan && k.s!.length && { dukkanTurleri: k.s }),
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
-      cati: ust.length === 4 && konut && kat > 1 && r(7) < 0.72 ? "kiremit" : "teras",
+      cati: ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
     } satisfies BinaPlani as BinaPlani;
   });
   // Yukarida baslayan yapi parcasi altindaki binanin kotunu alir

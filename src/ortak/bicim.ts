@@ -12,6 +12,8 @@ export interface BinaKaydi {
   h: number;
   /** Alti dukkan: bilinen turleri (ortak/dukkan.ts'teki sira), en guvenilir basta; bos dizi: turu bilinmiyor. */ s?: number[];
   /** Yuksekligin kaynagi, KAYNAKLAR sirasi: 0 gozlem, 1 OSM; yoksa kuralla tahmin. */ k?: 0 | 1;
+  /** Sinifi, ortak/sinif.ts sirasi. */ c?: number;
+  /** Site ya da kampus numarasi: ayni grubun bloklari benzer gorunur. */ g?: number;
 }
 /** once/sonra: komsu dugum (ek yerinde kose acisi ayni ciksin); m0: yolun basindan uzaklik, metre. */
 export interface YolParcasi {
@@ -42,7 +44,7 @@ export interface NoktaKaydi {
   p: [number, number];
   ad?: string;
 }
-export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "toprak" | "saha" | "su";
+export type ZeminTuru = "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "toprak" | "saha" | "su";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
 export interface ZeminKaydi {
   m: ZeminTuru;
@@ -54,7 +56,7 @@ export interface GecitKaydi {
   a: number;
   g: number;
 }
-/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi), sonra parcanin kosesinden cm olarak x, z. */
+/** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi, 2 duvar ustu parmaklik), sonra parcanin kosesinden cm olarak x, z. */
 export type CizgiKaydi = number[];
 /** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
 export interface Parca {

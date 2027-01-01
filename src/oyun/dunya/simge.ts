@@ -521,6 +521,7 @@ export function simgeKur(
   birlestir(parlak, m.parca, "simge-parlak");
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
+  birlestir(cz.cit, m.citle, "simge-cit");
   return { mesh, engeller, duvar: D, agac, durak };
 }
 

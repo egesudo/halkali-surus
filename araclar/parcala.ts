@@ -9,6 +9,7 @@ import {
   type YolParcasi,
 } from "../src/ortak/bicim";
 import { ortalama, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
+import { sinifNo } from "../src/ortak/sinif";
 import type { Bina } from "./binalar";
 import { kutuda, type Ham } from "./oku";
 import { SURULEBILIR, type Yol } from "./yollar";
@@ -29,6 +30,17 @@ export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.amenity === "parking" && !["underground", "multi-storey"].includes(t.parking)) return "otopark";
   if (t.landuse === "construction") return "toprak";
   if (t.railway === "platform") return "peron";
+}
+
+/** Ozel bir alani olmayan yerin zemini: okul, carsi ve sanayi beton; site ve kampus bahce. */
+export function avluTuru(t: Record<string, string>, m2: number): { t: "sert" | "bakimli"; cit: boolean } | undefined {
+  if (t.building) return;
+  if (["school", "kindergarten"].includes(t.amenity)) return { t: "sert", cit: true };
+  if (["commercial", "retail", "industrial", "garages"].includes(t.landuse)) return { t: "sert", cit: false };
+  if (["university", "college", "hospital"].includes(t.amenity)) return { t: "bakimli", cit: true };
+  if (["religious", "recreation_ground", "cemetery"].includes(t.landuse)) return { t: "bakimli", cit: t.landuse === "cemetery" };
+  if (t.leisure === "sports_centre") return { t: "sert", cit: false };
+  if (t.landuse === "residential" && (t.name || m2 < 80_000)) return { t: "bakimli", cit: !!t.name && m2 < 150_000 };
 }
 
 function noktaTuru(t: Record<string, string>): NoktaTuru | undefined {
@@ -65,6 +77,8 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
       ...(b.taban && { a: dm(b.taban) }),
       h: dm(b.h),
       ...(b.dukkan && { s: b.yerler.map((y) => y.tur) }),
+      c: sinifNo(b.sinif),
+      ...(b.grup && { g: b.grup }),
       ...(b.gercek && { k: b.gozlem ? (0 as const) : (1 as const) }),
     });
 

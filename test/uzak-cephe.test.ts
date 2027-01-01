@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { catiKulesi, uzakParcala } from "../src/oyun/dunya/bina";
 import { binaPlani } from "../src/oyun/dunya/plan";
 import { CEPHE_SAYISI, cepheKodu, cepheTuru } from "../src/oyun/dunya/uzak-cephe";
+import { SINIFLAR } from "../src/ortak/sinif";
 import type { Nokta } from "../src/ortak/geo";
 const kare = (a: number): Nokta[] => [
   [0, 0],
@@ -10,19 +11,20 @@ const kare = (a: number): Nokta[] => [
   [a, a],
   [0, a],
 ];
-test("cephe cesidi binaya gore sabittir, kod u degerinden geri okunur", () => {
+test("cephe cesidi sinifa ve binaya gore sabittir, kod u degerinden geri okunur", () => {
   const t = new Set<number>();
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 600; i++) {
     const kat = 1 + (i % 15),
-      k = cepheKodu(i, kat, i % 2 > 0);
-    expect(cepheTuru(i, kat)).toBe(cepheTuru(i, kat));
+      sinif = SINIFLAR[i % SINIFLAR.length],
+      k = cepheKodu(i, kat, i % 2 > 0, sinif);
     for (const u of [k, k + 50]) {
-      expect(Math.floor(u / 64) % 16).toBe(cepheTuru(i, kat));
+      expect(Math.floor(u / 64) % 16).toBe(cepheTuru(i, kat, sinif));
       expect(Math.floor(u / 64) > 15).toBe(i % 2 > 0);
     }
-    t.add(cepheTuru(i, kat));
+    expect(cepheTuru(i, kat, sinif, 4)).toBe(cepheTuru(i + 9, kat, sinif, 4));
+    t.add(cepheTuru(i, kat, sinif));
   }
-  expect(t.size).toBe(CEPHE_SAYISI);
+  expect([...t].sort()).toEqual(Array.from({ length: CEPHE_SAYISI }, (_, i) => i));
 });
 test("cati kulesi yalniz yuksek ve genis binada", () => {
   expect(catiKulesi(kare(16), 40)).toBeTruthy();

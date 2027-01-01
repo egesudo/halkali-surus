@@ -5,7 +5,7 @@ import { ekBinalar, ekOku } from "./ek-bina";
 import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
-import { alanTuru } from "./parcala";
+import { alanTuru, avluTuru } from "./parcala";
 import odak from "../veri/odak.json";
 import { alan as olcu, izdusur } from "../src/ortak/geo";
 import { araziKur, demOku } from "./arazi";
@@ -20,10 +20,17 @@ export function zeminGirdisi() {
     d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) };
   // Tas doseli meydanlar: OSM parkinin etiketine alan turu eklenir
   for (const a of h.alanlar) if (odak.meydan.includes(a.kimlik)) a.etiket = { ...a.etiket, place: "square" };
-  const yuzey: Yuzey[] = h.alanlar.flatMap((a) => {
-    const t = alanTuru(a.etiket);
-    return t && !a.etiket.building ? [{ t, p: a.p }] : [];
-  });
+  const yuzey: Yuzey[] = [
+    // Genis avlular once: ustlerindeki park, saha ve otopark one gecer
+    ...h.alanlar.flatMap((a) => {
+      const t = avluTuru(a.etiket, Math.abs(olcu(a.p)));
+      return t ? [{ t: t.t, p: a.p, ...(t.cit && { cit: true }) }] : [];
+    }),
+    ...h.alanlar.flatMap((a) => {
+      const t = alanTuru(a.etiket);
+      return t && !a.etiket.building ? [{ t, p: a.p }] : [];
+    }),
+  ];
   const yol = yolKur(h, d),
     ek = ekBinalar(
       ekOku(),

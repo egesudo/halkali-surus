@@ -5,8 +5,9 @@ import { PARCA, type KabaArazi } from "../../ortak/bicim";
 import { sabitRastgele, type Nokta } from "../../ortak/geo";
 import { catiKulesi } from "./bina";
 import { cepheKodu } from "./uzak-cephe";
+import { SINIFLAR } from "../../ortak/sinif";
 import { camiOlcu } from "./simge";
-import { binaRengi, CAMI_RENGI } from "./plan";
+import { binaRengi, CAMI_RENGI, KAT } from "./plan";
 
 export interface SilusyaVerisi {
   x0: number;
@@ -126,7 +127,10 @@ export class Silusya {
       for (const [ad, bl] of Object.entries(l)) {
         const bas = s.length;
         for (const b of bl) {
-          const [no, tur, h] = b;
+          const [no, kod, h] = b,
+            sinif = SINIFLAR[kod % 16],
+            grup = kod >> 4,
+            tur = sinif === "cami";
           let p: Nokta[] = [];
           if (ic) for (let i = 3; i < b.length; i += 2) p.push([b[i] / 10, b[i + 1] / 10]);
           else {
@@ -142,7 +146,7 @@ export class Silusya {
               ] as Nokta[]
             ).map(([i, j]) => [(x + i * C - j * S) / 10, (z + i * S + j * C) / 10]);
           }
-          r.set(tur ? CAMI_RENGI : binaRengi(no));
+          r.set(tur ? CAMI_RENGI : binaRengi(no, sinif, grup));
           const kot = p.map((q) => arazi.oku(...q)),
             y0 = Math.min(...kot) - GOMME,
             yo = kot.reduce((t, v) => t + v, 0) / kot.length;
@@ -151,7 +155,9 @@ export class Silusya {
             p,
             y0,
             yo + H,
-            tur ? 0 : cepheKodu(no, Math.round((H - 3.4) / 2.9) + 1, sabitRastgele(no, 9) < 0.45),
+            tur
+              ? 0
+              : cepheKodu(no, Math.round((H - 3.4) / KAT) + 1, grup === 0 && kod < 2 && sabitRastgele(no, 9) < 0.45, sinif, grup),
             p.length === 4 && !tur && H < 20 && sabitRastgele(no, 7) < 0.6 ? 0x8f5a45 : 0x8d8a83,
             yo,
           );
