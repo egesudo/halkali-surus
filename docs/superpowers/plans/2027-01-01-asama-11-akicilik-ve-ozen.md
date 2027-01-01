@@ -28,11 +28,11 @@ Bulgular (kod okuması):
 Çalışırken dışarı istek yok; OSM yazısı hep görünür; ilk yük ≤30 MB; en ağır kare <4 M üçgen, ≤700 çizim; gerçek marka yok (DeVille dışında); Türkçe arayüz; yalnız PC.
 
 ## İşler
-- [ ] **1. Klasör düzeni.** `goruntu/`, `arac/`, `girdi/` grupları; levha çizimi `dunya/levha-ciz.ts`. Davranış değişmez, testler geçer.
-- [ ] **2. Kalite seçimi.** Kart türüne göre başlangıç; ölçülen kareden doğrudan hedef çözünürlük (en az 0,5); arka arkaya uzun kareler sayılır; elle seçimde basamak değişmez ama çok yavaşta çözünürlük iner ve "Otomatiğe geç" düğmeli uyarı çıkar; Ayarlar'da ekran kartı satırı.
-- [ ] **3. Ucuz gölgelendirme.** Gürültü tek dokudan okunur; orta/düşükte 4 örnekli gölge; ortada MSAA yerine SMAA; düşük çözünürlükte keskinleştirme. Sonuç aynı yerde yeniden ölçülür.
-- [ ] **4. Uzak binalar.** Düz beyaz kutu yerine cephe çeşitleri: renk bantları, balkon dizileri, zemin kat dükkânları, kat çizgisi, çatı kulesi.
-- [ ] **5. Bulvar.** Baş üstü yön levhaları, köprü lambaları, yol butonları, duvar başları; asfaltta lastik izi ve tarafsız renk.
-- [ ] **6. Dükkân giydirme.** Simgeli ve çeşitli tabela, cam yazıları, kaldırım tabelası, sade büyük duvarlarda düzen.
-- [ ] **7. DeVille'in arkası.** Bagaj altı panel, tampon ve lambalar yeniden.
+- [x] **1. Klasör düzeni.** `goruntu/`, `arac/`, `girdi/` grupları; levha çizimi `dunya/levha-ciz.ts`. Davranış değişmez, testler geçer.
+- [x] **2. Kalite seçimi.** Kart türüne göre başlangıç; ölçülen kareden doğrudan hedef çözünürlük (en az 0,5); arka arkaya uzun kareler sayılır; elle seçimde basamak değişmez ama çok yavaşta çözünürlük iner ve "Otomatiğe geç" düğmeli uyarı çıkar; Ayarlar'da ekran kartı satırı.
+- [x] **3. Ucuz gölgelendirme.** Gürültü tek dokudan okunur; orta/düşükte 4 örnekli gölge; ortada MSAA yerine SMAA; düşük çözünürlükte keskinleştirme. Sonuç aynı yerde yeniden ölçülür.
+- [x] **4. Uzak binalar.** Düz beyaz kutu yerine cephe çeşitleri: renk bantları, balkon dizileri, zemin kat dükkânları, kat çizgisi, çatı kulesi.
+- [x] **5. Bulvar.** Baş üstü yön levhaları, köprü lambaları, duvar başları (yol butonları yapılmadı); asfaltta lastik izi ve tarafsız renk.
+- [x] **6. Dükkân giydirme.** Simgeli ve çeşitli tabela, cam yazıları, kaldırım tabelası, sade büyük duvarlarda düzen.
+- [x] **7. DeVille'in arkası.** Bagaj altı panel, tampon ve lambalar yeniden.
 - [ ] **8. Doğrulama.** Birim + tarayıcı testleri, önce/sonra ölçüm ve kareler, rapor, istek.

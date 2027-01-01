@@ -13,7 +13,8 @@ test("gurultu dokusu yinelenir, ortalamasi yarim, leke esikleri iki yana da duse
       t += q;
       kare += q * q;
     }
-    for (let i = 0; i < N; i++) ek = Math.max(ek, Math.abs(al(k, N - 1, i) - al(k, 0, i)), Math.abs(al(k, i, N - 1) - al(k, i, 0)));
+    for (let i = 0; i < N; i++)
+      ek = Math.max(ek, Math.abs(al(k, N - 1, i) - al(k, 0, i)), Math.abs(al(k, i, N - 1) - al(k, i, 0)));
     const ort = t / (N * N);
     expect(Math.abs(ort - 0.5)).toBeLessThan(0.04);
     expect(Math.sqrt(kare / (N * N) - ort * ort)).toBeGreaterThan(0.1);
