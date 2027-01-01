@@ -29,4 +29,6 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 
 Harita verisi © OpenStreetMap katkıcıları (ODbL). OSM'de eksik olan 2.262 bina izi: Overture Maps Foundation, Microsoft (ODbL), `veri/ek-binalar.json` (`araclar/ek-bina.py` ile yenilenir).
 
+İşletme türleri, adları ve yerleri: OSM ve `veri/yerler.json` (`araclar/yerler.py` ile yenilenir; Overture Maps Foundation, sürüm 2026-12-16.0). Kayıtların lisansı kaynağına göre değişir: Meta, Microsoft, Uberall CDLA-Permissive 2.0; Foursquare Apache 2.0; AllThePlaces CC0. Foursquare bildirimi ve yapılan değişiklikler `public/lisans/yerler.txt` dosyasında. Telefon, adres ve kişi bilgisi alınmaz. Yerinde doğrulanan bilgiler `veri/gozlem.json` dosyasına yazılır ve her kaynağın önüne geçer. `npm run kaynak` hangi bilginin gerçek, hangisinin tahmin olduğunu gösteren haritayı çizer (`docs/kaynak-haritasi.webp`).
+
 Arazi yüksekliği: Copernicus DEM GLO-30, `veri/arazi.json` (`araclar/dem.py` ile yenilenir). © DLR e.V. 2010–2014 ve © Airbus Defence and Space GmbH 2014–2018, Avrupa Birliği ve ESA'nın COPERNICUS programı kapsamında sağlanmıştır; bütün hakları saklıdır.

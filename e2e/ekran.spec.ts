@@ -53,6 +53,8 @@ test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ pag
   );
   await page.getByRole("button", { name: "Emeği geçenler" }).click();
   await expect(page.getByText("Microsoft Rocketbox (MIT)")).toBeVisible();
+  const yer = page.getByRole("listitem").filter({ hasText: "İşletme türleri ve yerleri" });
+  await expect(yer.getByRole("link")).toHaveAttribute("href", "https://docs.overturemaps.org/attribution/");
 });
 test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "masaustu");

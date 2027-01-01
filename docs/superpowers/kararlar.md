@@ -210,3 +210,16 @@ Ayrıntı ve ölçümler: `docs/rapor-asama-11.md`.
 - Çarpışması yok - 2,7 cm'lik çıkıntı fizik hesabına değmez
 - Üst üste binen iki kaplamada alttaki buton konmaz
 - Far izi artık yol çizgilerinden sonra çizilir - gece çizgiler far ışığında koyu kalıyordu
+
+## Yaşayan Halkalı, Faz 1 (zemin)
+
+Ayrıntı ve sayılar: `docs/rapor-faz-1.md`.
+
+- Bina türünde önce açık etiket, sonra kurum etiketi, sonra bulunduğu alan, en son büyüklük - büyük ama etiketsiz yapı sanayi alanında değilse kamu sayılır; bazı büyük depolar kamu görünebilir
+- Dükkâna uzaklığı 9 m'yi aşan kayıt hiçbir binaya bağlanmaz - 801 kaydın bir kısmı kullanılmaz, yanlış kapıya tabela asılmaz
+- Bir binada en çok 6 bilinen tür - cephede daha fazla vitrin yok
+- Zincir marka adı oyuna yazılmaz, yalnız türü kullanılır - OSM'de marka etiketi olmayan zincirler ad listesiyle yakalanır
+- Gerçek adlar `yerler.json` içinde hazır, tabelada henüz görünmez - tabela yazısı Faz 3'ün işi
+- Overture lisans sayfasına bu ortamdan erişilemedi; lisanslar verinin kendi kaynak alanından, Foursquare bildirimi Overture sürüm notunun arama özetinden alındı
+- Arazi hesabının sonucu `veri/onbellek/hesap` altında saklanır - anahtar girdi ve kodun özeti, çıktı bayt bayt aynı
+- Hız ölçümünde kalite sabit tutulur, sekme gizlenince ölçüm iptal olur - arka planda tarayıcı kareleri kısar

@@ -64,6 +64,6 @@ with ThreadPoolExecutor(32) as havuz:
             cikti.append([r["id"], ad, tur, round(y, 6), round(x, 6), round(r["confidence"], 2), r["sources"][0]["dataset"], int(zincir)])
 cikti.sort()
 with open("veri/yerler.json", "w", encoding="utf-8") as f:
-    f.write('{"kaynak":"Overture Maps %s: Meta ve Microsoft (CDLA-Permissive-2.0), Foursquare (Apache-2.0), AllThePlaces (CC0-1.0)","yerler":[\n%s\n]}\n'
+    f.write('{"kaynak":"Overture Maps %s: Meta, Microsoft ve Uberall (CDLA-Permissive-2.0), Foursquare (Apache-2.0), AllThePlaces (CC0-1.0)","yerler":[\n%s\n]}\n'
             % (SURUM, ",\n".join(json.dumps(q, separators=(",", ":"), ensure_ascii=False) for q in cikti)))
 print(len(cikti), "yer,", sum(q[7] for q in cikti), "zincir")

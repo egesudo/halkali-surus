@@ -12,6 +12,11 @@ const EMEK = [
   ["Harita", "© OpenStreetMap katkıcıları (ODbL)", "https://www.openstreetmap.org/copyright"],
   ["Eksik binaların izleri", "Overture Maps Foundation, Microsoft (ODbL)", "https://docs.overturemaps.org/attribution/"],
   [
+    "İşletme türleri ve yerleri",
+    "Overture Maps Foundation: Meta, Microsoft, Uberall (CDLA-Permissive 2.0), Foursquare (Apache 2.0), AllThePlaces (CC0)",
+    "https://docs.overturemaps.org/attribution/",
+  ],
+  [
     "Arazi yüksekliği",
     "Copernicus DEM: © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018; AB ve ESA, COPERNICUS programı",
     "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
