@@ -4,7 +4,9 @@ import * as THREE from "three";
 import { sabitRastgele } from "../../ortak/geo";
 import { json, model } from "../yukle";
 import type { Poz } from "../dunya/yasam-plani";
-import { pozKur, type PozAdi, type PozParcasi } from "./poz";
+import { durusKur, pozKur, type PozAdi, type PozParcasi } from "./poz";
+import { okulCikisi, okulGirisi, rolPayi } from "./niyet";
+import type { UstEsya } from "./yuk";
 import type { FizikDunya } from "../fizik/dunya";
 import { Dusus } from "./dusus";
 import { kolDurusu, semsiyeYap, type KolDurusu } from "./semsiye";
@@ -53,6 +55,8 @@ export class Insanlar {
   private semsiye = new Map<number, THREE.Mesh>();
   private kol = new Map<InsanModeli, KolDurusu>();
   private canli = 1;
+  /** Kimin sokakta oldugu: kisi turunun bu saatteki payina gore sira. */ private sira: number[] = [];
+  private yukDurusu = new Map<string, Map<string, THREE.Quaternion>>();
   /** 0..1 */ yagmur = 0;
   private constructor(
     readonly yuruyus: Yayalar,
@@ -136,7 +140,7 @@ export class Insanlar {
     this.kisi[i].grup.scale.setScalar(1);
     const d = new Dusus(f, this.kisi[i], this.yer.yukseklik);
     y.hal = "dustu";
-    y.ugrak = y.asama = undefined;
+    y.ugrak = y.asama = y.eylem = y.varis = y.yol = y.kot = undefined;
     y.bekliyor = false;
     y.gercek = 0;
     d.baslat(hiz);
@@ -171,10 +175,42 @@ export class Insanlar {
     }
     let k = this.kol.get(p.model);
     if (!k) this.kol.set(p.model, (k = kolDurusu(p.model)));
+    p.tasi([]);
     const y = semsiyeYap(i, k.el);
     p.tut = k.q;
     p.grup.add(y);
     this.semsiye.set(i, y);
+  }
+  /** Elindeki ve sirtindaki: semsiye varsa kol ona ayrilir. */
+  private donat(i: number, p: Insan) {
+    const y = this.yuruyus.liste[i],
+      l: UstEsya[] = [],
+      { saat, hafta } = this.yuruyus;
+    if (y.rol === "ogrenci" && saat !== undefined && hafta % 7 && hafta % 7 < 6 && saat > 7 && saat < 17) l.push("canta");
+    if (!this.semsiye.has(i)) {
+      if (y.eylem === "telefon" || y.eylem === "telefonda") l.push(y.eylem);
+      const yuk = y.yuk === "koli" && y.eylem ? undefined : y.yuk;
+      if (yuk) l.push(yuk);
+      p.tut = yuk && y.eylem !== "otur" ? this.yukKolu(p.model, yuk) : undefined;
+    }
+    p.tasi(l, i);
+  }
+  private yukKolu(m: InsanModeli, yuk: "torba" | "koli") {
+    const ad = `${this.modeller.indexOf(m)}-${yuk}`;
+    let q = this.yukDurusu.get(ad);
+    if (!q) this.yukDurusu.set(ad, (q = durusKur(m, yuk).q));
+    return q;
+  }
+  /** Her kisi turu saatine gore azalir: gece cocuk, sabah erken emekli yoktur. */
+  private sirala() {
+    const { saat, hafta, liste } = this.yuruyus;
+    if (saat === undefined) return (this.sira = liste.map((_, i) => i));
+    const puan = liste.map((y, i) => (i + 0.5) / Math.max(0.01, rolPayi(y.rol ?? "calisan", saat, hafta)));
+    this.sira = [];
+    liste
+      .map((_, i) => i)
+      .sort((a, b) => puan[a] - puan[b])
+      .forEach((i, k) => (this.sira[i] = puan[i] > 90 * liste.length ? 1e3 : k));
   }
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
     this.kare++;
@@ -185,7 +221,18 @@ export class Insanlar {
       this.yuruyus.yenile();
     }
     // Carsida kalabalik, kapisiz yerde tenha
-    if (this.kare % 90 === 1) this.canli = 0.7 + 0.3 * this.yuruyus.canlilik(merkez);
+    if (this.kare % 90 === 1) {
+      const { saat, hafta, ag } = this.yuruyus;
+      this.canli = 0.7 + 0.3 * this.yuruyus.canlilik(merkez);
+      // Okul kapisinin onu giris ve cikista dolar
+      if (
+        saat !== undefined &&
+        (okulCikisi(saat, hafta) || okulGirisi(saat, hafta)) &&
+        ag.ugrak?.some((u) => u.cins === "okul" && Math.hypot(u.x - merkez.x, u.z - merkez.z) < 120)
+      )
+        this.canli = 1.4;
+      this.sirala();
+    }
     sayi = Math.round(sayi * this.canli);
     if (dt > 0) this.yuruyus.adim(Math.min(dt, 0.05), araclar, merkez);
     const f = new THREE.Frustum().setFromProjectionMatrix(
@@ -198,13 +245,14 @@ export class Insanlar {
       const p = this.kisi[i],
         u = Math.hypot(y.x - k.position.x, y.z - k.position.z);
       const kot = this.yer.yukseklik(y.x, y.z);
+      y.zemin = kot;
       y.y = kot - this.yer.arazi.oku(y.x, y.z);
-      p.grup.position.set(y.x, kot, y.z);
+      p.grup.position.set(y.x, y.kot ?? kot, y.z);
       p.grup.rotation.y = y.yon;
       b.center.set(y.x, p.grup.position.y + 0.9, y.z);
       const gor = !y.uyku && !y.iceride && u < 85,
         icinde = f.intersectsSphere(b);
-      if (i < sayi) this.yuruyus.uyut(i, false);
+      if (this.sira[i] < sayi) this.yuruyus.uyut(i, false);
       else if (!y.uyku && (this.kare === 1 || !gor || (!icinde && u > 12))) {
         this.yuruyus.uyut(i, true);
         p.grup.visible = false;
@@ -214,7 +262,9 @@ export class Insanlar {
       p.grup.visible = gor && (icinde || u < 7);
       // Semsiye goz onunde acilip kapanmaz: yaya kapidan cikarken ya da uzaktayken
       if (!p.grup.visible || u > 30) this.semsiyeAc(i, this.yagmur > SEMSIYE && y.tur !== "cocuk" && sabitRastgele(i, 23) < 0.62);
-      if (p.grup.visible) p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i);
+      if (!p.grup.visible) return;
+      if ((this.kare + i) % 6 === 0 || this.kare < 3) this.donat(i, p);
+      p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i, y.eylem);
     });
   }
   kapat() {

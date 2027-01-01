@@ -175,7 +175,8 @@ export async function kur(
     () => gece.kapat(),
   );
 
-  const zaman = new Zaman(secim.saat),
+  const gunu = adresSecimi("gun"),
+    zaman = new Zaman(secim.saat, gunu === null ? undefined : Number(gunu) % 7),
     istenen = Number(adresSecimi("saat") ?? NaN);
   zaman.akis = secim.akis;
   if (istenen >= 0 && istenen < 24) {

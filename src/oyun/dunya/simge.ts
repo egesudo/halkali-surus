@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
 import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
+import { camiGirisi } from "../yaya/ugrak";
+import type { UgrakYeri } from "../yaya/ag";
 import { cizgiKur, gecitAc, meydanKur } from "./cizgi";
 import type { EsyaPlani } from "./esya";
 import { santiyeKur } from "./santiye";
@@ -173,8 +175,9 @@ function cami(
   bos: (q: Nokta, r: number) => boolean,
   engeller: Engel[],
   kot: (x: number, z: number) => number,
-): { tas: G[]; parlak: G[]; basamak: [Nokta, number, number, number, number, number][] } {
+): { tas: G[]; parlak: G[]; basamak: [Nokta, number, number, number, number, number][]; giris?: UgrakYeri } {
   const basamak: [Nokta, number, number, number, number, number][] = [];
+  let giris: UgrakYeri | undefined;
   const tas: G[] = [],
     parlak: G[] = [],
     o = camiOlcu(p.ust, p.h),
@@ -273,6 +276,7 @@ function cami(
         basamak.push([on(d / 2), don, 2.9, d, 0.15 - fark - 0.5, ust]);
       }
     }
+    if (fark < 2.6) giris = camiGirisi(p, i, fark > 0.25 ? 0.29 * (Math.ceil(fark / 0.17) - 1) : 0);
     // Son cemaat yeri: uc gozlu revak
     const D = 3.4,
       g = Math.min(3.6, (c.L - 0.6) / 3),
@@ -327,7 +331,7 @@ function cami(
     tas.push(...g);
     if (yerinde === q) engeller.push({ x: q[0], z: q[1], r: 1.6, h: 8 });
   }
-  return { tas, parlak, basamak };
+  return { tas, parlak, basamak, giris };
 }
 
 const durakG = () => {
@@ -350,6 +354,7 @@ const durakCam = () => [
 export interface SimgeSonucu {
   /** Meydan kasalarindaki agaclar. */ agac: EsyaPlani["agac"];
   /** Meydan banklari: x, z, yon. */ oturak: number[];
+  /** Yayanin girdigi cami kapilari. */ camiKapi: UgrakYeri[];
   mesh: THREE.Mesh[];
   engeller: Engel[];
   duvar: { k: number[]; s: number[] };
@@ -370,6 +375,7 @@ export function simgeKur(
     celik: G[] = [],
     saydam: G[] = [],
     mesh: THREE.Mesh[] = [],
+    camiKapi: UgrakYeri[] = [],
     D = { k: [] as number[], s: [] as number[] },
     durak: SimgeSonucu["durak"] = [];
   const bos = (q: Nokta, r: number) =>
@@ -400,6 +406,7 @@ export function simgeKur(
       for (const x of [...g.tas, ...g.parlak]) x.translate(0, b.kot0, 0);
       tas.push(...g.tas);
       parlak.push(...g.parlak);
+      if (g.giris) camiKapi.push(g.giris);
       // Basamaga yurunerek cikilir
       for (const [q, a, w, d, alt, ust] of g.basamak) {
         const o = D.k.length / 3;
@@ -601,7 +608,7 @@ export function simgeKur(
   birlestir(celik, m.parca, "simge-celik");
   birlestir(saydam, m.saydam, "simge-cam");
   birlestir(cz.cit, m.citle, "simge-cit");
-  return { mesh, engeller, duvar: D, agac, durak, oturak };
+  return { mesh, engeller, duvar: D, agac, durak, oturak, camiKapi };
 }
 
 /** Balast, travers, iki ray ve katener direkleri; asfaltta hat yola gomulur. */

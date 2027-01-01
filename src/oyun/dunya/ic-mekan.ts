@@ -247,6 +247,70 @@ export function odada(p: BinaPlani, oda: Oda, x: number, z: number, pay = 0): bo
   return u > oda.x0 - pay && u < oda.x1 + pay && o > 0 && o < oda.D + pay;
 }
 
+/** Kapidan noktaya esyaya degmeyen yol, oda koordinatinda; son nokta noktanin kendisi. Varilamiyorsa undefined. */
+export function odaYolu(oda: Oda, n: Pick<IcNokta, "x" | "o">, H = 0.2): Nokta[] | undefined {
+  const W = oda.x1 - oda.x0,
+    [gx, gy] = [Math.floor(W / H), Math.floor(oda.D / H)],
+    PAY = 0.2,
+    engel = oda.esya.flatMap(([ad, x, o, aci]) => {
+      const k = icBicim(ad).kutu;
+      return k ? [{ x, o, s: Math.sin(aci), c: Math.cos(aci), w: k[0] / 2 + PAY, d: k[1] / 2 + PAY }] : [];
+    }),
+    bos = (x: number, o: number) =>
+      x > PAY + 0.05 &&
+      x < W - PAY - 0.05 &&
+      o < oda.D - PAY - 0.05 &&
+      engel.every((e) => {
+        const [u, v] = [x - e.x, o - e.o];
+        return Math.abs(u * e.c + v * e.s) > e.w || Math.abs(u * e.s - v * e.c) > e.d;
+      }) &&
+      oda.kisi.every(([, kx, ko]) => Math.hypot(kx - x, ko - o) > 0.35),
+    merkez = (i: number): Nokta => [((i % gx) + 0.5) * H, (Math.floor(i / gx) + 0.5) * H],
+    kx = (oda.kapi[0] + oda.kapi[1]) / 2 - oda.x0,
+    bas = Math.floor(0.5 / H) * gx + Math.floor(kx / H);
+  if (!bos(...merkez(bas))) return;
+  const once = new Map<number, number>([[bas, -1]]),
+    sira = [bas];
+  let en = 0.95,
+    son = -1;
+  for (let k = 0; k < sira.length; k++) {
+    const i = sira[k],
+      [x, o] = merkez(i),
+      u = Math.hypot(x - n.x, o - n.o);
+    if (u < en) [en, son] = [u, i];
+    for (const [a, b] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const [p, q] = [(i % gx) + a, Math.floor(i / gx) + b],
+        j = q * gx + p;
+      if (p < 0 || q < 0 || p >= gx || q >= gy || once.has(j) || !bos(...merkez(j))) continue;
+      once.set(j, i);
+      sira.push(j);
+    }
+  }
+  if (son < 0) return;
+  const iz: Nokta[] = [];
+  for (let i = son; i >= 0; i = once.get(i)!) iz.push(merkez(i));
+  iz.reverse();
+  // Merdiven gibi kirik cizgi: gorulen en uzak noktaya dogrudan gidilir
+  const acik = (a: Nokta, b: Nokta) => {
+      const m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
+      for (let t = 1; t < m; t++) if (!bos(a[0] + ((b[0] - a[0]) * t) / m, a[1] + ((b[1] - a[1]) * t) / m)) return false;
+      return true;
+    },
+    l: Nokta[] = [iz[0]];
+  for (let i = 0; i < iz.length - 1;) {
+    let j = iz.length - 1;
+    while (j > i + 1 && !acik(iz[i], iz[j])) j--;
+    l.push(iz[(i = j)]);
+  }
+  l.push([n.x, n.o]);
+  return l;
+}
+
 /** Carpisma: duvar halkasindaki bosluk, oda kabugu, esya. yaz: dikey dortgen (a, b, alt, ust) ya da yatay. */
 export function odaCarpisma(
   p: BinaPlani,

@@ -153,24 +153,32 @@ async function insan(i: (typeof INSANLAR)[number]): Promise<Varlik> {
   };
 }
 
-async function hareket(): Promise<Varlik> {
+export async function hareket(): Promise<Varlik> {
   const d = new Document(),
     buf = d.createBuffer(),
     bilgi: Record<string, { hiz: number; sure: number }> = {};
   let kd: Map<string, Dugum> | undefined;
+  const Q = new T.Quaternion(),
+    P = new T.Quaternion();
   for (const [ad, yol] of Object.entries(HAREKETLER)) {
     const g = await fbx(`${KOK}Animations/all_animations_max_motextr_${yol}.max.fbx`),
       k = g.animations[0];
     kd ??= iskelet(d, g.getObjectByName("Bip01") as T.Bone);
     const an = d.createAnimation(ad),
-      sure = Math.min(k.duration, 8);
+      // Yerinde duran hareketler saniyede 15 kare ve en cok 7 saniye saklanir
+      yerinde = !/walk|run/.test(yol),
+      sure = Math.min(k.duration, yerinde ? 7 : 8);
     for (const t of k.tracks) {
       const [kemik, oz] = t.name.split("."),
         kok = kemik === "Bip01" && oz === "position",
         n = kd.get(kemik);
       if (!n || !(oz === "quaternion" || kok) || /Footsteps/.test(kemik)) continue;
-      const adet = t.times.filter((s) => s <= sure + 1e-6).length,
-        v = Float32Array.from(t.values.slice(0, adet * (kok ? 3 : 4)));
+      const ara = yerinde ? 2 : 1,
+        N = kok ? 3 : 4,
+        zaman = t.times.filter((s, i) => s <= sure + 1e-6 && i % ara === 0),
+        adet = zaman.length,
+        v = new Float32Array(adet * N);
+      for (let j = 0; j < adet; j++) for (let b = 0; b < N; b++) v[j * N + b] = t.values[j * ara * N + b];
       if (kok) {
         // Kokun ileri gidisini cikar: yuruyus yerinde kalir, hizi ayrica yazilir.
         const son = (adet - 1) * 3,
@@ -179,24 +187,29 @@ async function hareket(): Promise<Varlik> {
           x0 = v[0],
           z0 = v[2];
         bilgi[ad] = {
-          hiz: Math.round((Math.hypot(dx, dz) / 100 / t.times[adet - 1]) * 1000) / 1000,
-          sure: Math.round(t.times[adet - 1] * 1e4) / 1e4,
+          hiz: Math.round((Math.hypot(dx, dz) / 100 / zaman[adet - 1]) * 1000) / 1000,
+          sure: Math.round(zaman[adet - 1] * 1e4) / 1e4,
         };
         for (let j = 0; j < adet; j++) {
-          const o = t.times[j] / t.times[adet - 1];
+          const o = zaman[j] / zaman[adet - 1];
           v[j * 3] -= x0 + dx * o;
           v[j * 3 + 2] -= z0 + dz * o;
         }
       }
+      // Kesilen hareket dongude sicramasin: son yarim saniye ilk kareye akar
+      if (yerinde)
+        for (let j = 0; j < adet; j++) {
+          const o = Math.max(0, 1 - (zaman[adet - 1] - zaman[j]) / 0.5),
+            w = o * o * (3 - 2 * o);
+          if (kok) for (let b = 0; b < 3; b++) v[j * 3 + b] += (v[b] - v[j * 3 + b]) * w;
+          else
+            Q.fromArray(v, j * 4)
+              .slerp(P.fromArray(v, 0), w)
+              .toArray(v, j * 4);
+        }
       const s = d
         .createAnimationSampler()
-        .setInput(
-          d
-            .createAccessor()
-            .setType("SCALAR")
-            .setArray(Float32Array.from(t.times.slice(0, adet)))
-            .setBuffer(buf),
-        )
+        .setInput(d.createAccessor().setType("SCALAR").setArray(Float32Array.from(zaman)).setBuffer(buf))
         .setOutput(
           d
             .createAccessor()
@@ -215,7 +228,7 @@ async function hareket(): Promise<Varlik> {
     }
   }
   d.getRoot().setDefaultScene(d.createScene().addChild(kd!.get("Bip01")!));
-  await d.transform(resample(), dedup(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+  await d.transform(resample({ tolerance: 2e-4 }), dedup(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
   const f = [yaz("model/hareket.glb", await (await io()).writeBinary(d)), yaz("model/hareket.json", JSON.stringify(bilgi))];
   return {
     ad: "hareketler",
