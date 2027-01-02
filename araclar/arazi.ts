@@ -11,7 +11,10 @@ export interface Duz {
   p: Nokta[];
   /** Gol alcak kiyiya iner, dere vadiyle alcalir; oteki duzlukler ortalamaya. */
   su?: boolean;
+  /** Elle verilen egik duzlem. */ duzlem?: Duzlem;
 }
+/** x0, z0, oradaki kot ve iki yondeki egim. */
+export type Duzlem = [x: number, z: number, kot: number, dx: number, dz: number];
 export interface AraziSonucu {
   yollar: Yol[];
   alan: Yukselti;
@@ -100,7 +103,8 @@ export function araziKur(yollar: Yol[], { dem, raylar, duzler, bellek = (_, f) =
     sik = [...sonuc.filter((y) => y.sinif <= SURULEBILIR), ...ray].map((y) => siklastir(y, SIK, no));
 
   // Duzlukler: su kiyinin en alcagina, buyuk yapi ve meydan ortalamaya
-  const duz = duzler.map(({ p, su }) => {
+  const duz = duzler.map(({ p, su, duzlem: e }) => {
+    if (e) return { p, su, k: kutu(p), h: (x: number, z: number) => e[2] + (x - e[0]) * e[3] + (z - e[1]) * e[4] };
     const kiyi = p.map((q) => dem(q[0], q[1])),
       en = Math.min(...kiyi),
       // Uydu verisi kiyida tek tuk cukur gosterir: gol, kiyinin alttan ucte birine oturur

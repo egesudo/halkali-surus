@@ -198,11 +198,11 @@ export class ParcaKurucu {
       icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
       burada = ([x, z]: Nokta) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA,
       /** Elle modellenen kavsaga kendiliginden levha, donati konmaz. */ kapali = (q: Nokta) => elleAlanda(q) || icerde(q);
-    const elle = elleKur(planlar, yol.yukseklik, burada);
+    const elle = elleKur(planlar, yol.yukseklik, burada, yol.asfaltta);
     esya.engeller.push(...elle.engeller);
     esya.agac.push(...elle.agac);
     esya.direk.push(...elle.direk);
-    if (elle.yapi) for (const o of elleMesh(elle.yapi, this.m)) yol.gorsel.add(o);
+    for (const y of elle.yapi) for (const o of elleMesh(y, this.m)) yol.gorsel.add(o);
     for (const o of donatiKur(p, this.temel, planlar, esya, yol, kapali, arac, this.m)) yol.gorsel.add(o);
     const yasam = yasamPlani({
       parca: p,
@@ -261,6 +261,7 @@ export class ParcaKurucu {
         ...bankta,
         ...banklar(durakta, "durak"),
         ...simge.camiKapi,
+        ...elle.kapi,
         ...avlular(esya.nesne.filter((q) => q[0] === "sadirvan").map((q): Nokta => [q[1], q[2]])),
       ]),
       mesh = yol.gorsel.children.map((o) => this.duzle(o as THREE.Mesh)).filter((q) => !q.ornek || q.ornek.length);

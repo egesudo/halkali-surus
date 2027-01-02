@@ -1,4 +1,4 @@
-// Elle modellenen yuzeylerin sahneye konacak nesneleri: en cok alti cizim cagrisi.
+// Elle modellenen yuzeylerin sahneye konacak nesneleri: en cok yedi cizim cagrisi.
 import * as THREE from "three";
 import { TURLER } from "../../../ortak/dukkan";
 import type { Malzemeler } from "../malzeme";
@@ -16,7 +16,8 @@ export function elleMesh(y: Yapi, m: Malzemeler): THREE.Mesh[] {
     };
   if (y.siva.s.length) koy(new THREE.Mesh(y.siva.geo(), m.siva), "simge-tas", true);
   if (y.parca.s.length) koy(new THREE.Mesh(y.parca.geo(), m.parca), "simge-parlak", true);
-  if (y.levha.s.length) koy(new THREE.Mesh(y.levha.geo(), m.levha("karadut")), "simge-levha", true);
+  if (y.levha.s.length) koy(new THREE.Mesh(y.levha.geo(), m.levha(y.atlas)), "simge-levha", true);
+  if (y.ayna.s.length) koy(new THREE.Mesh(y.ayna.geo(), m.camCephe), "simge-ayna", false);
   if (y.saydam.s.length) koy(new THREE.Mesh(y.saydam.geo(), m.saydam), "simge-cam", false);
   const { m: v, tur } = y.vitrin;
   if (tur.length) {

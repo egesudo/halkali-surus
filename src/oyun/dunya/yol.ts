@@ -53,6 +53,7 @@ const KARE: Record<ZeminTuru, number> = {
   bordur: 1.6,
   kaldirim: 1.15,
   yaya: 1.6,
+  plaka: 2.4,
   avlu: 1.7,
   cim: 3,
   arsa: 3,

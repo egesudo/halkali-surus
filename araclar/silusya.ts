@@ -89,6 +89,9 @@ const RENK = {
   sert: "#8b8982",
   bakimli: "#76805a",
   kaldirim: "#98948b",
+  plaka: "#b8b2a6",
+  ada: "#98948b",
+  cizgisiz: "none",
   asfalt: "#5f5e5d",
   arsa: "#857a58",
 };

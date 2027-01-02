@@ -339,7 +339,7 @@ export function binaPlani(
     if (el) {
       basamak = undefined;
       for (const c of cepheler) {
-        c.acikliklar = el.acikliklar(c.d, c.L);
+        c.acikliklar = el.acikliklar(c.d, c.L, c.a);
         c.balkonlar = [];
         c.n = 0;
       }
@@ -373,7 +373,11 @@ export function binaPlani(
       ...(k.kad && { ad: k.kad }),
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
       ...(el && { elle: true as const }),
-      cati: el ? "teras" : ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
+      cati: el
+        ? "teras"
+        : ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit
+          ? "kiremit"
+          : "teras",
     } satisfies BinaPlani as BinaPlani;
     for (const d of dukkanlari(son)) {
       const x = kapiX(d),

@@ -38,3 +38,42 @@ export const LEVHA_YERI = {
   adKaradut: [984, 1846, 320, 128],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type LevhaAdi = keyof typeof LEVHA_YERI;
+/** Meydan hattinin dokusu: ust dortte biri (y < 532) geceleri isikli. */
+export const MEYDAN_YERI = {
+  tadim: [0, 0, 1100, 230],
+  fit: [1108, 0, 760, 130],
+  dis: [1108, 140, 560, 170],
+  led: [0, 240, 700, 100],
+  halkEkmek: [710, 240, 390, 100],
+  bufe: [1676, 140, 372, 170],
+  metroAd: [0, 350, 1100, 180],
+  perde1: [0, 540, 760, 400],
+  perde2: [768, 540, 500, 400],
+  perde3: [1276, 540, 760, 400],
+  perde4: [0, 948, 760, 400],
+  perde5: [768, 948, 500, 400],
+  bayrak: [1276, 948, 380, 560],
+  flama: [1664, 948, 150, 420],
+  demir: [1822, 948, 220, 220],
+  yesilCit: [1822, 1176, 220, 220],
+  camiAd: [0, 1356, 760, 200],
+  okulAd: [0, 1564, 760, 170],
+  resmi: [0, 1742, 500, 160],
+  cop: [508, 1742, 252, 160],
+  karo: [768, 1356, 240, 360],
+  petek: [1016, 1356, 240, 360],
+  hat1: [768, 1724, 200, 200],
+  hat2: [976, 1724, 200, 200],
+  parkYasak: [1276, 1516, 200, 200],
+  durYasak: [1484, 1516, 200, 200],
+  hiz30: [1276, 1724, 200, 200],
+  sirt: [1484, 1724, 200, 200],
+  yon1: [1692, 1404, 350, 300],
+  yon2: [1692, 1712, 350, 300],
+  kafes: [0, 1910, 138, 138],
+  adHalkali: [146, 1910, 350, 130],
+  adOkul: [504, 1910, 256, 130],
+} as const satisfies Record<string, readonly [number, number, number, number]>;
+export type MeydanLevha = keyof typeof MEYDAN_YERI;
+export type TumLevha = LevhaAdi | MeydanLevha;
+export const TUM_YERLER: Record<TumLevha, readonly [number, number, number, number]> = { ...LEVHA_YERI, ...MEYDAN_YERI };

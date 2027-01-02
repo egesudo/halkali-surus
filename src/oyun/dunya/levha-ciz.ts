@@ -4,6 +4,7 @@ import { REKLAMLAR } from "../../ortak/dukkan";
 import { DUVAR_ATLASI, duvarCiz, TABELA_HUCRE, tabelaCiz, type Yazi } from "./dukkan-yuzu";
 import { LEVHA_BOY } from "./elle/levha";
 import { elleLevhaCiz } from "./elle/levha-resim";
+import { meydanLevhaCiz } from "./elle/meydan/levha-resim";
 import { tuval } from "./tuval";
 
 /** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
@@ -26,7 +27,8 @@ export type LevhaTuru =
   | "ayak"
   | "afis"
   /** Elle modellenen kavsagin tabelalari. */
-  | "karadut";
+  | "karadut"
+  | "meydan";
 
 // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
 const tabelaAtlasi = (l: string[], tur: AtlasTuru, yazi: Yazi) => {
@@ -107,9 +109,10 @@ export const sigdir: Yazi = (c, s, x, y, en, b, f) => {
   c.fillText(s, x, y);
 };
 export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
-  if (tur === "karadut") {
+  if (tur === "karadut" || tur === "meydan") {
+    const meydan = tur === "meydan";
     const l = new THREE.MeshStandardMaterial({
-      map: tuval(...LEVHA_BOY, elleLevhaCiz),
+      map: tuval(...LEVHA_BOY, meydan ? meydanLevhaCiz : elleLevhaCiz),
       roughness: 0.85,
       alphaTest: 0.5,
     });
@@ -117,7 +120,7 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
     l.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * geceIsik * (vMapUv.y > 0.55 ? 0.7 : 0.0);",
+        `#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * geceIsik * (vMapUv.y > ${meydan ? 0.74 : 0.55} ? 0.7 : 0.0);`,
       );
     };
     return l;
