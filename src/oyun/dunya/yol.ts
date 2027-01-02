@@ -496,6 +496,9 @@ function ustuneCiz(
     serit(y, l, 0, e, enine, 1);
   };
 
+  /** Kasisin ustunde yama, catlak ve rogar olmaz. */
+  const kasiste = (q: Nokta, pay = 3.4) =>
+    hepsi.some((p) => p.h?.some((k) => k.t !== 2 && Math.hypot(k.p[0] / 100 - q[0], k.p[1] / 100 - q[1]) < pay));
   /** Dogalgaz ve su kazisinin yamasi: yol boyunca giden dar serit, arada yolu enine kesen kollar. */
   const kaziIzi = (y: YolParcasi, p: Nokta[], L: number, g: number) => {
     const r = (t: number) => sabitRastgele(y.i * 7 + Math.round(y.m0), t),
@@ -519,13 +522,13 @@ function ustuneCiz(
       l = [];
     };
     for (const q of ornekle(p, bas, son, 1.5)) {
-      if (yakin(q.p, 0.5) || baskaYolda([q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan], y)) bitir();
+      if (yakin(q.p, 0.5) || kasiste(q.p) || baskaYolda([q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan], y)) bitir();
       else l.push(q);
     }
     bitir();
     for (let a = bas + 5, j = 0; a < son - 2; a += 9 + 14 * r(30 + j), j++) {
       const q = ornekle(p, a, a, 1)[0];
-      if (!q || yakin(q.p, 1) || r(40 + j) < 0.45) continue;
+      if (!q || yakin(q.p, 1) || kasiste(q.p) || r(40 + j) < 0.45) continue;
       // Kol, seritten karsi kaldirima uzanir
       const o = (yan - Math.sign(yan) * (g / 2 - 0.7)) / 2,
         uz = Math.abs(yan) + g / 2 - 0.7;
@@ -642,7 +645,7 @@ function ustuneCiz(
         kay = (u: number): Nokta => [p[0] + Math.cos(k.a) * u, p[1] + Math.sin(k.a) * u];
       if (k.t === 2) for (const u of CUBUK) kutu(boya, kay(u), a, en, 0.2, 6, 1);
       // Tumsegin iki rampasinda kisa boyuna cizgiler
-      else if (k.t)
+      else if (k.t && !butunGec.some((g) => uzaklik(g.p, p) < 5))
         for (const yn of [-1, 1])
           for (let o = 0.5 - en / 2; o < en / 2; o += 1) {
             const q = kay(yn * (KASIS_BOYU[k.t] / 2 - 0.55));

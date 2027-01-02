@@ -11,7 +11,7 @@ import { GURULTU, GURULTU_GLSL } from "../goruntu/gurultu";
 import { ISLAK, KAR_GLSL, SU_GLSL } from "../goruntu/yansima/islak";
 import { butonMalzemesi } from "./buton";
 import { SayacliDepo } from "./depo";
-import { ikili } from "../yukle";
+import { ikili, sikisik } from "../yukle";
 import { sabitRastgele } from "../../ortak/geo";
 
 export type { LevhaTuru };
@@ -253,7 +253,10 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
     hepsi++;
     const t = async (deneme: number): Promise<void> => {
       try {
-        const d = await ikili(a.kok + yol, (adres) => yukleyici.loadAsync(adres));
+        // Sikisik doku acilamazsa acik resim iner
+        const d: THREE.Texture = await sikisik(a.kok + yol.replace(/webp$/, "ktx2")).catch(() =>
+          ikili(a.kok + yol, (adres) => yukleyici.loadAsync(adres)),
+        );
         if (kapali) return d.dispose();
         d.wrapS = d.wrapT = THREE.RepeatWrapping;
         d.anisotropy = a.keskinlik;

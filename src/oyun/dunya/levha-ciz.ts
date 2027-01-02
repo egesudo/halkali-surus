@@ -106,7 +106,10 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
   const yazi = sigdir;
   const d =
     tur === "sokak"
-      ? tuval(512, 176, (c, w, h) => {
+      ? tuval(384, 132, (c) => {
+          const w = 512,
+            h = 176;
+          c.scale(0.75, 0.75);
           c.fillStyle = "#f2f2f0";
           c.fillRect(0, 0, w, h);
           c.fillStyle = "#1b3f8f";

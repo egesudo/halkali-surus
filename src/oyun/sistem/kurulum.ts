@@ -20,7 +20,7 @@ import { Oyuncu, type Kimlik } from "../oyuncu";
 import { ParkAraclari } from "../arac/park-araclari";
 import { Ses } from "../ses";
 import { TASITLAR, type TasitAdi } from "../arac/tasitlar";
-import { secenek } from "../yukle";
+import { secenek, sikisikKur } from "../yukle";
 import { MEVSIM_ADLARI, type MevsimSecimi } from "../mevsim";
 import { isikDurumu, Zaman } from "../zaman";
 import { mevsimKur } from "./mevsim";
@@ -92,6 +92,7 @@ export async function kur(
     s = new THREE.Scene(),
     k = new THREE.PerspectiveCamera(58, 1, 0.12, 1600);
   r.info.autoReset = false;
+  sikisikKur(kok, r);
   const isik = new Isik(r, s, k),
     m = malzemeleriKur({
       kalite: ayar.doku,

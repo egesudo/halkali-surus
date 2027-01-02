@@ -48,5 +48,6 @@ next-env.d.ts
 /playwright-report
 /yayin
 /public/isci
+/public/varlik/basis
 /halkali-surus.bundle
 __pycache__/

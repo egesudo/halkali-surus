@@ -115,6 +115,9 @@ export class Isik {
     for (let i = 0; i < v.length; i++) if (v[i] > ust) v[i] = ust;
     h.mapping = g.mapping = THREE.EquirectangularReflectionMapping;
     g.colorSpace = THREE.SRGBColorSpace;
+    // Gok hep yakin olcuden gorunur: kucultulmus kopyalari yer tutmasin
+    g.generateMipmaps = false;
+    g.minFilter = THREE.LinearFilter;
     const p = new THREE.PMREMGenerator(this.r),
       c = p.fromEquirectangular(h);
     h.dispose();
