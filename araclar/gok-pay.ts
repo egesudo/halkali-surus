@@ -1,10 +1,10 @@
-// Her 4 metrede bir: yandaki yapilar gogun ne kadarini kapatiyor ve acik taraf ne yonde. Oyun bunu tek dokudan okur.
+// Her 5 metrede bir: yandaki yapilar gogun ne kadarini kapatiyor ve acik taraf ne yonde. Oyun bunu tek dokudan okur.
 import { icinde, SINIR } from "../src/ortak/geo";
 import type { GokYeri } from "../src/ortak/bicim";
 import type { Yukselti } from "./arazi";
 import type { Bina } from "./binalar";
 
-const ADIM = 4,
+const ADIM = 5,
   PAY = 60,
   YON = 16,
   GOZ = 1.5,
@@ -60,12 +60,12 @@ export function gokPayi(binalar: Bina[], alan: Yukselti, s: Pick<typeof SINIR, "
     }),
     yaz = (q: number, kapali: number, cx: number, cz: number, kot: number) => {
       const s8 = (t: number) => Math.max(0, Math.min(255, Math.round(t)));
-      // Dortlu basamak goze gorunmez, dosyayi ucte bir kucultur
-      const s6 = (t: number) => Math.min(252, s8(t / 4) * 4);
-      v[q * 4] = s6(kapali * 255);
-      v[q * 4 + 1] = s6(128 + cx * 127);
-      v[q * 4 + 2] = s6(128 + cz * 127);
-      v[q * 4 + 3] = Math.max(1, s8(kot - alt));
+      // Sekizli basamak (%3) goze gorunmez, dosyayi yariya indirir
+      const s5 = (t: number) => Math.min(248, s8(t / 8) * 8);
+      v[q * 4] = s5(kapali * 255);
+      v[q * 4 + 1] = s5(128 + cx * 127);
+      v[q * 4 + 2] = s5(128 + cz * 127);
+      v[q * 4 + 3] = Math.max(1, s8((kot - alt) / 2) * 2);
     };
   for (let j = 0; j < boy; j++)
     for (let i = 0; i < en; i++) {

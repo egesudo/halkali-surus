@@ -17,7 +17,7 @@ const S = { x0: 0, z0: 0, x1: 200, z1: 200 },
     }) as unknown as Bina,
   oku = (b: Bina[], x: number, z: number, kot = 20) => {
     const g = gokPayi(b, () => kot, S),
-      q = (Math.floor((z - g.yer[1]) / 4) * g.en + Math.floor((x - g.yer[0]) / 4)) * 4;
+      q = (Math.floor(((z - g.yer[1]) / g.yer[3]) * g.boy) * g.en + Math.floor(((x - g.yer[0]) / g.yer[2]) * g.en)) * 4;
     return { kapali: g.v[q] / 255, x: (g.v[q + 1] - 128) / 127, z: (g.v[q + 2] - 128) / 127, tepe: g.v[q + 3] + g.yer[4] };
   };
 test("acik alanda hicbir sey degismez", () => {

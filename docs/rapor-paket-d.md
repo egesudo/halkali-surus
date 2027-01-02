@@ -7,14 +7,15 @@
 - **Kilit taşlı sokaklar.** Haritada taş kaplı yazan 4,5 km yol artık taş döşeli.
 - **Yaşlanmış asfalt.** Bazı sokaklarda boydan boya doğalgaz ve su kazısı izi var; eski sokakta yama çok, yol çizgisi soluk.
 - **Dar sokaklar loşlaştı.** İki yanı apartman olan sokakta gökyüzü az göründüğü için duvar dipleri koyulaşıyor; karşı duvara vuran güneş gölgeye sıcak bir ışık veriyor. Meydan gibi açık yerler eskisi gibi.
-- **Ekran kartı belleği üçte bir azaldı.** Yüzey ve model dokuları kartın açmadan okuduğu biçime çevrildi.
+- **Ekran kartındaki dokular üçte birden çok küçüldü.** Yüzey ve model dokuları kartın açmadan okuduğu biçime çevrildi.
 
 ## Ölçümler
 
 | Ne | Önce | Sonra |
 | --- | --- | --- |
-| Ekran kartında doku (yüksek, açılış yeri) | 755 MB | (ölçülüyor) MB |
-| Oyun açılırken inen | 10,2 MB | (ölçülüyor) MB (sınır 30) |
+| Ekran kartında doku (yüksek, açılış yeri) | 755 MB | 475 MB |
+| Açılışta inen doku ve modeller (yüksek) | 10,2 MB | 11,9 MB (bütün açılışın sınırı 30) |
+| Düşük kalitede inen | – | 14,5 MB (sınır 15; bütün dosyalar) |
 | Görüntü farkı, dört yerde (ortalama ΔE) | – | 1,1–1,3 (sınır 2) |
 | Asfalt alanı | 2.071.106 m² | 2.071.456 m² (%0,02) |
 | Açık kalan yol kenarı (sınamanın saydığı) | 5 | 1 |
@@ -23,7 +24,7 @@
 
 ## Hedefin tutmadığı yer
 
-Tasarımda doku belleği için 180 MB yazıyordu, (ölçülüyor) MB'ta kaldı. Kalanın çoğu oyun sırasında çizilen yazılar (tabelalar, sokak adları, afişler, vitrinler) ve gölge haritası. Yazılar bu biçime tarayıcıda çevrilemiyor; küçültmek okunurluğu bozardı.
+Tasarımda doku belleği için 180 MB yazıyordu, 475 MB'ta kaldı. Kalanın çoğu oyun sırasında çizilen yazılar (tabelalar, sokak adları, afişler, vitrinler) ve gölge haritası. Yazılar bu biçime tarayıcıda çevrilemiyor; küçültmek okunurluğu bozardı.
 
 ## Yolda bulunup düzeltilenler
 
@@ -33,7 +34,7 @@ Tasarımda doku belleği için 180 MB yazıyordu, (ölçülüyor) MB'ta kaldı. 
 
 ## Nasıl sınandı
 
-- Birim sınamaları: (ölçülüyor)
+- Birim sınamaları: 400 sınamanın 397'si ilk koşuda geçti. Kalan üçü yeni eğri yollara takıldı; sınamaları uyarlandı, sonra geçtiler.
 - Tarayıcı sınamaları: (ölçülüyor)
 - Yeni sınamalar: `test/egri.test.ts`, `test/kasis.test.ts`, `test/gok-pay.test.ts`, `test/varlik.test.ts` içinde sıkışık doku.
 - Yeni eğrilerle sınırı az aşan sınamalar gevşetildi: köprü tabliyesinde eğim kırığı 0,30'dan 0,33'e, 3 noktalı kat ölçüsü 0,40'tan 0,45'e, arabadan kaçan yayanın payı dar yerde 1 m yerine 90 cm.

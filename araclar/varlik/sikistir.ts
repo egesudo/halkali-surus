@@ -13,7 +13,7 @@ const KOK = "public/varlik",
   ISCI = 3;
 type Tur = "renk" | "kabartma" | "veri";
 /** cevir: three.js resmi yukari dogru acar, sikisik doku kartta cevrilemez: dosyada cevrilmis durur. */
-async function sikistir(resim: Uint8Array, tur: Tur, cevir: boolean): Promise<Uint8Array> {
+async function sikistir(resim: Uint8Array, tur: Tur, cevir: boolean, dusuk: boolean): Promise<Uint8Array> {
   let s = sharp(resim).ensureAlpha();
   if (cevir) s = s.flip();
   const { data, info } = await s.raw().toBuffer({ resolveWithObject: true }),
@@ -22,7 +22,8 @@ async function sikistir(resim: Uint8Array, tur: Tur, cevir: boolean): Promise<Ui
   try {
     return await encodeToKTX2(resim, {
       isUASTC: false,
-      qualityLevel: tur === "kabartma" ? 255 : tur === "renk" ? 200 : 160,
+      // Dusuk ayrintida once indirme boyu gelir
+      qualityLevel: Math.round((tur === "kabartma" ? 255 : tur === "renk" ? 200 : 160) * (dusuk ? 0.55 : 1)),
       compressionLevel: 2,
       isNormalMap: tur === "kabartma",
       isPerceptual: tur === "renk",
@@ -43,7 +44,7 @@ async function model(yol: string) {
   let n = 0;
   for (const t of d.getRoot().listTextures()) {
     if (t.getMimeType() === "image/ktx2") continue;
-    t.setImage(await sikistir(t.getImage()!, "renk", false)).setMimeType("image/ktx2");
+    t.setImage(await sikistir(t.getImage()!, "renk", false, /-(dusuk|uzak)/.test(yol))).setMimeType("image/ktx2");
     n++;
   }
   if (!n) return;
@@ -84,7 +85,7 @@ if (no === undefined) {
     if (f.endsWith(".glb")) await model(f);
     else {
       const tur: Tur = /kabartma/.test(f) ? "kabartma" : /orm/.test(f) ? "veri" : "renk";
-      writeFileSync(ktx(f), await sikistir(readFileSync(f), tur, true));
+      writeFileSync(ktx(f), await sikistir(readFileSync(f), tur, true, /doku.dusuk/.test(f)));
     }
   }
 function ktx(f: string) {
