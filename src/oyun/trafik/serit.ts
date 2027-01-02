@@ -13,6 +13,7 @@ export interface SeritKaydi {
   u: number;
   dur: number;
   d?: number[];
+  /** Kasis yerleri, dm. */ h?: number[];
 }
 /** b: [giren serit, cikan serit, donus derecesi]; x: her baglantinin carpistigi baglantilar; e: isik evreleri (yesil yanan giren seritler); f: evre sureleri. */
 export interface KavsakKaydi {
@@ -39,7 +40,8 @@ export const SARI = 3,
   BOS_ARA = 2,
   HAZIR = 1,
   YANAL = 2.65,
-  FREN = 1.8;
+  FREN = 1.8,
+  /** Kasisten gecis hizi, m/s. */ KASIS_HIZI = 4.5;
 
 export class Hat {
   readonly u: Float32Array;
@@ -53,6 +55,7 @@ export class Hat {
     readonly tur: "serit" | "donus",
     readonly no: number,
     /** Donuste: kavsak ve kavsaktaki sira. */ readonly kavsak = -1,
+    /** Kasislerin yeri, bastan metre. */ kasis: number[] = [],
   ) {
     const n = x.length;
     this.u = new Float32Array(n);
@@ -67,6 +70,8 @@ export class Hat {
         L = (this.u[i + 1] - this.u[i - 1]) / 2;
       if (d > 0.01) this.vs[i] = Math.max(2.2, Math.min(this.vs[i], Math.sqrt((2.2 * Math.max(L, 1.5)) / d)));
     }
+    for (const s of kasis)
+      for (let i = 0; i < n; i++) if (Math.abs(this.u[i] - s) < 1.6) this.vs[i] = Math.min(this.vs[i], KASIS_HIZI);
     for (let i = n - 2; i >= 0; i--)
       this.vs[i] = Math.min(this.vs[i], Math.sqrt(this.vs[i + 1] ** 2 + 2 * FREN * (this.u[i + 1] - this.u[i])));
   }
@@ -118,16 +123,34 @@ export class Hat {
   }
 }
 export function seritHatti(k: SeritKaydi, no: number): Hat {
-  const n = k.p.length / 2,
-    x = new Float32Array(n),
-    z = new Float32Array(n),
-    y = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    x[i] = k.p[i * 2] / 10;
-    z[i] = k.p[i * 2 + 1] / 10;
-    y[i] = (k.y?.[i] ?? 0) / 10;
+  const P: [number, number, number][] = [],
+    kasis = (k.h ?? []).map((s) => s / 10);
+  let u = 0;
+  for (let i = 0; i < k.p.length / 2; i++) {
+    const q: [number, number, number] = [k.p[i * 2] / 10, k.p[i * 2 + 1] / 10, (k.y?.[i] ?? 0) / 10],
+      o = P.at(-1);
+    if (o) {
+      // Kasisin iki yanina nokta girer: seridin gerisi kendi hizinda kalir
+      const L = Math.hypot(q[0] - o[0], q[1] - o[1]),
+        bas = u;
+      for (const s of kasis.flatMap((s) => [s - 1.5, s + 1.5]).sort((a, b) => a - b)) {
+        const t = (s - bas) / L;
+        if (t > 0.02 && t < 0.98) P.push([o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t, o[2] + (q[2] - o[2]) * t]);
+      }
+      u += L;
+    }
+    P.push(q);
   }
-  return new Hat(x, z, y, k.v, "serit", no);
+  return new Hat(
+    Float32Array.from(P, (q) => q[0]),
+    Float32Array.from(P, (q) => q[1]),
+    Float32Array.from(P, (q) => q[2]),
+    k.v,
+    "serit",
+    no,
+    -1,
+    kasis,
+  );
 }
 /** Bir seridin sonundan digerinin basina yumusak egri; 90 derecede ceyrek cembere yakin. */
 export function donusHatti(a: Hat, b: Hat, no: number, kavsak: number): Hat {

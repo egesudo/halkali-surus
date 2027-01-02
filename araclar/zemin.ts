@@ -517,16 +517,36 @@ export function zeminKur(
         cl.Execute(C.ClipType.ctUnion, agac, NZ, NZ);
         for (const e of C.JS.PolyTreeToExPolygons(agac) as unknown as { outer: Y; holes: Yollar }[])
           if (Math.abs(C.Clipper.Area(e.outer as never)) > 0.02 * O * O)
-            z.push({ m, r: [e.outer, ...e.holes].map((p) => uclu(m === "asfalt" ? p : sik(p, true), m === "asfalt")) });
+            z.push({
+              m,
+              r: [e.outer, ...e.holes].map((p) =>
+                uclu(m === "asfalt" || m === "tas" ? p : sik(p, true), m === "asfalt" || m === "tas"),
+              ),
+            });
+      };
+      // Tas kapli sokak, kavsakta asfalt yola yerini birakir
+      const tasli = arac.filter((b) => b.y.tas),
+        tasYol = tasli.length
+          ? cikar(
+              seritler(tasli, (y) => y.g / 2 + 1),
+              seritler(
+                arac.filter((b) => !b.y.tas),
+                (y) => y.g / 2,
+              ),
+            )
+          : [];
+      const kapla = (a: Yollar) => {
+        yaz("asfalt", tasYol.length ? cikar(a, tasYol) : a);
+        if (tasYol.length) yaz("tas", kes(a, tasYol));
       };
       const ic = kes(A, kare(0));
       let once = ic;
       for (const h of HALKA.slice(1)) {
         const s = kes(ote(A, -h), kare(0));
-        yaz("asfalt", cikar(once, s));
+        kapla(cikar(once, s));
         once = s;
       }
-      yaz("asfalt", once);
+      kapla(once);
       yaz("bordur", kes(cikar(cikar(tas, A), delik), kare(0)));
       for (const [m, q] of alt) {
         const p = cikar(q, delik);

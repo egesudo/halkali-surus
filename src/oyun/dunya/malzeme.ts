@@ -18,6 +18,7 @@ export type { LevhaTuru };
 export interface Malzemeler {
   /** Gercek adli tabelalar. */ adTabela: Pick<TabelaBellegi, "malzeme" | "iste">;
   asfalt: THREE.Material;
+  /** Kilit tasi kapli sokak. */ tas: THREE.Material;
   bordur: THREE.Material;
   kaldirim: THREE.Material;
   yaya: THREE.Material;
@@ -88,6 +89,7 @@ diffuseColor.rgb*=vIc.x*icGuc.x*vec3(1.,.90,.74)+vIc.y*icGuc.y*vec3(.86,.94,1.)+
 /** Ustunde yurunen ve gecilen yuzeyler: karda iz kalir. */
 const KAR_IZLI = [
   "asfalt",
+  "tas",
   "boya",
   "yama",
   "buton",
@@ -106,6 +108,7 @@ const KAR_IZLI = [
 /** Kar tutma payi: 1 tam ortulur; basilan ve gecilen yer yer yer acik kalir. */
 const KAR_PAYI: Partial<Record<keyof Malzemeler, number>> = {
   asfalt: 0.5,
+  tas: 0.55,
   boya: 0.5,
   yama: 0.5,
   buton: 0.5,
@@ -137,6 +140,7 @@ export function bosMalzemeler(): Malzemeler {
   const levha = d(0xffffff, 0.45);
   const m: Malzemeler = {
     asfalt: d(0x55565a),
+    tas: d(0x85827b),
     bordur: d(0xa8a59c),
     kaldirim: d(0x98948b),
     yaya: d(0x9c9488),
@@ -239,7 +243,13 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
     hepsi = 0,
     kapali = false;
   const yukleyici = new THREE.TextureLoader();
+  /** Ayni resmi kullanan malzemeler tek dokuyu paylasir. */
+  const inecek = new Map<string, ((t: THREE.Texture) => void)[]>();
   const yukle = (yol: string, renk: boolean, tak: (t: THREE.Texture) => void) => {
+    const l = inecek.get(yol);
+    if (l) return void l.push(tak);
+    const takan = [tak];
+    inecek.set(yol, takan);
     hepsi++;
     const t = async (deneme: number): Promise<void> => {
       try {
@@ -249,7 +259,7 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
         d.anisotropy = a.keskinlik;
         if (renk) d.colorSpace = THREE.SRGBColorSpace;
         dokular.push(d);
-        tak(d);
+        for (const f of takan) f(d);
       } catch {
         if (deneme < 6 && !kapali) {
           setTimeout(() => void t(deneme + 1), 1000 * 2 ** deneme);
@@ -287,9 +297,10 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   doku("kaldirim", "parke", 0xc3c4bd);
   doku("yaya", "kilit_tas", 0xcfc8be);
   doku("avlu", "kilit_tas", 0xbdbcb9, 0.9);
+  doku("tas", "kilit_tas", 0xaaa8a4, 1.2);
   doku("bordur", "beton", 0xe2ddd2, 0.8);
   // Su birikintisi yalniz sert zeminde olusur
-  for (const k of ["asfalt", "kaldirim", "yaya", "avlu", "dokme", "yama"] as const) S(k).userData.suTutar = true;
+  for (const k of ["asfalt", "tas", "kaldirim", "yaya", "avlu", "dokme", "yama"] as const) S(k).userData.suTutar = true;
   doku("cim", "toprak", 0x8fb26a, 1, 1.35);
   doku("arsa", "toprak", 0xa49673, 1, 1.35);
   doku("dokme", "beton", 0xb3b8bd, 0.9);
@@ -334,6 +345,16 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.228,.215),(1.-smoothstep(0.,.5,
     "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),s=smoothstep(.42,.62,gr(p*.011+3.));float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(l)*vec3(1.02,1.,.96)*1.12,diffuseColor.rgb,.12+.6*s);diffuseColor.rgb*=.62+.38*(b*1.1+o*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*.55,smoothstep(.62,.78,fb(p*.7+12.))*.45);}",
   );
   leke("yaya");
+  // Tas kapli sokak: tekerlerin gectigi orta acilir, kenarda toz ve yosun
+  ekle(
+    S("tas"),
+    "tas",
+    "{vec2 p=vDunya.xz;float b=fb(p*.10),o=fb(p*.9),k=1.-smoothstep(.1,.75,vKenar);float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(l)*vec3(1.01,1.,.97),diffuseColor.rgb,.25)*(.60+.42*(b*1.1+o*.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.125,.10),k*(.25+.4*o));diffuseColor.rgb*=1.-.35*smoothstep(.66,.8,fb(p*.5+21.));}",
+    "\nvarying float vKenar;",
+    {},
+    "vKenar=kenar;",
+    "\nattribute float kenar;varying float vKenar;",
+  );
   ekle(
     S("avlu"),
     "avlu",

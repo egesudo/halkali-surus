@@ -7,7 +7,7 @@ import type { DuvarUstu } from "./bulvar";
 import type { Malzemeler } from "./malzeme";
 import type { Buton, ButonRengi } from "./buton";
 import { kenar } from "./serit";
-import { kotOku, Yigin, YUKARI, type AdliParca, type Koy, type KotVerisi } from "./yol";
+import { kotOku, Yigin, yolSinifi, YUKARI, type AdliParca, type Koy, type KotVerisi } from "./yol";
 
 const TABLIYE = 0.9,
   KORKULUK = 0.95,
@@ -235,7 +235,7 @@ export function kotluYol(
     const ortulu = l.map((q) => q.h < -2.6 && (y.k === -1 || altKot(q.p)[1] >= 0));
     const ortuluMu = (q: Ornek, i: number, k: Nokta, d: Nokta) => {
         const [, no] = altKot([k[0] + d[0] * 0.35, k[1] + d[1] * 0.35]);
-        return ortulu[i] || (q.h < 0 && no >= 0 && zemin.asfalt[no / 3] === 1);
+        return ortulu[i] || (q.h < 0 && no >= 0 && yolSinifi(zemin.asfalt[no / 3]));
       },
       kesit = (q: Ornek, i: number, k: Nokta, d: Nokta) => {
         const o = ortuluMu(q, i, k, d),

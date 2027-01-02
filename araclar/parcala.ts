@@ -16,6 +16,8 @@ import { kutuda, yayaAlani, type Ham } from "./oku";
 import { SURULEBILIR, type Yol } from "./yollar";
 
 const dm = (v: number) => Math.round(v * 10);
+/** Arac yolu santimetreye kadar yazilir: desimetrede egri zikzak cizer. */
+const ince = (v: number) => Math.round(v * 100) / 10;
 const dmN = (p: Nokta): [number, number] => [dm(p[0]), dm(p[1])];
 
 export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
@@ -122,7 +124,8 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
           t: y.tekYon ? 1 : 0,
           n: y.serit,
           ...(y.ad && { ad: ad(y.ad) }),
-          p: duz(p),
+          p: y.sinif <= SURULEBILIR ? p.flatMap((q) => [ince(q[0]), ince(q[1])]) : duz(p),
+          ...(y.tas && { z: 1 as const }),
           ...(kot.some(Boolean) && { y: kot.map(dm) }),
           ...(i > 0 && { once: dmN(y.p[i - 1]) }),
           ...(j < y.p.length - 1 && { sonra: dmN(y.p[j + 1]) }),

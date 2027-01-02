@@ -31,6 +31,7 @@ export interface YolParcasi {
   once?: [number, number];
   sonra?: [number, number];
   m0: number;
+  /** Kilit tasi kapli. */ z?: 1;
 }
 /** Uc veya daha cok kolun birlestigi dugum. */
 export interface Kavsak {
@@ -47,7 +48,7 @@ export interface NoktaKaydi {
   ad?: string;
 }
 export type ZeminTuru =
-  "asfalt" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "kaucuk" | "toprak" | "saha" | "su";
+  "asfalt" | "tas" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "kaucuk" | "toprak" | "saha" | "su";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
 export interface ZeminKaydi {
   m: ZeminTuru;
@@ -62,6 +63,13 @@ export interface GecitKaydi {
 /** Yer cizgisi: tur (0 bahce duvari, 1 santiye perdesi, 2 duvar ustu parmaklik, 3 saha tel orgusu), sonra parcanin kosesinden cm olarak x, z. */
 export type CizgiKaydi = number[];
 /** w: yer cizgileri; z: zemin yuzeyleri; k: bordur cizgileri (asfalt kenari, halka bicimiyle ayni uclu, kot = bordur ustu); c: gecitler. */
+/** Yolun kasisi. 0 lastik kasis, 1 tumsek, 2 titresim seridi, 3 yukseltilmis gecit. Yer ve en cm, a yolun yonu. */
+export interface KasisKaydi {
+  p: [number, number];
+  a: number;
+  g: number;
+  t: 0 | 1 | 2 | 3;
+}
 export interface Parca {
   b: BinaKaydi[];
   y: YolParcasi[];
@@ -71,6 +79,7 @@ export interface Parca {
   k?: number[][];
   c?: GecitKaydi[];
   w?: CizgiKaydi[];
+  h?: KasisKaydi[];
   /** Arazi yuksekligi, bkz. arazi.ts */
   e?: number[];
 }

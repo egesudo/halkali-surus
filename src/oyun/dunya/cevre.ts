@@ -20,7 +20,7 @@ import type { BinaPlani } from "./plan";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
 import { Silusya, type SilusyaVerisi } from "./silusya";
 import { Arazi } from "../../ortak/arazi";
-import { kotOku } from "./yol";
+import { kotOku, TAS_YOL, yolSinifi } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
 export function seritYeri(
@@ -557,8 +557,12 @@ export class Cevre {
     }
     return g;
   };
-  asfaltta = (x: number, z: number): boolean => this.zeminSinifi(x, z) === 1;
+  asfaltta = (x: number, z: number): boolean => yolSinifi(this.yuzeySinifi(x, z));
   zeminSinifi = (x: number, z: number, ust?: number): ZeminSinifi => {
+    const a = this.yuzeySinifi(x, z, ust);
+    return (a === 3 ? 2 : a === TAS_YOL ? 0 : a) as ZeminSinifi;
+  };
+  private yuzeySinifi = (x: number, z: number, ust?: number): number => {
     const sinir = ust ?? this.arazi.oku(x, z) + 3;
     let e = -Infinity,
       a = 0;
@@ -569,7 +573,7 @@ export class Cevre {
         a = y.v.yuzey.asfalt[i / 3];
       }
     }
-    return (a === 3 ? 2 : a) as ZeminSinifi;
+    return a;
   };
   /** Noktanin harita parcasi yuklu mu (harita disi yuklu sayilmaz). */
   yuklu = (x: number, z: number) => this.parcalar.has(parcaAdi(x, z));

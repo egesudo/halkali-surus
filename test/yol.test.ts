@@ -47,8 +47,11 @@ test("boya asfaltin ustunde, yuzeye yapisik; levhalar 0,60 m; cizim cagrisi az",
   for (const m of b) {
     const p = m.geometry.attributes.position;
     for (let i = 0; i < p.count; i += 5) {
-      const h = Y.yukseklik(p.getX(i), p.getZ(i));
-      expect(Math.abs(p.getY(i) - h)).toBeLessThan(0.02);
+      // Tam bordurun dibine dusen kose iki yuzeyden birini okur: yuvarlama hangisini secerse
+      const fark = [0, 0.005, -0.005].flatMap((u) =>
+        [0, 0.005, -0.005].map((v) => Math.abs(p.getY(i) - Y.yukseklik(p.getX(i) + u, p.getZ(i) + v))),
+      );
+      expect(Math.min(...fark)).toBeLessThan(0.02);
     }
   }
   const l = Y.gorsel.children.find((c) => c.name === "levha-dur") as THREE.InstancedMesh;
