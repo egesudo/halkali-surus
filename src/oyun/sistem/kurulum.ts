@@ -129,6 +129,7 @@ export async function kur(
     kapat();
     throw e;
   }
+  if (adresSecimi("orten") === "0") cevre.orten.sec(false);
   s.add(cevre.grup);
   kapatilacak.push(() => cevre.kapat());
 
@@ -155,7 +156,7 @@ export async function kur(
     gece.kur(a.farGolgesi);
     otlar?.kapat();
     otlar = a.ot && new Otlar(a.ot, cevre.cimKotu, cevre.yuklu);
-    if (otlar) s.add(otlar.mesh);
+    if (otlar) s.add(otlar.grup);
   };
   uygula({ basamak: ilk });
   const goz = new ResizeObserver(boyutla);

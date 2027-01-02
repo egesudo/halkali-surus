@@ -19,6 +19,7 @@ import { SokakSistemi } from "./sistem/sokak";
 import { varliklariYukle } from "./sistem/yukleme";
 import type { Defter } from "./defter";
 import { DefterIzi } from "./sistem/defter-izi";
+import { GpuSure } from "./goruntu/gpu-sure";
 import { secenek } from "./yukle";
 import { saatYaz } from "./zaman";
 
@@ -94,6 +95,8 @@ export async function oyunBaslat(
   let serbestKamera = false,
     once = performance.now(),
     olcum: Olcum | undefined;
+  const gpu = new GpuSure(r.getContext() as WebGL2RenderingContext);
+  b.kapatilacak.push(() => gpu.kapat());
   const iz = new DefterIzi(b);
   const gosterge = new Gosterge(b, hata || secim.gosterge);
   const kare = (t: number) => {
@@ -114,6 +117,7 @@ export async function oyunBaslat(
       takip.guncelle(denetim.hedef(), dt);
       if (olcum?.suruyor) cevir(k, oy.konum, olcum.aci);
     }
+    cevre.ortenAdimi(k, AYARLAR[secici.basamak].yakin);
     sokak.guncelle(dt);
     const varilan = b.rehber.guncelle(dt);
     if (varilan) denetim.uyar(`Vardın: ${varilan}`);
@@ -126,7 +130,10 @@ export async function oyunBaslat(
     cevre.akit(x, z);
     if (b.sayac++ % 6 === 0) cevre.guncelle(k, AYARLAR[secici.basamak].yakin);
     r.info.reset();
+    isik.gecis = olcum?.suruyor ? (ad) => gpu.basla(ad) : undefined;
+    isik.gecis?.("hazırlık");
     isik.ciz(dt);
+    if (olcum?.suruyor) gpu.bitir();
     const foto = iz.foto();
     if (foto) denetim.uyar(foto);
     if (!olcum?.suruyor && !serbestKamera) iz.adim(dt);
@@ -146,6 +153,7 @@ export async function oyunBaslat(
       sokak,
       trafikAdimi: sokak.trafikAdimi,
       isikAdimi: gorunum.isikAdimi,
+      tasitlariCiz: gorunum.tasitlariCiz,
       serbest: (a: boolean) => void (serbestKamera = a),
       kare: () => kare(performance.now()),
       ilerlet: (sn: number) => {
@@ -165,6 +173,7 @@ export async function oyunBaslat(
         gorunum.isikAdimi(0);
       },
       ciz: () => {
+        cevre.ortenAdimi(k, AYARLAR[secici.basamak].yakin);
         gorunum.tasitlariCiz(1);
         cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true);
         isik.ciz(0.016);
@@ -193,7 +202,7 @@ export async function oyunBaslat(
               denetim.git(d.x, d.z);
             },
             hazir: () => !denetim.bekliyor && cevre.tamam(oy.konum.x, oy.konum.z),
-            sayac: () => ({ cagri: r.info.render.calls, ucgen: r.info.render.triangles }),
+            sayac: () => ({ cagri: r.info.render.calls, ucgen: r.info.render.triangles, gpu: gpu.ms.splice(0) }),
             geriKoy: () => {
               Object.assign(zaman, { saat: eskiSaat, gun, akis });
               havaKoy();

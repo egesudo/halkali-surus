@@ -9,7 +9,7 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Vercel, `vercel.json` ile her yayında haritayı da üretir
 - `npm run osm` verilen kutunun OSM verisini `veri/osm/` altına indirir ve GeoJSON'a çevirir (`docs/rapor-osm-paketi.md`)
 - `npm run dev` geliştirme, `npm run build` sunucusuz çıktı (`out/`), `npm run yayin` tek klasörlük paket (`yayin/`)
-- Adres seçenekleri: `?kalite=yuksek|orta|dusuk`, `&saat=21.5`, `&hava=acik|bulutlu|yagmurlu|sisli|karli`, `&mevsim=ilkbahar|yaz|sonbahar|kis`, `&debug`
+- Adres seçenekleri: `?kalite=yuksek|orta|dusuk`, `&saat=21.5`, `&hava=acik|bulutlu|yagmurlu|sisli|karli`, `&mevsim=ilkbahar|yaz|sonbahar|kis`, `&orten=0` (binaların ardını da çizer; karşılaştırma için), `&debug`
 - `npx vitest run` ve `npx playwright test --trace off` sınamalar
 
 ## Neler var

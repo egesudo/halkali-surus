@@ -3,6 +3,7 @@ import { gecitBaslari, koridorKur, type Koridor } from "./koridor";
 import type { TrafikAgi } from "../trafik/serit";
 import * as THREE from "three";
 import { UZAK_KATMAN } from "../goruntu/golge";
+import { bloklar, ortenKur, type OrtenVerisi } from "./orten";
 import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
@@ -33,6 +34,7 @@ export interface MeshVerisi {
   indeks?: Uint32Array;
   ornek?: Float32Array;
   /** Ornek basina renk. */ renk?: Float32Array;
+  /** Dokundugu kareler ve oradaki tepesi; ortme elemesi icin. */ blok: Float32Array;
 }
 export interface ParcaVerisi {
   ad: string;
@@ -40,6 +42,7 @@ export interface ParcaVerisi {
   yuzey: KotVerisi;
   /** Arazi izgarasi, metre. */ arazi: Float32Array;
   planlar: BinaPlani[];
+  orten: OrtenVerisi;
   park: ParkPlani;
   duvar: { kose: Float32Array; sira: Uint32Array };
   esya: EsyaPlani;
@@ -279,6 +282,7 @@ export class ParcaKurucu {
       yuzey,
       arazi: p.e ? araziCoz(p.e).slice() : new Float32Array(KENAR * KENAR),
       planlar,
+      orten: ortenKur(planlar, ...(ad.split("_").map(Number) as [number, number]), yol.yuzey),
       park,
       duvar: duvarEkle(binaCarpisma(planlar), simge.duvar),
       esya,
@@ -293,6 +297,8 @@ export class ParcaKurucu {
       nitelik: MeshVerisi["nitelik"] = {};
     for (const [k, a] of Object.entries(g.attributes))
       nitelik[k] = { d: a.array instanceof Float32Array ? a.array : Float32Array.from(a.array), b: a.itemSize };
+    const indeks = g.index ? Uint32Array.from(g.index.array) : undefined,
+      ornek = i.isInstancedMesh ? Float32Array.from(i.instanceMatrix.array) : undefined;
     return {
       malzeme: this.anahtar.get(o.material as THREE.Material) ?? "beton",
       ad: o.name,
@@ -300,8 +306,9 @@ export class ParcaKurucu {
       sira: o.renderOrder,
       golge: o.castShadow,
       nitelik,
-      indeks: g.index ? Uint32Array.from(g.index.array) : undefined,
-      ornek: i.isInstancedMesh ? Float32Array.from(i.instanceMatrix.array) : undefined,
+      indeks,
+      ornek,
+      blok: bloklar(g.attributes.position.array, indeks, ornek),
       renk: i.instanceColor ? Float32Array.from(i.instanceColor.array) : undefined,
     };
   }
@@ -317,9 +324,12 @@ export function aktarilan(v: ParcaVerisi): ArrayBuffer[] {
     v.arazi,
     v.duvar.kose,
     v.duvar.sira,
+    v.orten.maske,
+    v.orten.h,
+    v.orten.yer,
   ];
   for (const q of v.mesh) {
-    l.push(...Object.values(q.nitelik).map((n) => n.d));
+    l.push(q.blok, ...Object.values(q.nitelik).map((n) => n.d));
     if (q.indeks) l.push(q.indeks);
     if (q.ornek) l.push(q.ornek);
     if (q.renk) l.push(q.renk);
@@ -343,7 +353,7 @@ export function meshKur(v: MeshVerisi, m: Malzemeler): THREE.Mesh {
     o = i;
   } else o = new THREE.Mesh(g, mt);
   o.name = v.ad;
-  o.userData = v.ek;
+  o.userData = { ...v.ek, blok: v.blok };
   o.renderOrder = v.sira;
   o.castShadow = v.golge;
   if (v.ad === "simge-tas" || v.ad === "simge-parlak") o.layers.enable(UZAK_KATMAN);
