@@ -21,8 +21,8 @@ export interface ZeminParcasi {
   w: CizgiKaydi[];
 }
 export interface Yuzey {
-  /** plaka: acik renk doseme; ada: asfaltin icindeki kaldirim; cizgisiz: kendiliginden duvar ve cit konmayan yer. sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi; kaldirim, asfalt, arsa: elle olculen yer (elle.json). */ t:
-    AlanTuru | "sert" | "bakimli" | "kaldirim" | "asfalt" | "arsa" | "plaka" | "ada" | "cizgisiz";
+  /** orman: agaclarin altindaki toprak. plaka: acik renk doseme; ada: asfaltin icindeki kaldirim; cizgisiz: kendiliginden duvar ve cit konmayan yer. sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi; kaldirim, asfalt, arsa: elle olculen yer (elle.json). */ t:
+    AlanTuru | "sert" | "bakimli" | "kaldirim" | "asfalt" | "arsa" | "orman" | "plaka" | "ada" | "cizgisiz";
   p: Nokta[];
   /** Cevresi duvar ve parmaklikla cevrili. */ cit?: boolean;
   /** Donatimli alan, bkz. bicim.ts SahaTuru. */ o?: SahaTuru;
@@ -459,7 +459,7 @@ export function zeminKur(
         ["saha", tur("saha")],
         // Oyun parkinin zemini renkli kaucuk
         ["kaucuk", al.filter((a) => a.o === "oyun").flatMap((a) => birlestir([cev(a.p)]))],
-        ["toprak", tur("toprak")],
+        ["toprak", tur("toprak", "orman")],
         // Meydanin icindeki cim adalari cim kalir
         ["yaya", cikar(tur("meydan"), birlestir(al.filter(cimAdasi).map((a) => cev(a.p))))],
         ["cim", tur("yesil")],

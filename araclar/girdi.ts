@@ -6,7 +6,7 @@ import { elleOku, elleUygula, meydanDuzleri, meydanOku, meydanUygula } from "./e
 import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
-import { alanTuru, avluTuru, sahaTuru } from "./parcala";
+import { alanTuru, avluTuru, ormanTuru, sahaTuru } from "./parcala";
 import odak from "../veri/odak.json";
 import { alan as olcu, izdusur } from "../src/ortak/geo";
 import { araziKur, demOku } from "./arazi";
@@ -33,7 +33,7 @@ function binalariKur() {
     ...h.alanlar.flatMap((a) => {
       const t = alanTuru(a.etiket);
       const o = sahaTuru(a.etiket);
-      return t && !a.etiket.building ? [{ t, ...(o && { o }), p: a.p }] : [];
+      return t && !a.etiket.building ? [{ t: ormanTuru(a.etiket) === 2 ? ("orman" as const) : t, ...(o && { o }), p: a.p }] : [];
     }),
   ];
   const yol = yolKur(h, d),
@@ -41,7 +41,7 @@ function binalariKur() {
       ekler,
       h.binalar,
       yol,
-      yuzey.filter((q) => q.t === "yesil" || q.t === "su" || q.t === "saha").map((q) => q.p),
+      yuzey.filter((q) => q.t === "yesil" || q.t === "orman" || q.t === "su" || q.t === "saha").map((q) => q.p),
     );
   h.binalar.push(...ek);
   const gozlem = gozlemOku(),

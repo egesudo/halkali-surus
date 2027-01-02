@@ -247,6 +247,29 @@ export function meydanSokak(
       );
     for (let m = -12.5; m < 13; m += 3.1) b.camEkle(m, m + 1.1, 1, 2.1, z + 0.02);
   });
+  // Camlik girisi: yesil ad levhasi ve uc duyuru panosu
+  koy(
+    [829.6, -758.6],
+    [0.95, -0.3],
+    (b) => {
+      for (const m of [-1.25, 1.25]) direk(b, m, -0.05, -0.4, 2.5, 0.07, 0x2c5a3c);
+      b.kutu(-1.5, 1.5, 1.45, 2.3, -0.05, 0, 0x1f6b3a);
+      b.levha("camlik", -1.46, 1.46, 1.5, 2.25, 0.012);
+    },
+    [0.5, 2.4],
+  );
+  (["perde4", "perde5", "perde2"] as const).forEach((ad, i) =>
+    koy(
+      [823.2 - i * 3.1, -756.9 + i * 0.95],
+      [0.9, 0.43],
+      (b) => {
+        for (const m of [-1.05, 1.05]) direk(b, m, -0.05, -0.4, 2.35, 0.07, GALVANIZ);
+        b.kutu(-1.15, 1.15, 0.75, 2.25, -0.06, 0, 0xc9ced0);
+        b.levha(ad, -1.1, 1.1, 0.8, 2.2, 0.012);
+      },
+      [0.5, 2.3],
+    ),
+  );
   const agacDik = (x: number, z: number, k: number, boy: number) => {
     if (!burada([x, z]) || asfaltta(x, z)) return;
     r.agac.push([x, z, k, sabitRastgele(Math.round(x * 10), 3) * 6, 0, boy]);

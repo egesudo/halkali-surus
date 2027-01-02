@@ -4,6 +4,7 @@ import { GOLGE_KATMANI } from "../dunya/orten";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "../fizik/arac";
+import { aynada } from "../goruntu/yansima/ayna";
 import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, MODEL_PARCALARI, type Hasar, type ModelParcasi } from "./hasar";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
 import { json, model } from "../yukle";
@@ -642,7 +643,7 @@ export class TasitCizer {
       u = (d.duruyor ? u0 * (this.m.doku === "yuksek" ? 1.75 : 1.3) : u0) * this.sikma;
     this.kure.center.copy(d.konum);
     this.kure.radius = T.olcu.boy * 0.75;
-    const icinde = this.kesit.intersectsSphere(this.kure);
+    const icinde = this.kesit.intersectsSphere(this.kure) || aynada(this.kure);
     if (u0 < (icinde ? 70 : 45)) this.yakinda++;
     // Kadraj disindaki yakin aracin yalniz golgesi cizilir
     this.kure.radius += GOLGE_BOYU;

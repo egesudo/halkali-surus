@@ -120,6 +120,11 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
       direksiyon: { yer: [0.4, 0.94, 0.37], egim: (24 * Math.PI) / 180, r: 0.198 },
       kadran: { yer: [0.4, 0.93, 0.53], egim: 0.35, en: 0.44, boy: 0.066 },
       vites: [0.2, 0.972, 0.409],
+      aynalar: [
+        { yer: [0, 1.312, 0.483], en: 0.198, boy: 0.04, bakis: [0.1, -0.02, -1], bombe: 1.75 },
+        { yer: [0.91, 1.045, 0.5715], en: 0.104, boy: 0.07, bakis: [0.13, -0.05, -1], bombe: 1.9, parca: "solAyna" },
+        { yer: [-0.91, 1.045, 0.5715], en: 0.104, boy: 0.07, bakis: [-0.1, -0.05, -1], bombe: 2.6, parca: "sagAyna" },
+      ],
       pedal: {
         gaz: { yer: [0.255, 0.58, 0.94], egim: 0.82 },
         fren: { yer: [0.42, 0.61, 0.91], egim: 0.97 },

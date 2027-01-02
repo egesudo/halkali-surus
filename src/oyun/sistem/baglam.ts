@@ -120,6 +120,7 @@ export interface Baglam {
   trafik?: TrafikAraclari;
   direkler?: IsikDirekleri;
   yogunluk: Yogunluk;
+  /** Ayarlarda aynalar acik mi. */ ayna: boolean;
   insanlar?: Insanlar;
   /** Araçtan inince gorunen oyuncu. */
   kisi?: Insan;

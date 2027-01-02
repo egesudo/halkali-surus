@@ -463,6 +463,13 @@ const CIZIMLER: Record<MeydanLevha, Cizim> = {
     }
   },
   adHalkali: (c, w, h) => sokakAdi(c, w, h, "Halkalı Caddesi"),
+  camlik(c, w, h) {
+    kutu(c, 0, 0, w, h, "#1f6b3a");
+    kutu(c, 6, 6, w - 12, 3, "#e9efe6");
+    kutu(c, 6, h - 9, w - 12, 3, "#e9efe6");
+    yaz(c, "HALKALI ÇAMLIK PARKI", w / 2, 46, w - 40, 40, "#ffffff", "700", DAR);
+    yaz(c, "Küçükçekmece", w / 2, 86, w - 120, 26, "#dbe8d6", "600", DAR);
+  },
   adOkul: (c, w, h) => sokakAdi(c, w, h, "2. Okul Sokağı"),
 };
 /** Butun hucreler kendi yerine; tasan cizim kirpilir. */

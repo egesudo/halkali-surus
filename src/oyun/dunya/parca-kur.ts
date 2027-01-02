@@ -8,7 +8,7 @@ import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
 import { elleAlanda } from "../../ortak/elle";
-import { icinde, sabitRastgele, type Nokta } from "../../ortak/geo";
+import { cizgiye, icinde, sabitRastgele, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
 import { donatiKur } from "./donati";
@@ -22,7 +22,7 @@ import { parkPlani, type ParkPlani, parkTarafi, SERIT_KAYMA } from "../arac/park
 import { avlular, banklar, duraklar, kapilar } from "../yaya/ugrak";
 import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
-import { cizgiye, duvarEkle, simgeKur } from "./simge";
+import { duvarEkle, simgeKur } from "./simge";
 import { pazarMi, yasamPlani, type YasamPlani } from "./yasam-plani";
 import { yolKur, type AdliParca, type KotVerisi } from "./yol";
 
@@ -175,6 +175,7 @@ export class ParcaKurucu {
       icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
       arac,
       yol.yukseklik,
+      this.temel.alanlar,
     );
     esya.agac = esya.agac.filter(([x, z]) => !agacsiz([x, z]));
     esya.engeller = esya.engeller.filter((e) => e.h !== 5 || !agacsiz([e.x, e.z]));

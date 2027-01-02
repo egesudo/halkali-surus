@@ -66,6 +66,45 @@ test("surucu direksiyonu tutar, iceriden surulur, inince ayaga kalkar", async ({
   expect(don.goz[1]).toBeGreaterThan(1.15);
   for (const d of [don.sol, don.sag]) expect(Math.abs(d - 0.21)).toBeLessThan(0.07);
   expect(don.cizim).toBeLessThan(700);
+  // Uc ayna arkadaki sahneyi gosterir; ayardan kapatilinca cizilmez
+  const ayna = await page.evaluate(() => {
+    const o = (window as any).__oyun,
+      bul = () => {
+        const l: any[] = [];
+        o.b.s.traverse((q: any) => q.name === "ayna" && l.push(q));
+        return l;
+      };
+    for (let i = 0; i < 8; i++) o.ciz();
+    const acik = bul().map((q) => {
+      const d = q.material.map,
+        w = d.image.width,
+        h = d.image.height,
+        v = new Uint16Array(w * h * 4),
+        hedef = q.userData.hedef;
+      o.r.readRenderTargetPixels(hedef, 0, 0, w, h, v);
+      let t = 0,
+        az = 99,
+        cok = 0;
+      for (let i = 0; i < v.length; i += 4) {
+        const y = o.THREE.DataUtils.fromHalfFloat(v[i + 1]);
+        t += y;
+        az = Math.min(az, y);
+        cok = Math.max(cok, y);
+      }
+      return { ort: (t * 4) / v.length, fark: cok - az };
+    });
+    o.b.ayna = false;
+    o.ilerlet(0.05);
+    const kapali = bul().filter((q) => q.visible && q.parent.visible).length;
+    o.b.ayna = true;
+    return { acik, kapali };
+  });
+  expect(ayna.acik.length).toBe(3);
+  for (const a of ayna.acik) {
+    expect(a.ort).toBeGreaterThan(0.02);
+    expect(a.fark).toBeGreaterThan(0.05);
+  }
+  expect(ayna.kapali).toBe(0);
   // Durup iner: kisi dik durur, basi yerindedir
   await page.keyboard.down("Space");
   await page.evaluate(() => (window as any).__oyun.ilerlet(2.5));

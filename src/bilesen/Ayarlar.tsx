@@ -143,6 +143,10 @@ export default function Ayarlar({
         <input type="checkbox" checked={a.gosterge} onChange={(e) => degis({ gosterge: e.target.checked })} />
         Kare hızını ve ekran kartını göster
       </label>
+      <label className={s.onay}>
+        <input type="checkbox" checked={a.ayna} onChange={(e) => degis({ ayna: e.target.checked })} />
+        Araç içinde dikiz aynaları çalışsın (kare hızı düşükse kapat)
+      </label>
       <fieldset className={s.goruntu}>
         <legend>Hız ölçümü</legend>
         <div className={s.sec}>

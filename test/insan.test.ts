@@ -96,7 +96,8 @@ test("ayak yere basar: duz yerde iskelet degismez, egimde ve kaldirimda taban ye
       k.grup.updateWorldMatrix(true, true);
       const once = ["L", "R"].map((y) => dunya(`Bip01_${y}_Toe0`));
       k.ayakBas(1 / 60, yer);
-      ["L", "R"].forEach((y, j) => (fark = Math.max(fark, once[j].distanceTo(dunya(`Bip01_${y}_Toe0`)))));
+      // Duran kisinin ayagi bastigi yere kilitlenir; iskeletin degismemesi yuruyus icindir
+      if (i < 120) ["L", "R"].forEach((y, j) => (fark = Math.max(fark, once[j].distanceTo(dunya(`Bip01_${y}_Toe0`)))));
     }
     if (ad === "duz") expect(fark).toBe(0);
     else
@@ -106,4 +107,83 @@ test("ayak yere basar: duz yerde iskelet degismez, egimde ve kaldirimda taban ye
       }
     k.kapat();
   }
+});
+/** Kisiyi verilen hiz ve donusle yurutur; her karede ayaklarin yerini verir. */
+function oynat(
+  i: Insan,
+  sn: number,
+  hal: (t: number) => { v: number; donus?: number; bak?: THREE.Vector3 },
+  her: (t: number) => void,
+) {
+  const DT = 1 / 60;
+  for (let t = 0; t < sn; t += DT) {
+    const { v, donus = 0, bak } = hal(t);
+    i.grup.rotation.y += donus * DT;
+    i.grup.position.x += Math.sin(i.grup.rotation.y) * v * DT;
+    i.grup.position.z += Math.cos(i.grup.rotation.y) * v * DT;
+    i.guncelle(DT, v, 0);
+    i.canlan(DT, v, bak);
+    i.ayakBas(DT, () => 0);
+    i.grup.updateMatrixWorld(true);
+    her(t);
+  }
+}
+const yeri = (i: Insan, ad: string) => i.kemik(`Bip01_${ad}`).getWorldPosition(new THREE.Vector3());
+test("duran ve yerinde donen kiside basan ayak kaymaz; havadaki ayak tek tek yerine basar", async () => {
+  const m = new InsanModeli(await oku("genc_erkek-dusuk"), klip, "m", "yetiskin"),
+    i = new Insan(m, 0.3);
+  let once: THREE.Vector3[] | undefined,
+    ikisi = 0,
+    adim = 0;
+  oynat(
+    i,
+    6,
+    (t) => ({ v: t < 2 ? 1.4 : 0, donus: t > 3.5 && t < 5 ? 2 : 0 }),
+    (t) => {
+      const s = ["L_Foot", "R_Foot"].map((a) => yeri(i, a));
+      if (once && t > 2.1) {
+        const k = s.map((q, j) => Math.hypot(q.x - once![j].x, q.z - once![j].z) > 0.004);
+        if (k[0] && k[1]) ikisi++;
+        if (k[0] || k[1]) adim++;
+      }
+      once = s;
+    },
+  );
+  expect(adim).toBeGreaterThan(30);
+  expect(ikisi).toBe(0);
+  // Sonunda ayaklar govdenin altindadir
+  for (const q of once!) expect(Math.hypot(q.x - i.grup.position.x, q.z - i.grup.position.z)).toBeLessThan(0.35);
+});
+test("hizlanan one, donen ice yatar; bas bakilan yere doner ve duran kiside birikmez", async () => {
+  const m = new InsanModeli(await oku("genc_erkek-dusuk"), klip, "m", "yetiskin"),
+    egil = (i: Insan) => {
+      const a = yeri(i, "Head").sub(yeri(i, "Pelvis")),
+        y = i.grup.rotation.y;
+      return { ileri: a.x * Math.sin(y) + a.z * Math.cos(y), sol: a.x * Math.cos(y) - a.z * Math.sin(y) };
+    },
+    dene = (hal: Parameters<typeof oynat>[2], sn: number) => {
+      const i = new Insan(m, 0.3);
+      oynat(i, sn, hal, () => {});
+      return { i, ...egil(i) };
+    },
+    duz = dene(() => ({ v: 4 }), 2.5);
+  expect(dene((t) => ({ v: Math.min(4, Math.max(0, t - 2.1) * 8) }), 2.5).ileri).toBeGreaterThan(duz.ileri + 0.03);
+  expect(dene(() => ({ v: 4, donus: 0.6 }), 2.5).sol).toBeGreaterThan(duz.sol + 0.02);
+  const yuz = (i: Insan) => {
+      const g = yeri(i, "LEye").add(yeri(i, "REye")).multiplyScalar(0.5).sub(yeri(i, "Head"));
+      return Math.atan2(g.x, g.z);
+    },
+    sola = new THREE.Vector3(8, 1.5, 6),
+    b = dene(() => ({ v: 0, bak: sola }), 2),
+    arka = dene(() => ({ v: 0, bak: new THREE.Vector3(0.5, 1.5, -8) }), 2);
+  expect(yuz(b.i)).toBeGreaterThan(0.6);
+  expect(Math.abs(yuz(arka.i))).toBeLessThan(0.35);
+  const a0 = yuz(b.i);
+  // Oyun durmusken ve uzun sure ayni yere bakarken donus ust uste binmez
+  for (let n = 0; n < 200; n++) {
+    b.i.guncelle(0, 0, 0);
+    b.i.canlan(0, 0, sola);
+  }
+  b.i.grup.updateMatrixWorld(true);
+  expect(Math.abs(yuz(b.i) - a0)).toBeLessThan(0.02);
 });

@@ -13,6 +13,7 @@ export interface Ayar {
   vites: "oto" | "elle";
   /** Trafik ve yaya kalabaligi. */ yogunluk: Yogunluk;
   /** Kare hizi ve ekran karti yazisi. */ gosterge: boolean;
+  /** Iceriden bakarken calisan dikiz aynalari. */ ayna: boolean;
 }
 export type Yogunluk = "sakin" | "normal" | "yogun";
 export const YOGUNLUK: Record<Yogunluk, { ad: string; k: number }> = {
@@ -30,6 +31,7 @@ export const ILK_AYAR: Ayar = {
   vites: "oto",
   yogunluk: "normal",
   gosterge: false,
+  ayna: true,
 };
 /** Kar yalniz kisin yagar: karli hava secilince mevsim kisa gecer, baska mevsim secilince hava otomatige doner. */
 export function havaMevsim(a: Pick<Ayar, "hava" | "mevsim">, y: Partial<Ayar>, bugun?: Date): Partial<Ayar> {
@@ -54,6 +56,7 @@ export function ayarCoz(m: string | null): Ayar {
       vites: v?.vites === "elle" ? "elle" : "oto",
       yogunluk: typeof v?.yogunluk === "string" && Object.hasOwn(YOGUNLUK, v.yogunluk) ? v.yogunluk : "normal",
       gosterge: v?.gosterge === true,
+      ayna: v?.ayna !== false,
     };
   } catch {
     return { ...ILK_AYAR };

@@ -220,6 +220,7 @@ export async function kur(
 
   const temel: Omit<Baglam, "rehber" | "etkilesim" | "yolculuk"> = {
     yogunluk: secim.yogunluk,
+    ayna: secim.ayna,
     kok,
     r,
     s,

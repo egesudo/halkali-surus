@@ -199,7 +199,11 @@ def deville():
         for a, b in ((0.0, 0.085), (0.0, -0.085)): p.boru([(a, 0.926, 2.772), (b, 0.952, 2.690)], [0.006, 0.004], 'krom', 8)
     for yn in (1, -1):
         h = A.ray_cast(B(2 * yn, 0.80, -0.62), B(-yn, 0, 0))[0]; x = abs(h.x); p.boru([(yn * (x - 0.004), 0.80, -0.50), (yn * (x + 0.024), 0.803, -0.53), (yn * (x + 0.026), 0.802, -0.66), (yn * (x - 0.002), 0.80, -0.70)], [0.011, 0.013, 0.012, 0.009], 'krom', 10); p.torna([(0.016, 0), (0.014, 0.014), (0, 0.016)], (yn * x, 0.80, -0.801) if yn > 0 else (-x - 0.014, 0.80, -0.801), 'x', 'krom', 14)
-        with p.parca('solAyna' if yn > 0 else 'sagAyna'): p.boru([(yn * 0.885, 0.94, 0.60), (yn * 0.905, 1.025, 0.585)], [0.014, 0.008], 'krom', 8); p.kure(0.058, yn * 0.910, 1.045, 0.590, 'krom', (1.15, 0.80, 0.55), 20); p.kutu(0.112, 0.072, 0.006, yn * 0.910, 1.045, 0.557, 'mercek', 0.002)
+        with p.parca('solAyna' if yn > 0 else 'sagAyna'):
+            p.boru([(yn * 0.885, 0.94, 0.60), (yn * 0.905, 1.025, 0.585)], [0.014, 0.008], 'krom', 8); bas = len(p.bm.verts); p.kure(0.058, yn * 0.910, 1.045, 0.590, 'krom', (1.15, 0.80, 0.55), 20); p.bm.verts.ensure_lookup_table()
+            # Camin yuzu duz ve oval: kurenin arkaya bakan ucu kesilir
+            for v in p.bm.verts[bas:]: v.co.y = min(v.co.y, -0.574)
+            p.kure(0.05, yn * 0.910, 1.045, 0.5745, 'mercek', (1.08, 0.75, 0.01), 20)
     p.boru([(-0.86, 0.94, 1.35), (-0.87, 1.62, 1.28)], [0.0035, 0.0015], 'krom', 6)
     # On cam: kavisli, yatik; krom cerceve, boyali ust cubuk ve kelebek camlari
     C = lambda a, t, d=0.0: ((0.800 - 0.105 * t) * a, 0.985 + 0.415 * t - 0.012 * a * a * t, 0.965 - 0.47 * t - (0.235 - 0.07 * t) * abs(a) ** 2.4 + d)
@@ -228,7 +232,7 @@ def deville():
     c = (0.40, 0.94, 0.37); d = math.radians(24)
     with p.parca('direksiyon'):
         bas = len(p.bm.verts); p.torna([(0.198 + 0.0105 * math.cos(t), 0.0105 * math.sin(t)) for t in [i * math.pi / 4 for i in range(9)]], (0, 0, 0), 'z', 'deri', 36); p.torna([(0.145, -0.004), (0.150, 0.004), (0.155, -0.004), (0.145, -0.004)], (0, 0, 0.012), 'z', 'krom', 30); p.boru([(-0.195, 0.0, 0), (0, 0, 0.03), (0.195, 0.0, 0)], [0.009, 0.014, 0.009], 'krom', 8); p.torna([(0.045, 0.03), (0.04, -0.004), (0, -0.012)], (0, 0, 0), 'z', 'krom', 20)
-        p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(-d, 4, 'X'), verts=p.bm.verts[bas:])
+        p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(d, 4, 'X'), verts=p.bm.verts[bas:])
     p.boru([(0.40, 0.93, 0.40), (0.40, 0.79, 0.66)], 0.026, 'ic', 12)
     # Vites kolu direksiyonun saginda, sinyal kolu solunda; pedallar: gaz ve genis fren
     p.boru([(0.40, 0.905, 0.45), (0.30, 0.94, 0.43), (0.205, 0.97, 0.41)], [0.007, 0.006, 0.006], 'krom', 8); p.kure(0.014, 0.20, 0.972, 0.409, 'deri', n=10)

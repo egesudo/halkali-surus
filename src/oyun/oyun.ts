@@ -141,6 +141,7 @@ export async function oyunBaslat(
     r.info.reset();
     isik.gecis = olcum?.suruyor ? (ad) => gpu.basla(ad) : undefined;
     isik.gecis?.("hazırlık");
+    surucu.aynaCiz();
     isik.ciz(dt);
     if (olcum?.suruyor) gpu.bitir();
     const foto = iz.foto();
@@ -160,6 +161,7 @@ export async function oyunBaslat(
     sinamaKapisi(b, {
       git: (x: number, z: number) => denetim.git(x, z),
       sokak,
+      etki,
       trafikAdimi: sokak.trafikAdimi,
       isikAdimi: gorunum.isikAdimi,
       tasitlariCiz: gorunum.tasitlariCiz,
@@ -189,6 +191,7 @@ export async function oyunBaslat(
         cevre.ortenAdimi(k, AYARLAR[secici.basamak].yakin);
         gorunum.tasitlariCiz(1);
         cevre.guncelle(k, AYARLAR[secici.basamak].yakin, true);
+        surucu.aynaCiz();
         isik.ciz(0.016);
       },
     });
@@ -262,6 +265,7 @@ export async function oyunBaslat(
       if (a.mevsim !== undefined) mevsimSec(b, a.mevsim);
       if (a.hava !== undefined) b.hava.sec(a.hava);
       if (a.yogunluk !== undefined) b.yogunluk = a.yogunluk;
+      if (a.ayna !== undefined) b.ayna = a.ayna;
       if (a.gosterge !== undefined) gosterge.ac(a.gosterge);
     },
   };

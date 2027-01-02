@@ -35,6 +35,12 @@ export function alanTuru(t: Record<string, string>): AlanTuru | undefined {
   if (t.railway === "platform") return "peron";
 }
 
+/** Agaclik alan: 2, sik servi ve cam dikili, zemini toprak park; 1, oteki agacliklar. */
+export function ormanTuru(t: Record<string, string>): 1 | 2 | undefined {
+  if (t.landuse !== "forest" && t.natural !== "wood") return;
+  return /çamlık/i.test(t.name ?? "") ? 2 : 1;
+}
+
 /** Oyun aletleri, pota, kale gibi donatimi olan alanin turu. */
 export function sahaTuru(t: Record<string, string>): SahaTuru | undefined {
   if (t.leisure === "playground") return "oyun";
@@ -173,9 +179,18 @@ export function parcala(binalar: Bina[], yollar: Yol[], h: Ham): { temel: Temel;
     adlar,
     alanlar: h.alanlar.flatMap((a) => {
       const t = alanTuru(a.etiket),
-        o = sahaTuru(a.etiket);
+        o = sahaTuru(a.etiket),
+        orman = ormanTuru(a.etiket);
       return t && !a.etiket.building && a.p.some(kutuda)
-        ? [{ t, ...(o && { o }), ...(t === "meydan" && yayaAlani(a.etiket) && { yalin: 1 as const }), p: duz(a.p) }]
+        ? [
+            {
+              t,
+              ...(o && { o }),
+              ...(orman && { orman }),
+              ...(t === "meydan" && yayaAlani(a.etiket) && { yalin: 1 as const }),
+              p: duz(a.p),
+            },
+          ]
         : [];
     }),
     raylar: h.raylar

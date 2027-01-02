@@ -9,6 +9,8 @@ export interface TacAyari {
   /** Obek yuzunun kenari, m. */ boy: number;
   /** Yaklasik obek sayisi. */ sayi: number;
   /** Dokudaki gozler (2 x 2). */ goz: number[];
+  /** Obek yukari uzar ve dik durur (servi): boyunun enine orani. */ dik?: number;
+  /** Yesilin koyulugu. */ koyu?: number;
 }
 /** Noktalardan birbirine en uzak n tanesini secer: tac her yerinde esit dolar. */
 export function seyrekSec(p: THREE.Vector3[], n: number): THREE.Vector3[] {
@@ -50,27 +52,33 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
     const derin = Math.min(1, dis.length());
     if (dis.lengthSq() < 1e-4) dis.set(0, 1, 0);
     dis.normalize();
+    // Servinin surgunu tepede de yukari bakar, yatik yaprak tabagi olusmaz
+    const don = r(10) * Math.PI * 2,
+      yuz = a.dik ? new THREE.Vector3(dis.x + Math.cos(don) * 0.25, dis.y * 0.1, dis.z + Math.sin(don) * 0.25).normalize() : dis;
     // Yuz disari bakar ama her biri baska egik: hangi yonden bakilsa dolu gorunur
     q.setFromUnitVectors(
       Z,
       v
-        .copy(dis)
-        .add(new THREE.Vector3(r(1) - 0.5, r(2) - 0.5, r(3) - 0.5).multiplyScalar(1.7))
+        .copy(yuz)
+        .add(new THREE.Vector3(r(1) - 0.5, r(2) - 0.5, r(3) - 0.5).multiplyScalar(a.dik ? 0.8 : 1.7))
         .normalize(),
-    ).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (r(4) - 0.5) * 2.4));
+    ).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (r(4) - 0.5) * (a.dik ? 0.5 : 2.4)));
     const s = a.boy * (0.78 + r(5) * 0.44),
       g = a.goz[Math.floor(r(6) * a.goz.length)],
       ters = r(7) < 0.5,
       // Icte ve altta golge birikir
       ao = (0.42 + 0.58 * derin ** 1.5) * (0.74 + 0.26 * Math.min(1, Math.max(0, (dis.y + 0.7) / 1.2))),
-      ton = r(8);
+      ton = r(8),
+      // Dik surgunler birbirinin ustunde pul gibi durmasin: her biri baska koyulukta
+      golge = a.dik ? 0.66 + 0.5 * r(9) : 1,
+      K0 = a.koyu ?? 1;
     [
       [-0.5, -0.5],
       [0.5, -0.5],
       [0.5, 0.5],
       [-0.5, 0.5],
     ].forEach(([x, y], j) => {
-      v.set(x * s, y * s, 0).applyQuaternion(q);
+      v.set((x * s) / (a.dik ?? 1), y * s, 0).applyQuaternion(q);
       const o = i * 12 + j * 3;
       P.set([k.x + v.x, k.y + v.y, k.z + v.z], o);
       v.multiplyScalar(0.9 / a.boy)
@@ -79,7 +87,10 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
       v.y += 0.25;
       v.normalize();
       N.set([v.x, v.y, v.z], o);
-      C.set([ao * (0.94 + ton * 0.14), ao, ao * (1.02 - ton * 0.16)], o);
+      C.set(
+        [ao * (0.94 + ton * 0.14) * K0 * golge, ao * K0 * golge, ao * (1.02 - ton * 0.16) * K0 * golge * (a.dik ? 1.25 : 1)],
+        o,
+      );
       K[i * 4 + j] = g === 3 ? 1 : 0;
       U.set([((g % 2) + (ters ? 0.5 - x : x + 0.5)) / 2, 1 - (Math.floor(g / 2) + 0.5 - y) / 2], i * 8 + j * 2);
     });
@@ -260,4 +271,30 @@ export function camKur(): { govde: THREE.BufferGeometry; nokta: THREE.Vector3[] 
     nokta.push(new THREE.Vector3(0.05 + Math.cos(a) * r, y, Math.sin(a) * r));
   }
   return { govde: mergeGeometries(g)!, nokta };
+}
+
+/** Servi: kisa govdenin ustunde tepeye incelen sutun tac; 12 m. */
+export function serviKur(): { govde: THREE.BufferGeometry; nokta: THREE.Vector3[] } {
+  const govde = new THREE.CylinderGeometry(0.05, 0.2, 7, 8, 1, true).translate(0, 3.3, 0),
+    uv = govde.attributes.uv,
+    nokta: THREE.Vector3[] = [];
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.6, uv.getY(i) * 2.4);
+  for (let i = 0; i < 1300; i++) {
+    const t = (i + 0.5) / 1300,
+      a = i * 2.39996,
+      // Altta dar, ucte birde en genis, ucu sivri; yuzeyi dalgali
+      e = Math.min(1, 0.5 + t * 2) * (1 - t ** 2.6),
+      r = 1.28 * e * (0.86 + 0.2 * Math.sin(a * 3 + t * 9)) * (0.72 + 0.28 * sabitRastgele(i, 6));
+    nokta.push(new THREE.Vector3(Math.cos(a) * r, 1.35 + t * 10.3, Math.sin(a) * r));
+  }
+  return { govde, nokta };
+}
+/** Cali: yere oturan, tepesi basik obek. */
+export function caliKur(): THREE.Vector3[] {
+  return Array.from({ length: 420 }, (_, i) => {
+    const a = i * 2.39996,
+      y = 1 - (i + 0.5) / 420,
+      r = Math.sqrt(1 - y * y) * (0.72 + 0.3 * Math.sin(a * 2 + 1) * y + 0.16 * sabitRastgele(i, 8));
+    return new THREE.Vector3(Math.cos(a) * r, 0.16 + y * 0.95, Math.sin(a) * r * 0.9);
+  });
 }

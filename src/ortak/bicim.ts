@@ -110,6 +110,7 @@ export type SahaTuru = "oyun" | "park" | "spor" | "basket" | "futbol" | "tenis" 
 export interface AlanKaydi {
   t: AlanTuru;
   o?: SahaTuru;
+  /** Agaclik; 2: zemini toprak, servisi bol Camlik. */ orman?: 1 | 2;
   /** Haritada yaya alani olarak cizilmis meydan: havuz ve saat konmaz, cunku orada ne oldugu haritada yazar. */ yalin?: 1;
   p: number[];
 }

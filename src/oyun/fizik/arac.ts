@@ -309,7 +309,9 @@ export class Arac {
     // Direksiyon: hizla kucuk aci ve yavas donus
     const sinir = Math.min(a.maksAci, 0.115 + 6.2 / Math.max(6, mutlak * mutlak)),
       hedef = g.direksiyon * sinir,
-      hizD = (Math.abs(hedef) < Math.abs(this.direksiyon) ? 3.2 : 2.3) / (1 + mutlak * 0.045);
+      // Birakilan direksiyonu teker ortalar: durana yakin agir, yol alirken cabuk
+      toplar = g.direksiyon === 0 ? Math.min(3.2, 1.1 + mutlak * 0.26) : 3.2,
+      hizD = (Math.abs(hedef) < Math.abs(this.direksiyon) ? toplar : 2.3) / (1 + mutlak * 0.045);
     this.direksiyon += Math.max(-hizD * dt, Math.min(hizD * dt, hedef - this.direksiyon));
 
     const temas = a.tekerler.map((t, i) => this.temasBul(t, this.tekerler[i])),

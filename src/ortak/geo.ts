@@ -78,3 +78,11 @@ export function sabitRastgele(kimlik: number, tuz = 0): number {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+/** Noktanin dogru parcasina uzakligi. */
+export const cizgiye = (q: Nokta, a: Nokta, b: Nokta) => {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1],
+    t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]);
+};

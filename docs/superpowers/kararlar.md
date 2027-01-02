@@ -385,3 +385,32 @@ Halkalı Caddesi'nin Çamlık köşesinden okula kadar olan bölümü altı soka
 - Kaldırılan binalar: Uydu izinden gelen beş bina fotoğraflarda yok, yerlerinde ağaç ve alçak baraka var; kaldırıldı. Okulun karşısındaki yüksek kulenin yeri ve 18 katı yaklaşıktır.
 - Yazılar: Fotoğrafta okunan adlar gerçek yazıldı. Metro perdesinde siyasi kişi ve parti adı yok; hat adı ve genel metin var. Kafenin adı fotoğrafta yarım okunuyor ("Tadım Durağı"). Yön tabelasının fotoğrafta yalnız arkası göründüğü için ön yüzündeki yer adları bizim seçimimizdir.
 - Bu alanda rastgele konteyner, masa, direk ve duvar üretilmez; hepsi tek tek yerleştirilir.
+
+## Meydan ve gerçeklik, adım 3: Halkalı Çamlık Parkı ve yeşil
+
+- Parkın iki parçası haritada zaten orman olarak çiziliydi, ama içi rastgele birkaç ağaçlı çimdi. Adında "Çamlık" geçen orman artık sık servi ve çam, kaldırım yanında geniş yapraklı ağaç ve çalı, altta toprak olarak kurulur. Tek tek ağaçların yeri bilinmediği için dizilim bizimdir.
+- Yeni iki tür modellendi: servi ve çalı. Uzaktaki orman kaba modelle çizilir; sınır aşılınca fazlası yok olmaz, bir kaba düzeye geçer.
+- Haritadaki patikalarda ağaç durmaz. Parkın yeşil levhası ve bilgi panoları köşeye kondu.
+
+## Meydan ve gerçeklik, adım 4: içeriden sürüş
+
+- Bu adım yalnız DeVille içindir; elleri kullanan başka araçlar da yeni tutuştan yararlanır, ama ayna ve iç kamera yalnız onda vardır.
+- El değiştirirken avuç simitten en çok 1,4 cm ayrılır ve simit boyunca kayar; parmaklar işaretten serçeye sırayla kapanır, başparmak karşıdan dolanır.
+- Simit ağırlığı olan bir yay gibi döner; tuş bırakılınca hızla orantılı olarak kendiliğinden ortalanır. Yolda ince, tümsekte iri titrer.
+- Üç ayna gerçekten sahneyi gösterir: göz aynaya göre yansıtılır, küçük bir dokuya çizilir. İki karede bir tek ayna yenilenir ve 260 m'den ötesi çizilmez; çizim yükü böyle sınırlı kalır. Düşük kalitede kapalıdır, ayarlardan da kapanır. Gerçekte düz olan iç ayna burada hafif bombelidir, çünkü ekran gözden küçüktür.
+- Modeldeki direksiyon ters yöne eğikti: dönerken düzlemi yalpalıyor, eller boşta kalıyordu. Eğim ve yan aynaların köşeli camı hem Blender kaynağında (`araclar/tasit/klasik.py`) hem hazır model dosyalarında düzeltildi. Blender bu ortamda yoktu; model dosyaları doğrudan düzeltildi, kaynaktan yeniden üretim denenmedi.
+- Bileğin burkulmasının çoğunu ön kol üstlenir; dönüşü tek eklem taşıyınca deri boğuluyordu.
+- Görünüm değişince kamera 0,6 saniyede kayarak geçer; baş yalnız kamera içine girince gizlenir.
+
+## Meydan ve gerçeklik, adım 5: kişilerin hareketi
+
+- Hareket dosyaları aynı kaldı; üstlerine gövde tepkisi eklendi: hızlanırken öne, dönerken içe yatma, bakılan yere dönen baş. Yalnız 25 m içindeki kişilerde hesaplanır.
+- Duran kişinin ayağı bastığı yere kilitlenir. Gövde dönünce ayaklar tek tek kalkıp yerine basar, havada kaymaz.
+- Ana karakter kameranın baktığı yere bakar; yayalar geçitte yolun iki yanına, yanındaki arkadaşına ve yaklaşan oyuncuya kısa kısa bakar.
+
+## Meydan ve gerçeklik, adım 6: zemin izleri ve ışık
+
+- Toprakta ve çimde teker ezik bırakır, asfalta toprak taşır; iz yaklaşık yüz metrede silinir. Yaş toprak daha çok yapışır, kar altında iz çıkmaz.
+- Yol kenarında toprak ve çakıl, toprak zeminde çakıl ve kuru iğne serpintisi vardır. Doku eklenmedi, hepsi yüzey kodunda üretilir.
+- Yağmur çizgisi pikselden ince olduğu için saydamlığı eksiye düşüp siyah benek bırakıyordu; kıvılcımda da aynı açık vardı. İkisi de sıfırda kesilir.
+- Sokak lambaları kaportada, camda ve ıslak yerde parlar. Parlaklığa tavan kondu: gece görülen beyaz lekeler geri gelmesin.
