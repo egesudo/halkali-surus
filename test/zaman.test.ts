@@ -111,7 +111,10 @@ test("ayar: bozuk kayit ilk degerlere doner, iyi kayit korunur", () => {
     vites: "oto",
     yogunluk: "normal",
     gosterge: false,
+    // Eski kayitta bu ayar yoktur: acik gelir
+    ayna: true,
   });
+  expect(ayarCoz('{"ayna":false}').ayna).toBe(false);
   expect(ayarCoz("null")).toEqual(expect.objectContaining({ kalite: "oto" }));
 });
 test("trafik sabah ve aksam dorukta, gece az; yogunluk secimi saklanir", () => {
