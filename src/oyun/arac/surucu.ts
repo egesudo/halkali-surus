@@ -1,5 +1,6 @@
 // Surucu: elleri donen direksiyonu, ayaklari pedali izler; govdesi aracin ivmesiyle savrulur. Oturma hareketinden sonra calisir.
 import * as THREE from "three";
+import type { AynaYeri } from "../goruntu/yansima/ayna";
 import { cevir, dondur, ikiKemik } from "../yaya/ik";
 
 type Yer = readonly [x: number, y: number, z: number];
@@ -14,6 +15,7 @@ export interface Kokpit {
   direksiyon: { yer: Yer; /** Simidin dikten yatikligi, radyan. */ egim: number; r: number };
   vites: Yer;
   /** Calisan hiz gostergesi; yalniz icine bakilan aracta. */ kadran?: { yer: Yer; egim: number; en: number; boy: number };
+  /** Iceriden bakarken sahneyi gosteren aynalar. */ aynalar?: readonly AynaYeri[];
   pedal: { gaz: Pedal; fren: Pedal; /** Debriyaj ya da sol ayagin dinlendigi yer. */ sol: Pedal };
 }
 export interface SurusHali {
@@ -23,11 +25,17 @@ export interface SurusHali {
   vites: number;
   /** Vitesi oyuncu degistiriyor: el kola, sol ayak debriyaja gider. */ elle: boolean;
   /** Govdenin kendi eksenlerinde ivmesi, m/s2. */ ivme: THREE.Vector3;
+  /** m/s; simide yoldan gelen titresim bununla artar. */ hiz?: number;
 }
 /** Gorunen simit / teker acisi. Gercegi 14'e yakin; klavyeyle teker cok hizli dondugu icin el yetisemezdi. */
 const ORAN = 4,
-  SIMIT_HIZI = 6.5,
-  KAVRAMA = 0.2,
+  SIMIT_HIZI = 7.5,
+  /** Simidin yayi, 1/s, ve sonumu: birakilan simit ortaya doner, cok hafif asar. */ SIMIT_YAYI = 24,
+  SIMIT_SONUMU = 0.82,
+  /** El degistirme suresi: parmaklar acilir, el simitte kayar, parmaklar sirayla kapanir. */ KAVRAMA = 0.3,
+  /** Kayan elin simitten uzaklasmasi, m: avuc degmeyi surdurur. */ KALKIS = 0.014,
+  /** Elin simide egikligi: isaret parmagi yukari, bilek asagida. */ EL_EGIMI = 0.36,
+  /** Tutan parmagin bogum basina kapanisi, radyan. */ KAPANIS = 0.88,
   VITES_SURESI = 0.55,
   CARPMA_SURESI = 0.4,
   DER = Math.PI / 180;
@@ -41,20 +49,42 @@ interface El {
   y: Yan;
   faz: number;
   /** Yeni tutusa gecis: 1'de biter. */ t: number;
+  /** Simit avucundan kayiyor: parmaklar gevser, 0-1. */ kay: number;
   once: number;
   hedef: number;
 }
 const sinir = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)),
-  yumusak = (t: number) => t * t * (3 - 2 * t);
+  yumusak = (t: number) => t * t * (3 - 2 * t),
+  /** Gecisin elin yer degistirdigi bolumu. */ kayis = (t: number) => yumusak(sinir((t - 0.16) / 0.56, 0, 1));
+/** Kayan elin simitten uzakligi, m. */
+export const kalkis = (t: number) => KALKIS * Math.sin(Math.PI * kayis(t));
+/** Parmagin kapanisi, 0-1; p: 1 isaret, 4 serce. Once acilir, el yerine varinca isaretten serceye dogru kapanir. */
+export const parmak = (t: number, p: number, kay = 0) => {
+  const ac = yumusak(sinir((t + 0.05 - p * 0.02) / 0.2, 0, 1)),
+    kapa = yumusak(sinir((t - 0.5 - p * 0.07) / 0.22, 0, 1));
+  return (t >= 1 ? 1 : 1 - 0.55 * ac * (1 - kapa)) * (1 - 0.16 * kay);
+};
 
 /** Simidin ve ellerin durusu: cizimden bagimsiz. */
 export class Direksiyon {
   /** Cizilen simit acisi: fizikteki ani donusu elin yetisebilecegi hizda izler. */ aci = 0;
-  readonly eller: El[] = (["L", "R"] as const).map((y) => ({ y, faz: ELLER[y].faz, t: 1, once: 0, hedef: 0 }));
+  readonly eller: El[] = (["L", "R"] as const).map((y) => ({ y, faz: ELLER[y].faz, t: 1, kay: 0, once: 0, hedef: 0 }));
   private duran = 0;
+  private h = 0;
   guncelle(dt: number, teker: number) {
     const once = this.aci;
-    this.aci += sinir(teker * ORAN - once, -SIMIT_HIZI * dt, SIMIT_HIZI * dt);
+    // Simidin kendi agirligi vardir: ani baslayip ani durmaz
+    const hedef = teker * ORAN;
+    for (let k = dt; k > 1e-6; k -= 1 / 240) {
+      const s = Math.min(k, 1 / 240);
+      this.h += (SIMIT_YAYI * SIMIT_YAYI * (hedef - this.aci) - 2 * SIMIT_SONUMU * SIMIT_YAYI * this.h) * s;
+      this.h = sinir(this.h, -SIMIT_HIZI, SIMIT_HIZI);
+      this.aci += this.h * s;
+    }
+    if (Math.abs(hedef - this.aci) < 1e-5 && Math.abs(this.h) < 1e-4) {
+      this.aci = hedef;
+      this.h = 0;
+    }
     const d = this.aci - once,
       hiz = dt > 0 ? d / dt : 0;
     this.duran = Math.abs(hiz) < 0.4 ? this.duran + dt : 0;
@@ -62,12 +92,14 @@ export class Direksiyon {
       const { faz, aralik } = ELLER[e.y];
       if (e.t < 1) {
         e.t = Math.min(1, e.t + dt / KAVRAMA);
-        e.faz = e.once + (e.hedef - e.once) * yumusak(e.t);
+        e.faz = e.once + (e.hedef - e.once) * kayis(e.t);
+        e.kay *= Math.exp(-dt * 20);
         continue;
       }
       // El simitle doner; araligin sonunda oteki el birakana kadar simit avucundan kayar
       const ham = e.faz - d;
       e.faz = sinir(ham, aralik[0], aralik[1]);
+      e.kay += ((Math.abs(ham - e.faz) > 1e-4 ? 1 : 0) - e.kay) * (1 - Math.exp(-dt * 14));
       if (this.eller.some((q) => q !== e && q.t < 1)) continue;
       const yon = Math.sign(hiz),
         bitti = this.duran === 0 && (yon > 0 ? e.faz < aralik[0] + 0.12 : e.faz > aralik[1] - 0.12),
@@ -111,6 +143,10 @@ const v = new THREE.Vector3(),
 export class SurucuIk {
   readonly simit = new Direksiyon();
   /** Kalcanin dikey sarsintisi, m. */ sarsinti = 0;
+  /** Yoldan gelen titresim: simit ve tutan eller birlikte oynar, radyan. */ titreme = 0;
+  private puruz = 0;
+  private zaman = 0;
+  /** Govdenin savrulmasi: x yana, z one, -1..1. */ readonly savrulma = new THREE.Vector3();
   private vites = NaN;
   private vitesT = 1;
   private yan = new Yay();
@@ -148,21 +184,32 @@ export class SurucuIk {
     return o.set(this.k.kalca[0], this.k.kalca[1] + this.sarsinti, this.k.kalca[2]);
   }
   /** Simitte tutan bilegin yeri; kalk: simitten uzaklasma. Bilek simidin gerisinde ve disindadir, simit avucun icine oturur. */
-  bilek(faz: number, kalk: number, o: THREE.Vector3) {
+  bilek(faz0: number, kalk: number, o: THREE.Vector3) {
+    const faz = faz0 - this.titreme,
+      [, ys, yc] = this.parmakYonu(faz);
     const { yer, egim, r } = this.k.direksiyon,
       s = Math.sin(egim),
       c = Math.cos(egim),
       x = Math.cos(faz) * (r - 0.008),
       y = Math.sin(faz) * (r - 0.008),
-      g = this.avucBoyu * 0.95 + 0.012 + kalk;
-    return o.set(yer[0] + x, yer[1] + y * c + g * s, yer[2] + y * s - g * c);
+      a = this.avucBoyu * 0.95,
+      // Parmaklar eldeki egimle one bakar: bilek o kadar geride ve asagida kalir
+      dik = y - a * ys,
+      g = a * yc + 0.012 + kalk;
+    return o.set(yer[0] + x - a * this.parmakYonu(faz)[0], yer[1] + dik * c + g * s, yer[2] + dik * s - g * c);
+  }
+  /** Parmaklarin simit duzlemindeki yonu: x, y (duzlemde yukari) ve duzleme dik, surucuden uzaga. */
+  private parmakYonu(faz: number): [number, number, number] {
+    const yan = faz < Math.PI / 2 ? 1 : -1,
+      e = Math.sin(EL_EGIMI);
+    return [-Math.sin(faz) * yan * e, Math.cos(faz) * yan * e, Math.cos(EL_EGIMI)];
   }
   /** Simidin aracin olculerindeki donusu. */
   simitMatrisi(o: THREE.Matrix4) {
     const { yer, egim } = this.k.direksiyon;
     return o
       .makeTranslation(...yer)
-      .multiply(M1.makeRotationAxis(v.set(0, Math.sin(egim), -Math.cos(egim)), this.simit.aci))
+      .multiply(M1.makeRotationAxis(v.set(0, Math.sin(egim), -Math.cos(egim)), this.simit.aci + this.titreme))
       .multiply(M1.makeTranslation(-yer[0], -yer[1], -yer[2]));
   }
   private ekle(ad: string, eksen: THREE.Vector3, aci: number) {
@@ -173,6 +220,7 @@ export class SurucuIk {
     const K = this.k;
     aracQ.setFromRotationMatrix(arac);
     this.simit.guncelle(dt, h.aci);
+    this.titre(dt, h);
     this.kemik("Bip01").updateWorldMatrix(true, true);
     this.govde(dt, h);
     if (h.vites !== this.vites) {
@@ -189,10 +237,20 @@ export class SurucuIk {
       this.bacak(dt, y, sag ? (frende ? K.pedal.fren : K.pedal.gaz) : K.pedal.sol, sag ? (frende ? h.fren : h.gaz) : vites, arac);
     }
   }
+  /** Hizla ince, tumsek ve kaba zeminde iri titresim. */
+  private titre(dt: number, h: SurusHali) {
+    const hiz = Math.abs(h.hiz ?? 0),
+      vurus = sinir((Math.abs(h.ivme.y) - 1.5) / 8, 0, 1) * sinir(hiz / 4, 0, 1);
+    this.puruz = Math.max(vurus, this.puruz * Math.exp(-dt * 5));
+    this.zaman = (this.zaman + dt) % 1000;
+    const t = this.zaman;
+    this.titreme = (Math.sin(t * 71) + 0.6 * Math.sin(t * 117 + 1)) * (0.0011 * sinir((hiz - 3) / 22, 0, 1) + 0.014 * this.puruz);
+  }
   private govde(dt: number, h: SurusHali) {
     const doy = (a: number) => sinir(a / 7, -1, 1),
       yan = this.yan.guncelle(dt, doy(h.ivme.x)),
       one = this.one.guncelle(dt, doy(h.ivme.z));
+    this.savrulma.set(yan, 0, one);
     this.sarsinti = sinir(this.dikey.guncelle(dt, sinir(-h.ivme.y * 0.004, -0.03, 0.03)), -0.03, 0.03);
     this.carpmaT = Math.min(1, this.carpmaT + dt / CARPMA_SURESI);
     const carpma = Math.sin(Math.PI * this.carpmaT) * this.carpmaGuc;
@@ -225,19 +283,21 @@ export class SurucuIk {
       sn = Math.sin(egim),
       cs = Math.cos(egim),
       sol = e.y === "L",
-      kalk = Math.sin(Math.PI * e.t);
-    this.bilek(e.faz, 0.06 * kalk, v);
+      faz = e.faz - this.titreme,
+      [px, py, pz] = this.parmakYonu(faz);
+    this.bilek(e.faz, kalkis(e.t), v);
     if (vites) v.lerp(w.set(K.vites[0], K.vites[1] + 0.05, K.vites[2] - 0.06), vites);
     kutup.set(K.kalca[0] + (sol ? 0.55 : -0.55), K.kalca[1] - 0.25, K.kalca[2] - 0.1).applyMatrix4(arac);
     ikiKemik(...this.zincir(e.y, "UpperArm", "Forearm", "Hand"), v.applyMatrix4(arac), kutup);
     // Avuc simidin merkezine, parmaklar surucuden uzaga bakar; kolda avuc asagi doner
-    v.set(-Math.cos(e.faz), -Math.sin(e.faz) * cs, -Math.sin(e.faz) * sn)
+    v.set(-Math.cos(faz), -Math.sin(faz) * cs, -Math.sin(faz) * sn)
       .lerp(w.set(0, -1, 0), vites)
       .transformDirection(arac);
-    this.kavra(e.y, kutup.set(0, -sn * (1 - vites), cs).transformDirection(arac), v, 0.86 - 0.55 * kalk);
+    kutup.set(px, py * cs - pz * sn, py * sn + pz * cs).lerp(w.set(0, 0, 1), vites);
+    this.kavra(e.y, kutup.transformDirection(arac), v, (p) => KAPANIS * (vites ? 0.8 : parmak(e.t, p, e.kay)));
   }
   /** Eli cevirir: parmaklar `ileri`, avuc `avuc` yonune bakar; sonra parmaklar kapanir. */
-  private kavra(y: Yan, ileri: THREE.Vector3, avuc: THREE.Vector3, kapan: number) {
+  private kavra(y: Yan, ileri: THREE.Vector3, avuc: THREE.Vector3, kapan: (p: number) => number) {
     const el = this.kemik(`Bip01_${y}_Hand`),
       f = this.yon(`Bip01_${y}_Hand`, `Bip01_${y}_Finger2`, new THREE.Vector3()),
       yana = this.yon(`Bip01_${y}_Finger1`, `Bip01_${y}_Finger4`, new THREE.Vector3()),
@@ -247,15 +307,31 @@ export class SurucuIk {
         .multiplyScalar(y === "L" ? 1 : -1)
         .normalize();
     M1.makeBasis(f, n, u.crossVectors(f, n)).invert();
-    const a = avuc.clone().addScaledVector(ileri, -avuc.dot(ileri)).normalize();
+    const ileri0 = ileri.clone(),
+      a = avuc.clone().addScaledVector(ileri, -avuc.dot(ileri)).normalize();
     M2.makeBasis(ileri, a, u.crossVectors(ileri, a)).multiply(M1);
     dondur(el, q.setFromRotationMatrix(M2));
     const eksen = u.crossVectors(ileri, a);
     for (const p of [1, 2, 3, 4])
       for (const b of ["", "1", "2"]) {
         const k = this.kemik(`Bip01_${y}_Finger${p}${b}`);
-        if (k) dondur(k, q.setFromAxisAngle(eksen, kapan * (b ? 1 : 0.8)));
+        if (k) dondur(k, q.setFromAxisAngle(eksen, kapan(p) * (b ? 1 : 0.8)));
       }
+    // Basparmak simidin surucuye bakan yanindan, oteki parmaklarin karsisindan dolanir
+    const yukari = this.yon(`Bip01_${y}_Finger4`, `Bip01_${y}_Finger1`, new THREE.Vector3()),
+      s = kapan(1) / KAPANIS;
+    for (const [b, c, yk, ic] of [
+      ["", "1", 0.85, 0.5 * s],
+      ["1", "2", 0.55, 1.05 * s],
+    ] as const) {
+      const k = this.kemik(`Bip01_${y}_Finger0${b}`);
+      if (k)
+        cevir(
+          k,
+          this.yon(`Bip01_${y}_Finger0${b}`, `Bip01_${y}_Finger0${c}`, v),
+          kutup.copy(yukari).multiplyScalar(yk).addScaledVector(a, ic).addScaledVector(ileri0, 0.2).normalize(),
+        );
+    }
   }
   private yon(a: string, b: string, o: THREE.Vector3) {
     return o

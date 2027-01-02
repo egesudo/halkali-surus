@@ -2,6 +2,7 @@
 import type { ZeminSinifi } from "../fizik/zemin";
 import * as THREE from "three";
 import { anaKatman, Orten } from "./orten";
+import { AYNA_KATMANI } from "../goruntu/yansima/ayna";
 import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { FizikDunya } from "../fizik/dunya";
@@ -192,6 +193,7 @@ export class Cevre {
   readonly arazi: Arazi;
   readonly orten = new Orten();
   private bak = new Uint32Array(2);
+  private aynaBak = new Uint32Array(2);
   /** Ekran kartina henuz gitmemis aglar; karede ikisi gorunmese de cizilir ki kose donunce hepsi birden yuklenmesin. */
   private yuklenecek: THREE.Object3D[] = [];
   private zorlu: THREE.Object3D[] = [];
@@ -647,6 +649,17 @@ export class Cevre {
       o.layers.enable(0);
     }
     this.esya.guncelle(k, yakin);
+  }
+  /** Ana kameranin yonune gore gizlenen ama aynanin baktigi yonde gorunenleri ayna katmanina alir. */
+  aynaKatmani(k: THREE.PerspectiveCamera) {
+    const bak = this.aynaBak;
+    this.orten.bakis(k, bak);
+    for (const g of [this.binalar.grup, ...[...this.parcalar.values()].map((y) => y.grup)])
+      for (const o of g.children) {
+        const { yon } = o.userData as { yon?: Uint32Array };
+        if (yon && ((yon[0] & bak[0]) | (yon[1] & bak[1])) !== 0) o.layers.enable(AYNA_KATMANI);
+        else o.layers.disable(AYNA_KATMANI);
+      }
   }
   private sokaklar(x: number, z: number, pay: number) {
     return this.yanlar(x, z, pay).flatMap((y) => y.v.sokaklar);

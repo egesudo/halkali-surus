@@ -1,6 +1,7 @@
 // Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
 import type { Cevre } from "../dunya/cevre";
 import * as THREE from "three";
+import { aynada } from "../goruntu/yansima/ayna";
 import type { Orten } from "../dunya/orten";
 import { sabitRastgele } from "../../ortak/geo";
 import { json, model } from "../yukle";
@@ -279,7 +280,7 @@ export class Insanlar {
       p.grup.rotation.y = y.yon;
       b.center.set(y.x, p.grup.position.y + 0.9, y.z);
       const gor = !y.uyku && !y.iceride && u < 85,
-        icinde = f.intersectsSphere(b);
+        icinde = f.intersectsSphere(b) || aynada(b);
       if (this.sira[i] < sayi) this.yuruyus.uyut(i, false);
       else if (!y.uyku && (this.kare === 1 || !gor || (!icinde && u > 12))) {
         this.yuruyus.uyut(i, true);

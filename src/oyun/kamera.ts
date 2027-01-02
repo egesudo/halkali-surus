@@ -17,6 +17,8 @@ export const YAYA_KAMERA: KameraAyari = { uzak: 3.9, yuk: 1.75, goz: [1.62, 0.12
 /** Tasitin dis olculeri: kamera icine girmez. */
 type Olcu = { en: number; boy: number; yuk: number };
 const PAY = 0.3,
+  /** Gorunumler arasi gecis, sn; kamera goze bu kadar yaklasinca bas cizilmez, m. */ GECIS = 0.6,
+  BAS = 0.34,
   UST = new THREE.Vector3(0, 1, 0),
   YAN = new THREE.Vector3(1, 0, 0),
   ASAGI = new THREE.Vector3(0, -1, 0);
@@ -37,6 +39,14 @@ export class TakipKamera {
   private egim = 0;
   /** Yolun egimi: bakis bunun yarisini izler. */ private yokus = 0;
   private elde = 0;
+  /** Gorunum degisince onceki bakistan yenisine gecis; p, q: aracin eksenlerinde. */ private gecis = {
+    t: 1,
+    p: new THREE.Vector3(),
+    q: new THREE.Quaternion(),
+  };
+  private sonHedef = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  /** Kamera surucunun basinin icinde mi: bas o zaman cizilmez. */ gozde = false;
+  /** Surucunun donulen yana kaymis bakisi, radyan. */ viraj = 0;
   constructor(
     private k: THREE.PerspectiveCamera,
     private isin: Isin,
@@ -69,6 +79,11 @@ export class TakipKamera {
     return this.g.length + (this.ic ? 1 : 0);
   }
   degistir() {
+    const g = this.gecis,
+      ters = this.sonHedef.q.clone().invert();
+    g.t = 0;
+    g.p.copy(this.k.position).sub(this.sonHedef.p).applyQuaternion(ters);
+    g.q.copy(ters).multiply(this.k.quaternion);
     this.gorunum = (this.gorunum + 1) % this.sayi;
     this.uzak = Math.abs(this.g[this.gorunum]?.[0] ?? 0);
   }
@@ -86,9 +101,29 @@ export class TakipKamera {
     this.y = h.konum.y;
     this.yokus = this.egimi(h);
     this.uzak = Math.abs(this.g[this.gorunum]?.[0] ?? 0);
+    this.gecis.t = 1;
     this.guncelle(h, 0);
   }
   guncelle(h: Hedef, dt: number) {
+    this.yerlestir(h, dt);
+    this.sonHedef.p.copy(h.konum);
+    this.sonHedef.q.copy(h.donus);
+    const g = this.gecis;
+    if (g.t < 1) {
+      g.t = Math.min(1, g.t + dt / GECIS);
+      const e = g.t ** 3 * (g.t * (g.t * 6 - 15) + 10),
+        p = g.p.clone().applyQuaternion(h.donus).add(h.konum);
+      // Yol hafifce yukseklerden gecer: kamera bagaji ve koltuklari yarip gecmez
+      p.y += Math.sin(Math.PI * e) * 0.3;
+      this.k.position.lerpVectors(p, this.k.position, e);
+      this.k.quaternion.slerpQuaternions(this.q.copy(h.donus).multiply(g.q), this.k.quaternion, e);
+    }
+    this.gozde =
+      !!this.ic &&
+      !h.yaya &&
+      new THREE.Vector3(...this.ic).applyQuaternion(h.donus).add(h.konum).distanceTo(this.k.position) < BAS;
+  }
+  private yerlestir(h: Hedef, dt: number) {
     const [u, yuk, bak] = this.g[this.gorunum] ?? [0, 0, 0],
       hizli = Math.min(1, Math.abs(h.hiz) / 38),
       yumusa = (s: number) => 1 - Math.exp(-dt * s),
@@ -124,7 +159,7 @@ export class TakipKamera {
       this.k.position.set(x, y, z).add(this.salla).applyQuaternion(h.donus).add(h.konum);
       this.k.quaternion
         .copy(h.donus)
-        .multiply(this.q.setFromAxisAngle(UST, Math.PI + s))
+        .multiply(this.q.setFromAxisAngle(UST, Math.PI + s + this.viraj * Math.max(0, Math.cos(s))))
         .multiply(this.q.setFromAxisAngle(YAN, -0.15 - this.egim));
       return;
     }

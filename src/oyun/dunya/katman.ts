@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { aynada } from "../goruntu/yansima/ayna";
 import { kutuKareleri, type Orten } from "./orten";
 import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { DEGISIM, UZAK_KATMAN } from "../goruntu/golge";
@@ -246,7 +247,8 @@ export class BinaKatmani {
         new Set(
           [...yeni].filter((i) => {
             const { kure } = this.b.get(i)!;
-            return f.intersectsSphere(s.set(kure.center, kure.radius + pay));
+            s.set(kure.center, kure.radius + pay);
+            return f.intersectsSphere(s) || aynada(s);
           }),
         ),
       gor = icinde(0),

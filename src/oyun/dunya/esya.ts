@@ -10,6 +10,7 @@ import { GOLGE_KATMANI, type Orten } from "./orten";
 import { camKur, caliKur, serviKur, tacGeo, tacGolgesi, tacMalzemesi, tacSaati } from "./tac";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noktalar, type AlanKaydi } from "../../ortak/bicim";
+import { aynada } from "../goruntu/yansima/ayna";
 import { elleAlanda } from "../../ortak/elle";
 import { cizgiye, icinde, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
@@ -563,7 +564,10 @@ export class Esyalar {
     const cizilir = (x: number, y: number, z: number, h: number, u: number) => {
       this.kure.center.set(x, y + h / 2, z);
       this.kure.radius = h / 2 + 3;
-      return (u < GOLGE_YAKIN || this.kesit.intersectsSphere(this.kure)) && (!this.orten || this.orten.nesne(x, z, y + h));
+      return (
+        (u < GOLGE_YAKIN || this.kesit.intersectsSphere(this.kure) || aynada(this.kure)) &&
+        (!this.orten || this.orten.nesne(x, z, y + h))
+      );
     };
     for (const { o, ad, kat } of this.kucuk) {
       let n = 0;
@@ -600,7 +604,7 @@ export class Esyalar {
       for (const q of l[c * 3]) {
         this.kure.center.set(q.a.x, q.a.y + (CINS_BOYU[c] * q.a.olcek * q.a.boy) / 2, q.a.z);
         this.kure.radius = (CINS_BOYU[c] * q.a.olcek * q.a.boy) / 2 + 3;
-        if (this.kesit.intersectsSphere(this.kure)) g.push(q);
+        if (this.kesit.intersectsSphere(this.kure) || aynada(this.kure)) g.push(q);
       }
     });
     const t = new THREE.Matrix4(),

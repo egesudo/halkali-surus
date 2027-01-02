@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import * as THREE from "three";
 import { MODEL_PARCALARI } from "../src/oyun/arac/hasar";
-import { Direksiyon, ELLER, SurucuIk, type SurusHali } from "../src/oyun/arac/surucu";
+import { Direksiyon, ELLER, kalkis, parmak, SurucuIk, type SurusHali } from "../src/oyun/arac/surucu";
 import { TASITLAR, type TasitAdi } from "../src/oyun/arac/tasitlar";
 import { TakipKamera, YAYA_KAMERA } from "../src/oyun/kamera";
 import { ikiKemik } from "../src/oyun/yaya/ik";
@@ -70,6 +70,34 @@ test("eller: her surus seklinde kendi araliginda kalir, ikisi birden birakmaz, d
   for (let i = 0; i < 300; i++) d.guncelle(1 / 60, 0);
   expect(d.eller.map((e) => e.faz)).toEqual(f);
 });
+test("el degistirirken avuc simitten kopmaz; parmaklar isaretten serceye dogru kapanir", () => {
+  for (let t = 0; t <= 1; t += 0.01) {
+    expect(kalkis(t)).toBeLessThan(0.015);
+    for (const p of [1, 2, 3, 4]) expect(parmak(t, p)).toBeGreaterThan(0.44);
+  }
+  expect([1, 2, 3, 4].map((p) => parmak(1, p))).toEqual([1, 1, 1, 1]);
+  const k = [1, 2, 3, 4].map((p) => parmak(0.72, p));
+  for (let i = 1; i < 4; i++) expect(k[i]).toBeLessThan(k[i - 1]);
+});
+test("birakilan direksiyon kendiliginden ortaya doner, sert durmaz ve cok az asar", () => {
+  const d = new Direksiyon();
+  for (let i = 0; i < 120; i++) d.guncelle(1 / 60, 0.5);
+  expect(d.aci).toBeCloseTo(2, 3);
+  let en = 0,
+    once = d.aci,
+    hiz = 0,
+    ivme = 0;
+  for (let i = 0; i < 90; i++) {
+    d.guncelle(1 / 60, 0);
+    const h = (d.aci - once) * 60;
+    ivme = Math.max(ivme, Math.abs(h - hiz));
+    [once, hiz] = [d.aci, h];
+    en = Math.min(en, d.aci);
+  }
+  expect(d.aci).toBe(0);
+  expect(en).toBeGreaterThan(-0.06);
+  expect(ivme).toBeLessThan(7);
+});
 describe("gercek iskelet", () => {
   const modeller: InsanModeli[] = [];
   beforeAll(async () => {
@@ -113,7 +141,7 @@ describe("gercek iskelet", () => {
         for (const e of ik.simit.eller) {
           if (e.y === "R" && i % 200 < 50) continue; // sag el vites kolunda olabilir
           const u = dunya(kisi.kemik(`Bip01_${e.y}_Hand`)).applyMatrix4(ters);
-          el = Math.max(el, u.distanceTo(ik.bilek(e.faz, 0.06 * Math.sin(Math.PI * e.t), b)));
+          el = Math.max(el, u.distanceTo(ik.bilek(e.faz, kalkis(e.t), b)));
         }
         const t = dunya(kisi.kemik("Bip01_L_Toe0")).applyMatrix4(ters);
         ayak = Math.max(ayak, t.distanceTo(b.set(...K.pedal.sol.yer)));
