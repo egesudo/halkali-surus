@@ -4,7 +4,7 @@ import type { Nokta } from "../../../ortak/geo";
 import { duvarKodu, Yuzey } from "../bina";
 import { KAPLAMA } from "../cephe/kural";
 import type { Cephe } from "../plan";
-import { LEVHA_BOY, LEVHA_YERI, type LevhaAdi } from "./levha";
+import { LEVHA_BOY, TUM_YERLER as LEVHA_YERI, type TumLevha as LevhaAdi } from "./levha";
 
 /** Camin arkasindaki dukkanin turu, bkz. ortak/dukkan.ts. */
 export type DukkanAdi = "market" | "pastane" | "doner" | "nalbur" | "eczane";
@@ -42,6 +42,8 @@ const renkli = (r: number) => {
 
 /** Butun yuzlerin toplandigi yuzeyler: siva kaplamali duvar, boyali parca, yazili levha, saydam cam, derinlikli pencere. */
 export class Yapi {
+  constructor(/** Tabelalarinin dokusu. */ readonly atlas: "karadut" | "meydan" = "karadut") {}
+  /** Parlak renkli cam cephe; uv.x pencerenin numarasi. */ ayna = new Yuzey();
   siva = new Yuzey();
   parca = new Yuzey();
   levha = new Yuzey();
@@ -49,7 +51,10 @@ export class Yapi {
   cam: number[] = [];
   /** Dukkan cami: donusum ve dukkan turu. */ vitrin: { m: number[]; tur: DukkanAdi[] } = { m: [], tur: [] };
   get ucgen() {
-    return [this.siva, this.parca, this.levha, this.saydam].reduce((t, y) => t + y.s.length / 3, 0) + (this.cam.length / 16) * 2;
+    return (
+      [this.siva, this.parca, this.levha, this.saydam, this.ayna].reduce((t, y) => t + y.s.length / 3, 0) +
+      (this.cam.length / 16) * 2
+    );
   }
 }
 export interface PencereSecimi {

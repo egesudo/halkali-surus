@@ -48,8 +48,8 @@ const P = zeminKur(yollar, [], [], [[60, 125]]),
   z = P.get("0_0")!;
 
 test("yuzeyler parcayi bosluksuz ve ust uste binmeden kaplar", () => {
-  expect(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim", "arsa", "dokme")).toBeCloseTo(62500, -2);
-  expect(Math.abs(alanlar(z.z, "asfalt", "bordur", "kaldirim", "yaya", "avlu", "cim", "arsa", "dokme") - 62500)).toBeLessThan(5);
+  expect(alanlar(z.z, "asfalt", "bordur", "kaldirim", "plaka", "yaya", "avlu", "cim", "arsa", "dokme")).toBeCloseTo(62500, -2);
+  expect(Math.abs(alanlar(z.z, "asfalt", "bordur", "kaldirim", "plaka", "yaya", "avlu", "cim", "arsa", "dokme") - 62500)).toBeLessThan(5);
 });
 test("yol eni dogru; kaldirim yolun ustune tasmaz; kose yuvarlak", () => {
   expect(var_(z.z, "asfalt", [30, 127.9])).toBe(true);

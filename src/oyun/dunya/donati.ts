@@ -77,7 +77,7 @@ export function donatiKur(
   };
   const avlu = camiAvlusu(
     planlar
-      .filter((b) => b.tur === "cami" && Math.abs(alan(b.ust)) > 120)
+      .filter((b) => b.tur === "cami" && !b.elle && Math.abs(alan(b.ust)) > 120)
       .map((b) => ({ cepheler: b.cepheler, kapi: camiKapisi(b, planlar) })),
     (q, r) => burada(q) && bos(q, r) && !arac(q[0], q[1], r),
     (a, b) => {

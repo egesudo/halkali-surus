@@ -1,5 +1,6 @@
 // Fotograftan olculup elle modellenen kosenin (1. Karadut Sokagi - Arifbey Caddesi) yerel ekseni: s sokak boyunca kuzeye, e doguya; metre.
 import type { Nokta } from "./geo";
+import { meydanda } from "./meydan";
 
 /** Kavsagin ortasi ve sokagin yonu, oyun koordinatinda. */
 export const KOSE: Nokta = [1350.9, -945.6],
@@ -37,6 +38,7 @@ export const PARK_EDEN: readonly [number, number, number, number][] = [
 /** Kavsakta rastgele esya konmayan alan: (s, e) araligi. */
 export const ELLE_ALAN = { s0: -46, s1: 74, e0: -31, e1: 31 } as const;
 export const elleAlanda = (q: Nokta, pay = 0) => {
+  if (meydanda(q)) return true;
   const [s, e] = koseye(q);
   return s > ELLE_ALAN.s0 - pay && s < ELLE_ALAN.s1 + pay && e > ELLE_ALAN.e0 - pay && e < ELLE_ALAN.e1 + pay;
 };

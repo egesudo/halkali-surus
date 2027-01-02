@@ -12,6 +12,7 @@ import { santiyeKur } from "./santiye";
 import type { Malzemeler } from "./malzeme";
 import { CAMI_RENGI, type BinaPlani } from "./plan";
 import type { AdliParca, YolSonucu } from "./yol";
+const SANTIYE_ORTA: Nokta = [838, -805];
 type Engel = EsyaPlani["engeller"][number];
 
 type G = THREE.BufferGeometry;
@@ -399,6 +400,7 @@ export function simgeKur(
   const camiler = planlar.filter((b) => b.tur === "cami");
   for (const b of camiler)
     if (
+      !b.elle &&
       Math.abs(alan(b.ust)) > 90 &&
       !camiler.some((c) => c !== b && uzaklik(c.orta, b.orta) < 45 && Math.abs(alan(c.ust)) > Math.abs(alan(b.ust)))
     ) {
@@ -529,6 +531,8 @@ export function simgeKur(
       oturak.push(...g.oturak);
     } else if (al.t === "toprak") {
       const q = noktalar(al.p);
+      // Metro santiyesinin perdesi ve yonetim binasi elle modellendi
+      if (icinde(SANTIYE_ORTA, q)) continue;
       if (!q.some(([x, z]) => Math.abs(x - X - PARCA / 2) < 1200 && Math.abs(z - Z - PARCA / 2) < 1200)) continue;
       const g = santiyeKur({ p: q, burada, yukseklik: yol.yukseklik, bos: (k) => bos(k, 1.5) });
       tas.push(...g.tas);

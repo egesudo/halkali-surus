@@ -44,6 +44,7 @@ export interface UgrakYeri {
   ][];
   /** Ayni odaya ayni anda tek kisi girer. */ oda?: number;
   /** Sonunda gorunmeden iceride kalinir (cami). */ kapali?: boolean;
+  /** Genis bir on meydanin gerisinde: kaldirimdan uzun yurunur. */ uzak?: boolean;
 }
 export interface Ugrak extends UgrakYeri {
   /** Yol dugumu. */ n: number;
@@ -360,7 +361,7 @@ export function yayaAgi(
     ugrak = yerler.flatMap((q): Ugrak[] => {
       if (!uygun(q.x, q.z, 0.25)) return [];
       // Avlu ve park banki kaldirimdan uzakta olabilir: arada duvar ve yol yoksa oraya yurunur
-      const n = cevre(q.x, q.z, q.tur === "avlu" || (q.tur === "bank" && q.cins === "park") ? 17 : 6).find(
+      const n = cevre(q.x, q.z, q.tur === "avlu" || q.uzak || (q.tur === "bank" && q.cins === "park") ? 17 : 6).find(
         (j) => !uclar.has(j) && d[j].k.length && acik(q, d[j]),
       );
       return n === undefined ? [] : [{ ...q, n }];

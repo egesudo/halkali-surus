@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { bellekKur } from "./bellek";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
-import { elleOku, elleUygula } from "./elle";
+import { elleOku, elleUygula, meydanDuzleri, meydanOku, meydanUygula } from "./elle";
 import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
@@ -20,7 +20,7 @@ function binalariKur() {
   const h = oku("veri/ham"),
     d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) };
   const ekler = ekOku(),
-    elleZemin = elleUygula(elleOku(), [...h.binalar, ...ekler], h.yollar);
+    elleZemin = [...elleUygula(elleOku(), [...h.binalar, ...ekler], h.yollar), ...meydanUygula(meydanOku(), h.binalar, ekler)];
   // Tas doseli meydanlar: OSM parkinin etiketine alan turu eklenir
   for (const a of h.alanlar) if (odak.meydan.includes(a.kimlik)) a.etiket = { ...a.etiket, place: "square" };
   const yuzey: Yuzey[] = [
@@ -69,9 +69,12 @@ export function zeminGirdisi() {
   const raylar = h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")
       .map((r) => r.p),
+    elle = meydanOku(),
+    yerine = new Set(elle.duz.map((q) => q.yerine)),
     duzler = [
+      ...meydanDuzleri(elle),
       ...yuzey.filter((q) => q.t === "su" || q.t === "saha" || q.t === "peron").map((q) => ({ p: q.p, su: q.t === "su" })),
-      ...binalar.filter((b) => !b.taban && Math.abs(olcu(b.p)) > 1500).map((b) => ({ p: b.p })),
+      ...binalar.filter((b) => !b.taban && Math.abs(olcu(b.p)) > 1500 && !yerine.has(b.kimlik)).map((b) => ({ p: b.p })),
     ];
   const arazi = araziKur(dar, {
     dem: demOku(),

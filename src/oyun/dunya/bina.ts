@@ -37,6 +37,12 @@ export class Yuzey {
     });
     this.s.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
+  /** Her kosesi kendi normalini tasiyan dortgen: kubbe ve silindir yuvarlak gorunur. */
+  yumusak(p: number[][], n: number[][], uv: number[][], c: THREE.Color) {
+    const o = this.k.length / 3;
+    this.dortgen(p, n[0], uv, c);
+    n.forEach((q, i) => this.n.splice((o + i) * 3, 3, q[0], q[1], q[2]));
+  }
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.k, 3));

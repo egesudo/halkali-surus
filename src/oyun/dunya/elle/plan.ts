@@ -2,6 +2,7 @@
 import { DOGU, ELLE, koseden, SOKAK } from "../../../ortak/elle";
 import type { Nokta } from "../../../ortak/geo";
 import type { Aciklik } from "../plan";
+import { meydanPlani } from "./meydan/plan";
 
 export type Yon = "k" | "g" | "d" | "b";
 /** Dis yonu sokak eksenine gore en yakin yone baglar: k kuzey, g guney, d dogu, b bati. */
@@ -85,11 +86,11 @@ export interface EllePlani extends Pick<ElleOlcu, "kat" | "zeminH" | "h"> {
   kot0: number;
   dukkan: boolean;
   iceri(d: Nokta): number;
-  acikliklar(d: Nokta, L: number): Aciklik[];
+  /** d: dis yon, L: cephe boyu, a: disaridan bakinca sol kose. */ acikliklar(d: Nokta, L: number, a: Nokta): Aciklik[];
 }
 export function ellePlani(kimlik: number, arazi: (x: number, z: number) => number): EllePlani | undefined {
   const ad = elleAdi(kimlik);
-  if (!ad) return;
+  if (!ad) return meydanPlani(kimlik, arazi);
   const o = OLCU[ad],
     [s, e, pay] = o.kot;
   return {

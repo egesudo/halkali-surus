@@ -48,7 +48,20 @@ export interface NoktaKaydi {
   ad?: string;
 }
 export type ZeminTuru =
-  "asfalt" | "tas" | "bordur" | "kaldirim" | "yaya" | "avlu" | "cim" | "arsa" | "dokme" | "kaucuk" | "toprak" | "saha" | "su";
+  | "asfalt"
+  | "tas"
+  | "bordur"
+  | "kaldirim"
+  | "yaya"
+  | "avlu"
+  | "cim"
+  | "arsa"
+  | "dokme"
+  | "kaucuk"
+  | "toprak"
+  | "saha"
+  | "su"
+  | "plaka";
 /** Halkalar [x, z, kot, ...]: x ve z parcanin kosesinden cm, kot mm. Ilk halka dis sinir, digerleri delik. */
 export interface ZeminKaydi {
   m: ZeminTuru;

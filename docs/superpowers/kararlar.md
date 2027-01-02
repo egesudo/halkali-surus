@@ -375,3 +375,13 @@ Ayrıntı: `docs/rapor-karadut.md`.
 - Neden: kontrast adımı en karanlık noktaları sıfırın altına indiriyordu. Sonraki renk dönüşümü eksi sayının kuvvetini alınca gerçek ekran kartı "sayı değil" üretir ve nokta bembeyaz çizilir. Yazılımla çizimde görünmüyordu.
 - Kontrast ve doygunluk hazır iki etki yerine tek adımda (`src/oyun/goruntu/renk.ts`): bütün kanallar her aşamada sıfır ile bir arasında kalır, karanlık uç kesilmez, yumuşar. Öteki tonlar eskisiyle aynıdır.
 - `e2e/renk.spec.ts` son işlemin çıktısını sayı olarak okur; eski hâlde -0,034 ile kalıyordu.
+
+## Meydan ve gerçeklik, adım 2: fotoğraflı hat
+
+Halkalı Caddesi'nin Çamlık köşesinden okula kadar olan bölümü altı sokak fotoğrafına bakılarak yeniden yapıldı. Fotoğraflar yalnız bakmak içindir; depoda ve oyunda yoktur.
+
+- Zemin: Uydu yüksekliği caminin önünü yoldan 4,5 m aşağıda gösteriyordu; gerçekte yolla aynı düzeyde. Cami önü ile ofislerin önü `veri/meydan.json` içindeki eğik düzlemlere oturur. Caminin güneyi ve doğusu aşağıda kalır, bu yüzden orada bodrum yüzü görünür.
+- Yapılar: Mehmet Akif Camii, mavi camlı ofis bloğu, Fit Station binası, metro şantiyesinin yönetim binası, Büyük Halkalı İlkokulu ve kalkan duvarlı ek bloğu, köşedeki kafe elle modellendi (`elle/meydan/`). Kafe haritada yoktu, eklendi. Ölçüler fotoğraftan okunduğu için yarım metre kadar sapabilir; fotoğrafta görünmeyen arka yüzler tahmindir.
+- Kaldırılan binalar: Uydu izinden gelen beş bina fotoğraflarda yok, yerlerinde ağaç ve alçak baraka var; kaldırıldı. Okulun karşısındaki yüksek kulenin yeri ve 18 katı yaklaşıktır.
+- Yazılar: Fotoğrafta okunan adlar gerçek yazıldı. Metro perdesinde siyasi kişi ve parti adı yok; hat adı ve genel metin var. Kafenin adı fotoğrafta yarım okunuyor ("Tadım Durağı"). Yön tabelasının fotoğrafta yalnız arkası göründüğü için ön yüzündeki yer adları bizim seçimimizdir.
+- Bu alanda rastgele konteyner, masa, direk ve duvar üretilmez; hepsi tek tek yerleştirilir.

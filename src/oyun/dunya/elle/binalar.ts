@@ -1394,9 +1394,9 @@ const CIZ: Record<Ad, (i: Is) => void> = { can, sok, kule, sari, beyaz };
 /** Elle modellenen binalari yapiya cizer. */
 export function elleBinalar(planlar: BinaPlani[], y: Yapi) {
   for (const p of planlar) {
-    if (!p.elle) continue;
-    const ad = elleAdi(p.i)!,
-      f = {} as Record<Yon, Yuz>,
+    const ad = p.elle && elleAdi(p.i);
+    if (!ad) continue;
+    const f = {} as Record<Yon, Yuz>,
       bosluk = {} as Record<Yon, number>;
     for (const c of p.cepheler) {
       const yon = yonu(c.d);

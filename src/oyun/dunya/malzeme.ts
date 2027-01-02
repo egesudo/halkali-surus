@@ -22,6 +22,7 @@ export interface Malzemeler {
   bordur: THREE.Material;
   kaldirim: THREE.Material;
   yaya: THREE.Material;
+  /** Meydan hattinin acik renk buyuk dosemesi. */ plaka: THREE.Material;
   avlu: THREE.Material;
   cim: THREE.Material;
   arsa: THREE.Material;
@@ -48,6 +49,7 @@ export interface Malzemeler {
   camDukkan: THREE.Material;
   uzakCephe: THREE.Material;
   saydam: THREE.Material;
+  /** Renkli, aynali cam cephe; bazi goz geceleri isikli. */ camCephe: THREE.Material;
   /** Girilebilen dukkanin ici: isigi koselere pismis. */ icMekan: THREE.Material;
   levha(tur: LevhaTuru, metin?: string, renk?: number): THREE.Material;
   /** Levhayi kullanan ag silinince cagrilir. */ levhaBirak(l: THREE.Material): void;
@@ -97,6 +99,7 @@ const KAR_IZLI = [
   "kaldirim",
   "hissedilir",
   "yaya",
+  "plaka",
   "bordur",
   "avlu",
   "dokme",
@@ -116,6 +119,7 @@ const KAR_PAYI: Partial<Record<keyof Malzemeler, number>> = {
   kaldirim: 0.78,
   hissedilir: 0.78,
   yaya: 0.78,
+  plaka: 0.78,
   bordur: 0.85,
   avlu: 0.9,
   dokme: 0.9,
@@ -144,6 +148,7 @@ export function bosMalzemeler(): Malzemeler {
     bordur: d(0xa8a59c),
     kaldirim: d(0x98948b),
     yaya: d(0x9c9488),
+    plaka: d(0xb8b2a6),
     avlu: d(0x8f8c85),
     cim: d(0x6d7348),
     arsa: d(0x857a58),
@@ -171,6 +176,7 @@ export function bosMalzemeler(): Malzemeler {
     camDukkan: new THREE.MeshPhysicalMaterial({ color: 0x8b9aa2, roughness: 0.05, ior: 1.9 }),
     uzakCephe: d(0xffffff, 0.85, { vertexColors: true }),
     icMekan: icMalzemesi(),
+    camCephe: d(0xffffff, 0.07, { vertexColors: true, metalness: 0.55 }),
     saydam: d(0xa9c4c9, 0.08, { transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
     adTabela: { malzeme: levha, iste() {} },
     levha: () => levha,
@@ -298,12 +304,13 @@ export function malzemeleriKur(a: MalzemeAyari): Malzemeler & { hazir: Promise<v
   });
   doku("asfalt", "asfalt", 0xb9b7b4, 1.1);
   doku("kaldirim", "parke", 0xc3c4bd);
+  doku("plaka", "beton", 0xded8cb, 0.7);
   doku("yaya", "kilit_tas", 0xcfc8be);
   doku("avlu", "kilit_tas", 0xbdbcb9, 0.9);
   doku("tas", "kilit_tas", 0xaaa8a4, 1.2);
   doku("bordur", "beton", 0xe2ddd2, 0.8);
   // Su birikintisi yalniz sert zeminde olusur
-  for (const k of ["asfalt", "tas", "kaldirim", "yaya", "avlu", "dokme", "yama"] as const) S(k).userData.suTutar = true;
+  for (const k of ["asfalt", "tas", "kaldirim", "yaya", "plaka", "avlu", "dokme", "yama"] as const) S(k).userData.suTutar = true;
   doku("cim", "toprak", 0x8fb26a, 1, 1.35);
   doku("arsa", "toprak", 0xa49673, 1, 1.35);
   doku("dokme", "beton", 0xb3b8bd, 0.9);
@@ -348,6 +355,27 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.228,.215),(1.-smoothstep(0.,.5,
     "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),s=smoothstep(.42,.62,gr(p*.011+3.));float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(l)*vec3(1.02,1.,.96)*1.12,diffuseColor.rgb,.12+.6*s);diffuseColor.rgb*=.62+.38*(b*1.1+o*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*.55,smoothstep(.62,.78,fb(p*.7+12.))*.45);}",
   );
   leke("yaya");
+  ekle(
+    S("camCephe"),
+    "camCephe",
+    "{float t=fract(sin(floor(vGoz+.5)*12.9898)*43758.5453);diffuseColor.rgb*=.72+.5*t;totalEmissiveRadiance+=mix(vec3(1.,.80,.52),vec3(.86,.93,1.),step(.5,fract(t*7.)))*step(.84,fract(t*13.))*geceIsik*.55;}",
+    "\nvarying float vGoz;",
+    {},
+    "vGoz=uv.x;",
+    "\nvarying float vGoz;",
+  );
+  // Buyuk doseme: yola dik koyu bantlar, 60 x 40 derzli aciklik, yer yer kirik ve kirli tas
+  ekle(
+    S("plaka"),
+    "plaka",
+    `{vec2 p=vDunya.xz,q=vec2(dot(p,vec2(-.313,-.950)),dot(p,vec2(.950,-.313)));
+vec2 h=vec2(q.x/.6,q.y/.4);h.y+=.5*step(1.,mod(floor(h.x),2.));vec2 k=abs(fract(h)-.5);vec2 w=fwidth(h);
+float z=gr(floor(h)*7.31+3.),d=max(smoothstep(.5-.014-w.x,.5-.005,k.x),smoothstep(.5-.02-w.y,.5-.007,k.y))*clamp(1.-max(w.x,w.y)*1.6,0.,1.);
+float b=fb(p*.13),o=fb(p*1.2),s=step(mod(q.x,6.6),1.2);
+float l=dot(diffuseColor.rgb,vec3(.3,.6,.1))*1.5;vec3 c=vec3(l)*mix(vec3(1.03,1.,.93),vec3(.97,1.,1.03),z);
+c*=mix(1.,.62,s)*(.86+.26*z);c*=.70+.36*(b*1.1+o*.5);c=mix(c,c*.58,d);
+c=mix(c,vec3(l)*.42,smoothstep(.64,.80,fb(p*.55+9.))*.5);diffuseColor.rgb=c;}`,
+  );
   // Tas kapli sokak: tekerlerin gectigi orta acilir, kenarda toz ve yosun
   ekle(
     S("tas"),
