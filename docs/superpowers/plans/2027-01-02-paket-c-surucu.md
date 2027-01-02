@@ -12,7 +12,7 @@ Tasarım: `docs/superpowers/specs/2027-01-01-yeni-nesil-yol-haritasi-design.md`,
 - [x] 4. `sistem/surucu.ts`: `b.kisi` oyuncunun aracına oturur, kaynaşmış sürücü gizlenir; direksiyon ayrı çizilir.
 - [x] 5. `kamera.ts`: dördüncü görünüm; yakın düzlem yalnız orada küçülür, baş gizlenir.
 - [x] 6. Yayaların ayağı: 25 m içinde, yalnız yer düz değilse.
-- [ ] 7. Tarayıcı sınaması, resimler, tam sınama, rapor, kararlar, istek.
+- [x] 7. Tarayıcı sınaması, resimler, tam sınama, rapor, kararlar, istek.
 
 ## Gözden geçirilecekler
 

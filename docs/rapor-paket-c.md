@@ -19,7 +19,9 @@
 
 ## Nasıl sınandı
 
-@SINAMA@
+- Birim sınamaları: 344 sınamanın 342'si ilk koşuda geçti. Kalan ikisi (`akis`, `yer-bagla`) makine doluyken süreye takıldı; tek başına koşunca dosyalarındaki 14 sınamanın hepsi geçti.
+- Tarayıcı sınamaları: 80 sınamanın 50'si geçti, hiçbiri kalmadı; 30'u o ekran boyu için zaten atlananlar.
+- Yeni sınamalar: `e2e/surucu.spec.ts` (eller simitte, içeriden sürüş, inince ayağa kalkma), `test/surucu.test.ts`, `test/insan.test.ts` (ayakların eğime uyması).
 
 - Resimlerle bakılan haller: kar, gece yağmur, kaputu ve kapısı kopmuş araç, yan yatmış araç, tam kırık direksiyon, %25 yokuşta ayaklar.
 - Böyle bulunup düzeltilenler: görüşü kapatan güneşlik, simidi tutmayan açık eller, göğsün arkasındaki boşluk, yanlış yöne yatmış koltuk sırtları.
