@@ -1,5 +1,7 @@
 import { paketAdi } from "../ortak/paket";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { LoadingManager, type CompressedTexture, type WebGLRenderer } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -61,7 +63,33 @@ export async function ikili<T>(yol: string, ac: (adres: string) => Promise<T>): 
     URL.revokeObjectURL(adres);
   }
 }
-export const model = (yol: string, s: AbortSignal): Promise<GLTF> => dene(() => ikili(yol, (a) => gl.loadAsync(a)), s, Infinity);
+let ktx: KTX2Loader | undefined,
+  ktxHazir: Promise<unknown> = Promise.resolve();
+/** Sikisik doku okuyucusunu kartin destekledigi bicime ayarlar; model ve doku istenmeden once cagrilir. */
+export function sikisikKur(kok: string, r: WebGLRenderer) {
+  const m = new LoadingManager(),
+    klasor = `${kok}varlik/basis/`;
+  if (PAKET) {
+    const yer = new Map<string, string>();
+    ktxHazir = Promise.all(
+      ["basis_transcoder.js", "basis_transcoder.wasm"].map((ad) =>
+        ikili(klasor + ad, async (a) => void yer.set(klasor + ad, URL.createObjectURL(await (await fetch(a)).blob()))),
+      ),
+    ).catch(() => {});
+    m.setURLModifier((a) => yer.get(a) ?? a);
+  }
+  ktx?.dispose();
+  ktx = new KTX2Loader(m).setTranscoderPath(klasor).setWorkerLimit(3).detectSupport(r);
+  gl.setKTX2Loader(ktx);
+}
+/** Okuyucu kurulmadiysa hata verir: cagiran acik resme doner. */
+export async function sikisik(yol: string): Promise<CompressedTexture> {
+  await ktxHazir;
+  if (!ktx) throw new Error("sikisik doku okuyucusu yok");
+  return ikili(yol, (a) => ktx!.loadAsync(a));
+}
+export const model = (yol: string, s: AbortSignal): Promise<GLTF> =>
+  ktxHazir.then(() => dene(() => ikili(yol, (a) => gl.loadAsync(a)), s, Infinity));
 /** Adresteki ayar: ?debug&kalite=orta veya #debug-orta (paylasilan sayfada yalniz # gecer). */
 export const secenek = (ad: string): boolean =>
   new URLSearchParams(location.search).has(ad) ||

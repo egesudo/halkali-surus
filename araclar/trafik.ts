@@ -13,6 +13,7 @@ import {
   type SeritKaydi,
   type TrafikAgi,
 } from "../src/oyun/trafik/serit";
+import type { KasisKaydi } from "../src/ortak/bicim";
 import { sinirda, uzaklik, type Nokta } from "../src/ortak/geo";
 import { parkTarafi, SERIT_KAYMA, SERIT_YARI } from "../src/oyun/arac/park";
 import type { Yol } from "./yollar";
@@ -37,11 +38,12 @@ export interface TrafikGirdisi {
   /** Isik dugumleri. */ isik: Set<number>;
   /** Donel kavsak yollari. */ donel: Set<number>;
   gecitler: { p: [number, number]; a: number; g: number }[];
+  kasisler?: KasisKaydi[];
   duraklar: Nokta[];
 }
 
 export function trafikKur(
-  { yollar, isik, donel, gecitler, duraklar }: TrafikGirdisi,
+  { yollar, isik, donel, gecitler, kasisler = [], duraklar }: TrafikGirdisi,
   kutu?: { x: number; z: number },
 ): TrafikAgi {
   // Iki aracin yan yana gecemedigi dar yollara yapay arac girmez
@@ -297,7 +299,8 @@ export function trafikKur(
           c = kaydir(p, y, Math.abs(o) < 0.05 ? 0 : o, ileri ? r0 : r1, ileri ? r1 : r0);
         if (c.p.length < 2) continue;
         const kay: SeritKaydi = {
-          p: c.p.flatMap((q) => [Math.round(q[0] * 10), Math.round(q[1] * 10)]),
+          // Santimetreye kadar: desimetrede egrinin yonu titrer, arac bos yere yavaslar
+          p: c.p.flatMap((q) => [Math.round(q[0] * 100) / 10, Math.round(q[1] * 100) / 10]),
           s: k.s,
           v: HIZ[k.s],
           g: Math.round(k.g * 10),
@@ -509,6 +512,14 @@ export function trafikKur(
     }
     return r;
   });
+  for (const q of kasisler) {
+    // Titresim seridinde yavaslanmaz
+    if (q.t === 2) continue;
+    for (const [i, [s]] of enYakin(q.p[0] / 100, q.p[1] / 100, q.g / 200 + 0.3)) {
+      const f = aciFark(hat[i].yon(s), Math.atan2(Math.cos(q.a), Math.sin(q.a)));
+      if (f < 35 || f > 145) (serit[i].h ??= []).push(Math.round(s * 10));
+    }
+  }
   for (const d of duraklar) {
     const e = [...enYakin(d[0], d[1], 9)]
       .filter(([i, [s]]) => {
@@ -523,7 +534,7 @@ export function trafikKur(
     if (s > 130 && s < k.dur - 40) (k.d ??= []).push(s);
   }
   return {
-    s: serit.map(({ p, y, s, v, g, b, u, dur, d }) => ({
+    s: serit.map(({ p, y, s, v, g, b, u, dur, d, h }) => ({
       p,
       ...(y && { y }),
       s,
@@ -533,6 +544,7 @@ export function trafikKur(
       u,
       dur,
       ...(d && { d: d.sort((q, w) => q - w) }),
+      ...(h && { h: h.sort((q, w) => q - w) }),
     })),
     k: kavsak,
     c: gecit,

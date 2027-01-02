@@ -22,6 +22,8 @@ const paket = new Map<string, Record<string, string>>(),
   };
 for (const f of gez("")) {
   if (/(^|\/)(__next|_not-found|404|index\.txt|[^/]*_buildManifest|_ssgManifest|_clientMiddleware)|\.ico$/.test(f)) continue;
+  // Ayni dokunun iki bicimi pakete girmez
+  if (/^varlik\/doku\/.*\.webp$/.test(f) && existsSync(join("out", f.replace(/webp$/, "ktx2")))) continue;
   const p = paketAdi(f),
     v = readFileSync(join("out", f));
   if (p) {

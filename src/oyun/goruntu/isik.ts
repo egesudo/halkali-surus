@@ -14,6 +14,7 @@ import {
   VignetteEffect,
 } from "postprocessing";
 import * as THREE from "three";
+import { sekenIsik } from "./gok-pay";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import type { KaliteAyari } from "./kalite";
 import "./gece";
@@ -100,6 +101,7 @@ export class Isik {
     const acik = 1 - d.kapali,
       gunduz = THREE.MathUtils.smoothstep(d.gunes.y, 0.02, 0.2);
     GOLGE.bulutGolge.value.set((this.zaman * 5.5) % 20000, (this.zaman * 2.4) % 20000, 0.5 * acik * gunduz);
+    sekenIsik(d.gunes, d.isik, acik * gunduz);
     GOLGE.pusYon.value.copy(d.gunes);
     GOLGE.pusRenk.value.copy(d.isik).multiplyScalar(0.55 * acik * THREE.MathUtils.smoothstep(d.gunes.y, -0.05, 0.08));
   }
@@ -115,6 +117,9 @@ export class Isik {
     for (let i = 0; i < v.length; i++) if (v[i] > ust) v[i] = ust;
     h.mapping = g.mapping = THREE.EquirectangularReflectionMapping;
     g.colorSpace = THREE.SRGBColorSpace;
+    // Gok hep yakin olcuden gorunur: kucultulmus kopyalari yer tutmasin
+    g.generateMipmaps = false;
+    g.minFilter = THREE.LinearFilter;
     const p = new THREE.PMREMGenerator(this.r),
       c = p.fromEquirectangular(h);
     h.dispose();

@@ -68,7 +68,9 @@ test("rampa ve koprude aracin sigacagi korkuluksuz kenar kalmaz", async () => {
       if (Math.abs(a.y) < 0.3 || L < 0.05) continue;
       adim++;
       const [dx, dz] = [(b.x - a.x) / L, (b.z - a.z) / L],
-        Y = arazi.oku(a.x, a.z) + a.y + 0.6;
+        // Donus egrisinin kotu iki ucundan duz gecer, arac ise yolun gercek yuzeyine basar
+        ust = arazi.oku(a.x, a.z) + a.y + 1.8,
+        Y = ust - (isin(a.x, ust, a.z, 0, -1, 0, 3) ?? 1.8) + 0.6;
       if ([-0.5, 0, 0.5].some((m) => isin(a.x - dz * m, Y, a.z + dx * m, dx, 0, dz, L) !== undefined))
         kesik.add(`${a.x.toFixed(0)},${a.z.toFixed(0)}`);
     }

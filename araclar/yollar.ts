@@ -1,5 +1,6 @@
-import { kesisim, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
+import { icinde, kesisim, uzaklik, sinirda, type Nokta } from "../src/ortak/geo";
 import { sayi, type Duzeltmeler } from "./binalar";
+import { egrile } from "./egri";
 import type { Ham } from "./oku";
 
 export interface Yol {
@@ -13,6 +14,7 @@ export interface Yol {
   dugum: number[];
   p: Nokta[];
   y: number[];
+  /** Kilit tasi, parke ya da arnavut kaldirimi kapli. */ tas?: boolean;
 }
 
 const GENISLIK: Record<string, number> = {
@@ -49,6 +51,7 @@ const SINIF: Record<string, number> = {
   steps: 7,
   cycleway: 8,
 };
+const TAS = /^(paving_stones|sett|cobblestone|unhewn_cobblestone)/;
 /** Bu sinifa kadar olan yollarda arac gider. */
 export const SURULEBILIR = 5;
 export const ACIKLIK = 4.5;
@@ -108,7 +111,25 @@ export function caprazlar(yollar: Yol[]): Capraz[] {
   return s;
 }
 
-export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
+/** Nokta yere oturan bir binanin icinde mi. */
+function binaIci(l: Ham["binalar"]): (q: Nokta) => boolean {
+  const H = 40,
+    g = new Map<string, Ham["binalar"]>();
+  for (const b of l) {
+    const [x0, z0, x1, z1] = kutusu(b.p);
+    for (let u = Math.floor(x0 / H); u <= x1 / H; u++)
+      for (let v = Math.floor(z0 / H); v <= z1 / H; v++) {
+        const k = `${u},${v}`;
+        g.set(k, [...(g.get(k) ?? []), b]);
+      }
+  }
+  return (q) =>
+    (g.get(`${Math.floor(q[0] / H)},${Math.floor(q[1] / H)}`) ?? []).some(
+      (b) => !b.etiket.min_height && !b.etiket["building:min_level"] && icinde(q, b.p) && !b.delik?.some((d) => icinde(q, d)),
+    );
+}
+/** egri: kirik cizgi egriye cevrilir; karsilastirma icin kapatilabilir. */
+export function yolKur(h: Ham, d: Duzeltmeler, egri = true): Yol[] {
   const yakin = (p: Nokta[]) => p.some((q) => sinirda(q));
   const yollar: Yol[] = h.yollar
     .filter((o) => o.etiket.highway in SINIF && !d.silYol.includes(o.kimlik) && o.etiket.area !== "yes" && yakin(o.p))
@@ -127,6 +148,7 @@ export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
         dugum: o.dugum,
         p: o.p,
         y: [],
+        ...(sinif <= SURULEBILIR && TAS.test(t.surface ?? "") && { tas: true }),
       };
     });
   const etiket = new Map(h.yollar.map((o) => [o.kimlik, o.etiket]));
@@ -278,7 +300,7 @@ export function yolKur(h: Ham, d: Duzeltmeler): Yol[] {
   }
   yollar.forEach((y, i) => (yollar[i] = sadelestir(y)));
   yanasikEsitle(yollar, no);
-  return yollar;
+  return egri ? egrile(yollar, no, binaIci(h.binalar)) : yollar;
 }
 
 /** Yola 4 m'de bir ara dugum koyar; ara dugum numaralari eksidir. */

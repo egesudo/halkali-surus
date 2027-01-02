@@ -34,3 +34,19 @@ test("insanlar: 10 model, ucgen siniri; hareketler olculu", () => {
   expect(h.f_yuru.hiz).toBeGreaterThan(1);
   expect(h.m_dur.hiz).toBeLessThan(0.05);
 });
+test("her yuzey dokusunun ekran kartina hazir kopyasi var; ilk yuk buyumez", () => {
+  let acik = 0,
+    sikisik = 0;
+  for (const f of new Set(l.filter((v) => v.tur === "doku").flatMap((v) => v.dosyalar.yuksek))) {
+    const k = f.replace(/\.webp$/, ".ktx2"),
+      b = readFileSync(kok + k);
+    expect(b.subarray(1, 7).toString("latin1"), k).toBe("KTX 20");
+    // ETC1S: kartta pikselde bir bayt ya da daha az
+    expect(b.readUInt32LE(44), k).toBe(1);
+    // Kucultulmus kopyalar dosyada
+    expect(b.readUInt32LE(40), k).toBeGreaterThan(5);
+    acik += statSync(kok + f).size;
+    sikisik += b.length;
+  }
+  expect(sikisik).toBeLessThan(acik * 1.6);
+});

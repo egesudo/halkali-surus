@@ -38,9 +38,15 @@ test("oyundaki kopru yuzeyi basamaksiz: 2 metrede egim sicramasi yok", async () 
             l.length = 0;
             continue;
           }
-          const ad = `${Math.floor(q[0] / 250)}_${Math.floor(q[1] / 250)}`;
-          if (!kurulan.has(ad)) kurulan.set(ad, await kurucu.kur(ad));
-          const s = kotOku(kurulan.get(ad)!.yuzey, q[0], q[1], yer(...q) + h + 0.6)[0];
+          // Karo sinirindaki tabliye parcasi komsu karoda durabilir; oyun da hepsine bakar
+          let s = -Infinity;
+          for (const ad of new Set(
+            [-3, 3].flatMap((a) => [-3, 3].map((b) => `${Math.floor((q[0] + a) / 250)}_${Math.floor((q[1] + b) / 250)}`)),
+          )) {
+            if (!kurulan.has(ad)) kurulan.set(ad, await kurucu.kur(ad));
+            const [e, no] = kotOku(kurulan.get(ad)!.yuzey, q[0], q[1], yer(...q) + h + 0.6);
+            if (no >= 0) s = Math.max(s, e);
+          }
           l.push(s);
           if (l.length < 3) continue;
           n++;

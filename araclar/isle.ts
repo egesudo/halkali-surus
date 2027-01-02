@@ -8,8 +8,12 @@ import { gzipSync } from "node:zlib";
 import { uzaklik } from "../src/ortak/geo";
 import { KAYNAKLAR, type YerKaydi } from "../src/ortak/yer";
 import { kabaArazi, parcaArazi } from "./arazi";
+import { parcaAdi } from "../src/ortak/bicim";
 import { dizinKur, durakGar } from "./dizin";
+import sharp from "sharp";
+import { gokPayi } from "./gok-pay";
 import { zeminGirdisi, type ZeminIsi } from "./girdi";
+import { kasisler } from "./kasis";
 import { kutuda } from "./oku";
 import { parcala } from "./parcala";
 import { krokiKur } from "./kroki";
@@ -44,8 +48,15 @@ for (const [ad, z] of zemin) {
   const p = parcalar.get(ad) ?? { b: [], y: [], d: [], n: [] };
   parcalar.set(ad, { ...p, ...z });
 }
+const kasis = kasisler(h, y);
+for (const k of kasis) {
+  const p = parcalar.get(parcaAdi(k.p[0] / 100, k.p[1] / 100));
+  if (p) (p.h ??= []).push(k);
+}
 temel.parcalar = [...parcalar.keys()].sort();
 temel.kaba = kabaArazi(arazi.alan);
+const gok = gokPayi(b, arazi.alan);
+temel.gok = gok.yer;
 let enBuyukE = 0;
 for (const [ad, p] of parcalar) {
   p.e = parcaArazi(arazi.alan, ad);
@@ -71,6 +82,7 @@ const trafik = trafikKur({
   isik: new Set(h.noktalar.filter((q) => q.etiket.highway === "traffic_signals").map((q) => q.kimlik)),
   donel: new Set(h.yollar.filter((q) => /roundabout|circular/.test(q.etiket.junction ?? "")).map((q) => q.kimlik)),
   gecitler: [...zemin.values()].flatMap((z) => z.c),
+  kasisler: kasis,
   duraklar: [...parcalar.values()].flatMap((p) =>
     p.n.filter((q) => q.t === "durak").map((q): [number, number] => [q.p[0] / 10, q.p[1] / 10]),
   ),
@@ -91,6 +103,12 @@ const sil = silusya(b, y);
 yaz("silusya", sil);
 const resim = await zeminResmi(y, yuzey, sil);
 writeFileSync(`${CIKTI}/zemin.webp`, resim);
+writeFileSync(
+  `${CIKTI}/gok.webp`,
+  await sharp(gok.v, { raw: { width: gok.en, height: gok.boy, channels: 4 } })
+    .webp({ lossless: true, effort: 6 })
+    .toBuffer(),
+);
 console.log(
   `siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`,
 );
@@ -105,5 +123,5 @@ for (const q of y)
       if (u > 4) dik = Math.max(dik, Math.abs(q.y[i] + arazi.alan(...q.p[i]) - q.y[i - 1] - arazi.alan(...q.p[i - 1])) / u);
     }
 console.log(
-  `bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | yukseklik en buyuk ${(enBuyukE / 1e3).toFixed(1)} KB | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`,
+  `kasis ${kasis.length}, tas kapli yol ${(y.filter((q) => q.tas).reduce((t, q) => t + q.p.reduce((s, r, i) => s + (i ? uzaklik(q.p[i - 1], r) : 0), 0), 0) / 1000).toFixed(1)} km | bina ${b.length} (gercek yukseklik ${b.filter((q) => q.gercek).length}) | yol ${km.toFixed(1)} km | en dik %${(dik * 100).toFixed(1)} | yukseklik en buyuk ${(enBuyukE / 1e3).toFixed(1)} KB | gecit ${[...zemin.values()].reduce((t, z) => t + z.c.length, 0)} | parca ${parcalar.size} | ${(boyut / 1e6).toFixed(2)} MB gzip | atlanan ${JSON.stringify(h.atlanan)}`,
 );

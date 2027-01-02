@@ -61,6 +61,8 @@ test("sayfa hatasiz acilir, dis istek yok, indirme siniri tutulur", async ({ pag
 test("inmeyen doku oyunu durdurmaz, sonradan gelir", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "masaustu");
   let n = 0;
+  // Once sikisik doku, sonra yedegi webp inmez
+  await page.route("**/doku/*/asfalt/renk.ktx2", (r) => r.fulfill({ status: 503 }));
   await page.route("**/doku/*/asfalt/renk.webp", (r) => (n++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
   await ac(page);
   await expect.poll(() => n, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);

@@ -6,7 +6,7 @@ import { PARCA, type KabaArazi } from "../src/ortak/bicim";
 import { BOYLAM0, ENLEM0, icinde, KX, KZ, SINIR, uzaklik, type Nokta } from "../src/ortak/geo";
 import { ACIKLIK, caprazlar, SURULEBILIR, type Yol } from "./yollar";
 
-type Yukselti = (x: number, z: number) => number;
+export type Yukselti = (x: number, z: number) => number;
 export interface Duz {
   p: Nokta[];
   /** Gol alcak kiyiya iner, dere vadiyle alcalir; oteki duzlukler ortalamaya. */

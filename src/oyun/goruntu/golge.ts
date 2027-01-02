@@ -159,7 +159,11 @@ export class UzakGolge {
       const d = new THREE.DepthTexture(this.boyut, this.boyut, THREE.UnsignedIntType);
       d.compareFunction = THREE.LessEqualCompare;
       d.minFilter = d.magFilter = THREE.LinearFilter;
-      this.hedef = new THREE.WebGLRenderTarget(this.boyut, this.boyut, { depthTexture: d, generateMipmaps: false });
+      this.hedef = new THREE.WebGLRenderTarget(this.boyut, this.boyut, {
+        depthTexture: d,
+        generateMipmaps: false,
+        format: THREE.RedFormat,
+      });
     }
     const eski = { h: r.getRenderTarget(), m: s.overrideMaterial, g: r.shadowMap.autoUpdate, a: r.autoClear };
     s.overrideMaterial = this.mt;

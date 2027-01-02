@@ -5,6 +5,7 @@ import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import { BOMBE, GECIT_BOYU } from "../../ortak/zemin";
 import { Arazi } from "../../ortak/arazi";
 import { bol, yasla } from "./bol";
+import { CUBUK, enineYon, KASIS_BOYU, kasisKur } from "./kasis";
 import { kotluYol } from "./kat";
 import type { DuvarUstu } from "./bulvar";
 import type { Malzemeler } from "./malzeme";
@@ -24,7 +25,7 @@ export interface YolSonucu {
   /** Kopru ve rampa duvarlarinin ustunde donanim yerleri. */ duvarUstu: DuvarUstu[];
   arazi: Arazi;
 }
-/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim, 3 toprak, 0 oteki. */
+/** Kot okuma izgarasi: isciden ana is parcacigina kopyasiz aktarilir. asfalt: ucgen basina 1 asfalt, 2 cim, 3 toprak, 4 tas kapli yol, 0 oteki. */
 export interface KotVerisi {
   /** Mutlak konum. */ kose: Float32Array;
   /** Kose basina araziye goreli kot. */ gore: Float32Array;
@@ -37,6 +38,9 @@ export interface KotVerisi {
   bas: Uint32Array;
   oge: Uint32Array;
 }
+export const TAS_YOL = 4;
+/** Aracin gittigi yuzey mi. */
+export const yolSinifi = (a: number) => a === 1 || a === TAS_YOL;
 export interface YolBaglami {
   parcalar: AdliParca[];
   kotlar: KotVerisi[];
@@ -45,6 +49,7 @@ export interface YolBaglami {
 /** Bir doku karesinin metre karsiligi. */
 const KARE: Record<ZeminTuru, number> = {
   asfalt: 3,
+  tas: 1.9,
   bordur: 1.6,
   kaldirim: 1.15,
   yaya: 1.6,
@@ -190,7 +195,7 @@ export function kotCoklu(l: KotVerisi[], arazi: Arazi) {
       if (i >= 0 && h > e) {
         e = h;
         g = k;
-        as = v.asfalt[i / 3] === 1;
+        as = yolSinifi(v.asfalt[i / 3]);
       }
     }
     return [e, as, g] as const;
@@ -223,11 +228,12 @@ export function yolKur(
   const duvarUstu: DuvarUstu[] = [],
     buton: Buton[] = [],
     asfalt = new Map<number, number>(),
-    carp = (y: Yigin, sinif = 1) => {
+    /** dusuk: kose basina goreli kottan dusulecek pay (kasis yolu kaldirim sanilmasin). */
+    carp = (y: Yigin, sinif = 1, dusuk?: number[]) => {
       const o = ck.length / 3;
       if (sinif) for (let i = 0; i < y.s.length; i += 3) asfalt.set(cs.length + i, sinif);
       for (const v of y.k) ck.push(v);
-      for (let i = 0; i < y.k.length; i += 3) cg.push(y.k[i + 1] - arazi.oku(y.k[i], y.k[i + 2]));
+      for (let i = 0; i < y.k.length; i += 3) cg.push(y.k[i + 1] - arazi.oku(y.k[i], y.k[i + 2]) - (dusuk?.[i / 3] ?? 0));
       for (const i of y.s) cs.push(o + i);
     };
   const koy = (g: THREE.BufferGeometry, mt: THREE.Material, ek: Record<string, unknown> = {}, sira = 0) => {
@@ -261,7 +267,14 @@ export function yolKur(
         const x = X + q.x / 100,
           w = Z + q.y / 100,
           c = kot[i] / 1000;
-        y.kose(x, c, w, x / kare, -w / kare, z.m === "asfalt" ? [Math.min(1, c / BOMBE / 2)] : z.m === "bordur" ? [0, 0] : []);
+        y.kose(
+          x,
+          c,
+          w,
+          x / kare,
+          -w / kare,
+          z.m === "asfalt" || z.m === "tas" ? [Math.min(1, c / BOMBE / 2)] : z.m === "bordur" ? [0, 0] : [],
+        );
       });
       for (const f of THREE.ShapeUtils.triangulateShape(h[0], h.slice(1))) y.uc(o + f[0], o + f[1], o + f[2]);
     }
@@ -296,13 +309,37 @@ export function yolKur(
       if (t === "bordur" && !yalnizKot) bordurUstuneYay(y, p, X, Z, buyuk);
       yasla(y, arazi);
       if (!yalnizKot)
-        koy(y.geo(t === "asfalt" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], { zemin: true });
-      carp(y, t === "asfalt" ? 1 : t === "cim" ? 2 : t === "toprak" || t === "arsa" ? 3 : 0);
+        koy(y.geo(t === "asfalt" || t === "tas" ? "kenar" : t === "bordur" ? "boy" : undefined, t === "bordur" ? 2 : 1), m[t], {
+          zemin: true,
+        });
+      carp(y, t === "asfalt" ? 1 : t === "tas" ? TAS_YOL : t === "cim" ? 2 : t === "toprak" || t === "arsa" ? 3 : 0);
     }
   }
   if (parcalar.some((p) => p.y.some((y) => y.y && y.s <= 5))) {
     const taban = kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt, Float32Array.from(cg));
     for (const p of parcalar) kotluYol(p, hepsi, taban, arazi, m, koy, carp, duvarUstu, buton);
+  }
+  if (parcalar.some((p) => p.h?.length)) {
+    // Kasis, kurulmus yolun ustune oturur
+    const taban = kotCoklu(
+        [kotDizini(Float32Array.from(ck), Uint32Array.from(cs), asfalt, Float32Array.from(cg)), ...baglam.kotlar],
+        arazi,
+      ),
+      lastik = new Yigin(),
+      tumsek = new Yigin();
+    for (const k of parcalar.flatMap((p) => p.h ?? [])) {
+      const { y, dusuk } = kasisKur(k, taban.yukseklik);
+      carp(y, 1, dusuk);
+      if (k.t === 2) continue;
+      const hedef = k.t ? tumsek : lastik,
+        o = hedef.k.length / 3;
+      for (const ad of ["k", "n", "uv", "ek"] as const) hedef[ad].push(...y[ad]);
+      hedef.s.push(...y.s.map((i) => i + o));
+    }
+    if (!yalnizKot) {
+      if (lastik.s.length) koy(lastik.geo("boy", 2), m.bordur, { zemin: true }).name = "kasis";
+      if (tumsek.s.length) koy(tumsek.geo("kenar"), m.asfalt, { zemin: true }).name = "kasis";
+    }
   }
   const kose = Float32Array.from(ck),
     sira = Uint32Array.from(cs),
@@ -459,6 +496,45 @@ function ustuneCiz(
     serit(y, l, 0, e, enine, 1);
   };
 
+  /** Kasisin ustunde yama, catlak ve rogar olmaz. */
+  const kasiste = (q: Nokta, pay = 3.4) =>
+    hepsi.some((p) => p.h?.some((k) => k.t !== 2 && Math.hypot(k.p[0] / 100 - q[0], k.p[1] / 100 - q[1]) < pay));
+  /** Dogalgaz ve su kazisinin yamasi: yol boyunca giden dar serit, arada yolu enine kesen kollar. */
+  const kaziIzi = (y: YolParcasi, p: Nokta[], L: number, g: number) => {
+    const r = (t: number) => sabitRastgele(y.i * 7 + Math.round(y.m0), t),
+      bas = 4 + 20 * r(21),
+      son = Math.min(L - 3, bas + 14 + 46 * r(22)),
+      yan = (r(23) < 0.5 ? -1 : 1) * (g / 2 - 1.1 - 0.6 * r(24)),
+      en = 0.5 + 0.3 * r(25);
+    if (son - bas < 8 || g < 4) return;
+    let l: ReturnType<typeof ornekle> = [];
+    const bitir = () => {
+      // Kenar karartmasi uv'den gelir: uclar 0 ve 1, arasi orta
+      if (l.length > 2)
+        serit(
+          yama,
+          l.map((q, i) => ({ ...q, m: i === 0 ? 0 : i === l.length - 1 ? 1 : 0.5 })),
+          yan,
+          en,
+          1,
+          1,
+        );
+      l = [];
+    };
+    for (const q of ornekle(p, bas, son, 1.5)) {
+      if (yakin(q.p, 0.5) || kasiste(q.p) || baskaYolda([q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan], y)) bitir();
+      else l.push(q);
+    }
+    bitir();
+    for (let a = bas + 5, j = 0; a < son - 2; a += 9 + 14 * r(30 + j), j++) {
+      const q = ornekle(p, a, a, 1)[0];
+      if (!q || yakin(q.p, 1) || kasiste(q.p) || r(40 + j) < 0.45) continue;
+      // Kol, seritten karsi kaldirima uzanir
+      const o = (yan - Math.sign(yan) * (g / 2 - 0.7)) / 2,
+        uz = Math.abs(yan) + g / 2 - 0.7;
+      kutu(yama, [q.p[0] - q.y[1] * o, q.p[1] + q.y[0] * o], Math.atan2(q.y[1], q.y[0]) + Math.PI / 2, uz, en * 0.9, 4, 1);
+    }
+  };
   const kollar: { p: Nokta; y: Nokta; yol: YolParcasi; s: number; r: number }[] = [];
   for (const pr of parcalar)
     for (const y of (gec_(pr.ad), pr.y)) {
@@ -471,8 +547,11 @@ function ustuneCiz(
       // Lastik ve yag izleri
       for (let i = 0; i < n; i++) if (y.s <= 4) serit(iz, ornekle(p, 0, L, 2.5), (i + 0.5) * se - g / 2, Math.min(3, se), 2, 6);
       if (y.s <= 3) {
+        const silik = 0.3 * Math.max(0, sabitRastgele(y.i, 9) - 0.4);
         const cizgi = (yan: number, en: number, dolu: number, bos: number, pay: number) => {
           for (let a = bos ? Math.ceil(y.m0 / (dolu + bos)) * (dolu + bos) - y.m0 : 0; a < L; a += dolu + bos) {
+            // Eski yolda kesik cizginin bazisi silinmistir
+            if (bos && sabitRastgele(y.i * 13 + Math.round(y.m0 + a), 3) < silik) continue;
             const l = ornekle(p, a, Math.min(L, a + dolu), 1);
             if (l.length > 1 && !l.some((q) => yakin(q.p, pay) || baskaYolda([q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan], y)))
               serit(boya, l, yan, en);
@@ -513,14 +592,23 @@ function ustuneCiz(
           buton(0.5 - g / 2, 15, 5.25, 4, y.t ? "sari" : "kirmizi");
         }
       }
+      // Kaplama yasi: sokak arasi eski, ana yol yeni. Tas kapli sokakta yama ve catlak olmaz
+      const yas = Math.min(1, (y.s >= 4 ? 0.35 : 0.1) + 0.65 * sabitRastgele(y.i, 9));
+      if (!y.z && y.s >= 2 && yas > 0.5) kaziIzi(y, p, L, g);
       // Yama, catlak, rogar
-      for (let a = 6 + 14 * sabitRastgele(y.i, 1), j = 0; a < L - 3; a += 9 + 22 * sabitRastgele(y.i + j, 2), j++) {
+      for (
+        let a = 6 + 14 * sabitRastgele(y.i, 1), j = 0;
+        a < L - 3;
+        a += (9 + 22 * sabitRastgele(y.i + j, 2)) * (y.z ? 2.5 : 1.45 - 0.7 * yas), j++
+      ) {
         const q = ornekle(p, a, a, 1)[0],
           r = (t: number) => sabitRastgele(y.i * 31 + j + Math.round(y.m0), t),
           yan = (r(3) - 0.5) * (g - 2.4),
           c: Nokta = [q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan],
           aci = Math.atan2(q.y[1], q.y[0]);
-        if (r(4) < 0.32) kutu(yama, c, aci, 1.2 + 3 * r(5), 0.8 + 1.1 * r(6));
+        if (kasiste(q.p, 4.6)) continue;
+        if (y.z) kutu(rogar, c, r(7) * 6, 0.64, 0.64, 1);
+        else if (r(4) < 0.32) kutu(yama, c, aci, 1.2 + 3 * r(5), 0.8 + 1.1 * r(6));
         else if (r(4) < 0.72) kutu(catlak, c, aci + r(7) * 3, 2.4 + 1.8 * r(5), 2 + 1.2 * r(6));
         else kutu(rogar, c, r(7) * 6, 0.64, 0.64, 1);
       }
@@ -548,6 +636,22 @@ function ustuneCiz(
       const o = yn * (g.g / 2 + 0.75),
         x: Nokta = [g.p[0] - s * o, g.p[1] + c * o];
       kutu(hissedilir, x, g.a, GECIT_BOYU, 0.6, 14, 2);
+    }
+  }
+  for (const pr of parcalar) {
+    gec_(pr.ad);
+    for (const k of pr.h ?? []) {
+      const { p, a } = enineYon(k),
+        en = k.g / 100 - 0.8,
+        kay = (u: number): Nokta => [p[0] + Math.cos(k.a) * u, p[1] + Math.sin(k.a) * u];
+      if (k.t === 2) for (const u of CUBUK) kutu(boya, kay(u), a, en, 0.2, 6, 1);
+      // Tumsegin iki rampasinda kisa boyuna cizgiler
+      else if (k.t && !butunGec.some((g) => uzaklik(g.p, p) < 5))
+        for (const yn of [-1, 1])
+          for (let o = 0.5 - en / 2; o < en / 2; o += 1) {
+            const q = kay(yn * (KASIS_BOYU[k.t] / 2 - 0.55));
+            kutu(boya, [q[0] - Math.sin(k.a) * o, q[1] + Math.cos(k.a) * o], k.a, 0.8, 0.45, 4, 1);
+          }
     }
   }
   const metin = new Map<string, THREE.Matrix4[]>(),

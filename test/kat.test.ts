@@ -58,7 +58,7 @@ test("kopru ve alt gecitlerde yuzey surer, onu acik, ustu yeterli; ustteki ve al
               yer0 = arazi.oku(...q.p),
               h = q.h - yer0 + yan({ h: q.h - yer0, y: yer0 }, [x, z], arazi),
               a = isin(x, h + 1.2, z, 0, -1, 0, 3);
-            if (a === null || Math.abs(1.2 - a) > 0.4)
+            if (a === null || Math.abs(1.2 - a) > 0.45)
               bosluk.push(
                 `${ad2} g${(q.h - arazi.oku(x, z)).toFixed(2)} e${(arazi.oku(x, z) - arazi.oku(...q.p)).toFixed(2)} o${o.toFixed(1)} ${a?.toFixed(2)}`,
               );

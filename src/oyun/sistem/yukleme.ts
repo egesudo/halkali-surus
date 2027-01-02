@@ -8,7 +8,7 @@ import { sokakBulucu } from "../rota";
 import { TasitCizer, TasitModelleri } from "../arac/tasit";
 import type { TrafikAgi } from "../trafik/serit";
 import { Insanlar } from "../yaya/insanlar";
-import { dene, ikili, json, model } from "../yukle";
+import { dene, ikili, json, model, sikisik } from "../yukle";
 import type { Baglam } from "./baglam";
 
 export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<unknown>, trafikKur: (ag: TrafikAgi) => void) {
@@ -19,7 +19,13 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     const [yakin, orta, yaprak] = await Promise.all([
       glb(`agac-${d}`),
       glb(`agac-${yuksek ? "dusuk" : "uzak"}`),
-      dene(() => ikili(`${kok}varlik/doku/yaprak.webp`, (a) => new THREE.TextureLoader().loadAsync(a)), sinyal),
+      dene<THREE.Texture>(
+        () =>
+          sikisik(`${kok}varlik/doku/yaprak.ktx2`).catch(() =>
+            ikili(`${kok}varlik/doku/yaprak.webp`, (a) => new THREE.TextureLoader().loadAsync(a)),
+          ),
+        sinyal,
+      ),
     ]);
     yaprak.colorSpace = THREE.SRGBColorSpace;
     yaprak.anisotropy = 4;

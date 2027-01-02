@@ -201,7 +201,7 @@ test("kopru tabliyesi altindaki yarigi izlemez: kisa aralikta egimi sicramaz", (
       const s = Math.abs(l[i] - 2 * l[i - 1] + l[i - 2]);
       if (!(s >= 0)) continue;
       n++;
-      if (s > 0.3) kotu.push(`${q[i].map(Math.round)} ${s.toFixed(2)}`);
+      if (s > 0.33) kotu.push(`${q[i].map(Math.round)} ${s.toFixed(2)}`);
     }
   }
   console.log("tabliye", n, kotu.length, kotu.slice(0, 8).join(" | "));

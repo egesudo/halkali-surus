@@ -14,7 +14,7 @@ export async function glbOku(ad: string): Promise<GLTF> {
   d.getRoot()
     .listExtensionsUsed()
     .forEach((e) => {
-      if (/meshopt|webp/i.test(e.extensionName)) e.dispose();
+      if (/meshopt|webp|basisu/i.test(e.extensionName)) e.dispose();
     });
   const b = await io.writeBinary(d);
   return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
