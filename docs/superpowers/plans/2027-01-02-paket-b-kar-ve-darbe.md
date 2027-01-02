@@ -13,12 +13,12 @@
 
 ## Adımlar
 
-- [ ] 1. **Olay yolu.** `sistem/olaylar.ts` `Olaylar { dinle, yay, dagit }`; `carpma` ve `parcaKoptu`. Ses ve oyun kolu `b.carpma` yoklamasından bu yola geçer. Sınama: sıra, dağıtırken doğan olay sonraya kalır, bırakılan dinleyici çalışmaz.
-- [ ] 2. **Teker başına tutuş.** `zeminTutusu(sinif, islak, kar, buz, ezilme, teker)`. Sınama: biri izde biri karda iki ayrı tutuş; izde direnç düşük; gece izde tutuş, dokunulmamış kardan kötü.
-- [ ] 3. **Kar izi.** `goruntu/kar-izi.ts` (doku ve kaba kopya), `sistem/kar-izi.ts` (kim nereye basar: oyuncu, trafik, yaya, yürüyen oyuncu, önceden geçilmiş şeritler). Kaba kopya ekran kartı olmadan sınanır: dikiş, kayma, kapanma.
-- [ ] 4. **Görünüm.** `islakEkle` yatay malzemelerde izi okur; yoğun karda asfaltın örtüsü 0,50'den 0,86'ya çıkar. Yansıma ve yağ izi aynı örtüyü görür.
-- [ ] 5. **Bozuk teker.** `Hasar.tekerler`: toe, kamber, yay, sönüm; `Arac` okur. Sınama: çarpılmış araç bir yana çeker, küçük düzeltmeyle düz gider, en ağır hasarda sürülür, onarınca düzelir.
-- [ ] 6. **Kopan parçalar.** Modelde parçalar işaretlenir (ön ve arka tampon, kaput, kapılar, aynalar); `Hasar.kopan` bit maskesi; gölgelendirici o parçayı gizler; `Savrulan` bağımsız gövde doğurur (en çok 6, 20 sn).
+- [x] 1. **Olay yolu.** `sistem/olaylar.ts` `Olaylar { dinle, yay, dagit }`; `carpma` ve `parcaKoptu`. Ses ve oyun kolu `b.carpma` yoklamasından bu yola geçer. Sınama: sıra, dağıtırken doğan olay sonraya kalır, bırakılan dinleyici çalışmaz.
+- [x] 2. **Teker başına tutuş.** `zeminTutusu(sinif, islak, kar, buz, ezilme, teker)`. Sınama: biri izde biri karda iki ayrı tutuş; izde direnç düşük; gece izde tutuş, dokunulmamış kardan kötü.
+- [x] 3. **Kar izi.** `goruntu/kar-izi.ts` (doku ve kaba kopya), `sistem/kar-izi.ts` (kim nereye basar: oyuncu, trafik, yaya, yürüyen oyuncu, önceden geçilmiş şeritler). Kaba kopya ekran kartı olmadan sınanır: dikiş, kayma, kapanma.
+- [x] 4. **Görünüm.** `islakEkle` yatay malzemelerde izi okur; yoğun karda asfaltın örtüsü 0,50'den 0,86'ya çıkar. Yansıma ve yağ izi aynı örtüyü görür.
+- [x] 5. **Bozuk teker.** `Hasar.tekerler`: toe, kamber, yay, sönüm; `Arac` okur. Sınama: çarpılmış araç bir yana çeker, küçük düzeltmeyle düz gider, en ağır hasarda sürülür, onarınca düzelir.
+- [x] 6. **Kopan parçalar.** Modelde parçalar işaretlenir (ön ve arka tampon, kaput, kapılar, aynalar); `Hasar.kopan` bit maskesi; gölgelendirici o parçayı gizler; `Savrulan` bağımsız gövde doğurur (en çok 6, 20 sn).
 - [ ] 7. Tam sınama, resimler, rapor, kararlar, birleştirme isteği.
 
 ## Gözden geçirirken bakılacaklar

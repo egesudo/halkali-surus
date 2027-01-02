@@ -19,7 +19,7 @@ const HEDEF: Record<Seviye, { opak: number; teker: number; hata: number }> = {
 };
 /** Oyuncunun ana araci hep yakindan gorunur: daha cok ucgen alir. */
 const BUTCE: Record<string, Partial<Record<Seviye, { opak: number; teker: number }>>> = {
-  deville: { yuksek: { opak: 62000, teker: 6500 }, dusuk: { opak: 15000, teker: 1100 }, uzak: { opak: 2400, teker: 72 } },
+  deville: { yuksek: { opak: 56000, teker: 6500 }, dusuk: { opak: 14600, teker: 1100 }, uzak: { opak: 1550, teker: 72 } },
 };
 interface Yigin {
   p: number[];

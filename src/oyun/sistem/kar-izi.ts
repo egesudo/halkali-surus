@@ -37,29 +37,31 @@ export function kirp(
 }
 /** Seritlerin duz parcalari, kareye gore dizinli: pencereye giren yola gecmis araclarin izi basilir. */
 export class SeritIzleri {
-  private kare = new Map<string, [hat: Hat, i: number][]>();
+  /** Karede: parcanin sira numarasi. */ private kare = new Map<number, number[]>();
+  private parca: [hat: Hat, i: number][] = [];
   constructor(hatlar: readonly Hat[]) {
     for (const h of hatlar)
-      for (let i = 1; i < h.x.length; i++)
+      for (let i = 1; i < h.x.length; i++) {
+        const no = this.parca.push([h, i]) - 1;
         for (let a = this.no(Math.min(h.x[i - 1], h.x[i]) - 1); a <= this.no(Math.max(h.x[i - 1], h.x[i]) + 1); a++)
           for (let b = this.no(Math.min(h.z[i - 1], h.z[i]) - 1); b <= this.no(Math.max(h.z[i - 1], h.z[i]) + 1); b++) {
-            const k = `${a},${b}`,
-              l = this.kare.get(k);
-            if (l) l.push([h, i]);
-            else this.kare.set(k, [[h, i]]);
+            const l = this.kare.get(a * 4096 + b);
+            if (l) l.push(no);
+            else this.kare.set(a * 4096 + b, [no]);
           }
+      }
   }
   private no(a: number) {
     return Math.floor(a / KARE);
   }
   bas(e: EzikHaritasi, d: Dikdortgen, kot: number) {
-    const gorulen = new Set<string>();
+    const gorulen = new Set<number>();
     for (let a = this.no(d[0]); a <= this.no(d[2]); a++)
       for (let b = this.no(d[1]); b <= this.no(d[3]); b++)
-        for (const [h, i] of this.kare.get(`${a},${b}`) ?? []) {
-          const ad = `${h.tur}${h.no}-${h.kavsak}-${i}`;
-          if (gorulen.has(ad) || Math.abs(h.y[i] - kot) > KAT) continue;
-          gorulen.add(ad);
+        for (const no of this.kare.get(a * 4096 + b) ?? []) {
+          const [h, i] = this.parca[no];
+          if (gorulen.has(no) || Math.abs(h.y[i] - kot) > KAT) continue;
+          gorulen.add(no);
           const dx = h.x[i] - h.x[i - 1],
             dz = h.z[i] - h.z[i - 1],
             L = Math.hypot(dx, dz);

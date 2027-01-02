@@ -315,3 +315,15 @@ Ayrıntı ve sayılar: `docs/rapor-paket-a.md`.
 - Yakın aracın ve ağaç gövdesinin gölgesi orta ayrıntıdan düşer — gölgede fark görünmüyor, araç başına 42 bin yerine 7 bin üçgen
 - Tabela atlası, karo birleştirme ve saklanan gölge haritası yapılmadı — eleme sonrası kalan kazanç 6–8 çizim, buna karşı yeni doku ve bellek yönetimi gerekir — yanlışsa Paket D'de dokular elden geçerken eklenir
 - Yeni gelen karonun ağları karede ikişer yüklenir, görünmeseler de — köşeyi dönünce hepsi birden yüklenip kare donmasın
+
+## Yeni nesil, Paket B (kar ve darbe)
+
+Ayrıntı: `docs/rapor-paket-b.md`.
+
+- Olay yolundan yalnız dinleyeni olan olaylar geçer (çarpma, kopan parça); vites ve zemin olayları Paket C'de kullanılacaksa eklenir — dinleyensiz olay ölü koddur — yanlışsa tek satır eklenir
+- Teker kendi izini okumaz, gidiş yönünde yarım metre ileri bakar — yoksa ön teker hep ezilmiş karda sanır — yanlışsa yalnız ön tekerin tutuşu değişir
+- İz, oyuncudan 4 m'den çok alçak ya da yüksek yolda görünmez — alt ve üst geçit aynı haritayı paylaşır — yanlışsa çok dik yokuşun uzağında iz silik kalır
+- Kopan parça ilk 0,7 saniye yalnız yere çarpar — aracın içinde doğduğu için fırlardı — yanlışsa o an bir araca değmeden geçer
+- Yalnız DeVille'in parçaları ayrıldı — oyuncunun ana aracı, yakından görünen o; tasarım da önce onu istiyor — yanlışsa aynı araçla ötekiler de ayrılır
+- Kapı kopunca aynası da gider — ayna kapıya bağlı
+- Ayrı kar katmanı (kabarık kar) yapılmadı — tasarım önce bu halin canlıda beğenilmesini istiyor

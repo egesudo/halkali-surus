@@ -19,7 +19,8 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Çarpışma: ezilen ve çizilen kaporta, kıvılcım, lastik izi ve dumanı, savrulan konteyner ve kasalar
 - Sokak: 24 tür dükkân, tabela ve apartman levhaları, hız ve park levhaları, ilan panoları, şantiyeler (adlar uydurma)
 - İnsan: ikili yürüyen, durakta bekleyen, dükkâna giren, yağmurda şemsiye açan; kaçan, çarpılınca düşüp kalkan yayalar
-- Mevsim: dört mevsim, kar ve buz; otomatikte gerçek takvimi izler
+- Mevsim: dört mevsim, kar ve buz; otomatikte gerçek takvimi izler. Karda teker ve ayak izi kalır, iz tutuşu değiştirir
+- Hasar: ezik, yamulan teker, kopan parça; R onarır
 - Keşif defteri (K): görülen yerler, yaşanan anlar, fotoğraflar (P)
 - Trafik: şerit değiştirme, yeşil dalga, saate ve sokağa göre yoğunluk; ayarlarda Sakin, Normal, Yoğun
 - Işık: gerçek güneş ve ay yolu, hava durumu, ıslak yolda yansıma, iki katlı gölge, sokak lambaları
