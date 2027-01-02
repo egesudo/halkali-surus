@@ -5,12 +5,19 @@ import type { Arac } from "../fizik/arac";
 import { carpmaYerel, Hasar } from "../arac/hasar";
 import { KopanParcalar } from "../arac/kopan";
 import { AYARLAR } from "../goruntu/kalite";
-import { LastikIzi } from "../arac/lastik-izi";
+import { IZ, LastikIzi } from "../arac/lastik-izi";
 import { Parcacik, TUR } from "../goruntu/parcacik";
 import { Savrulan } from "../arac/savrulan";
 import type { Kimlik } from "../arac/tasit";
 import { TASITLAR } from "../arac/tasitlar";
 import type { Baglam } from "./baglam";
+
+/** Camurun tekere dolmasi ve asfaltta silinmesi icin gereken yol, m. */
+const DOLMA = 7,
+  SILINME = 34;
+/** Tekerin tasidigi toprak, 0-1: toprakta dolar (yas toprak daha cok yapisir), asfaltta yolla azalir. */
+export const camurla = (c: number, yol: number, toprakta: boolean, islak: number) =>
+  toprakta ? Math.min(0.55 + 0.45 * islak, Math.max(c, 0) + yol / DOLMA) : c * Math.exp(-yol / SILINME);
 
 const r = (a = 1) => (Math.random() - 0.5) * 2 * a;
 interface Darbe {
@@ -30,6 +37,7 @@ export class EtkiSistemi {
   private oran: number;
   private v = new THREE.Vector3();
   private surtunen = 0;
+  /** Her tekerin tasidigi toprak. */ readonly camur = [0, 0, 0, 0, 0, 0];
   constructor(private b: Baglam) {
     this.oran = Math.min(1, AYARLAR[b.secici.basamak].damla / 3600);
     this.parcacik = new Parcacik(Math.round(160 + 540 * this.oran));
@@ -200,7 +208,13 @@ export class EtkiSistemi {
           sert = t.tutus > 0.62,
           kuru = 1 - hava.islak;
         const g = Math.min(1, kay * 0.55);
-        this.iz.cek(i, yer, yon, 0.17, sert && v > 1.5 ? g * (0.2 + 0.6 * kuru) : 0);
+        const yanik = sert && v > 1.5 ? g * (0.2 + 0.6 * kuru) : 0,
+          // Kar altinda ne toprak tasinir ne ezik gorunur: orada kar izi vardir
+          acik = t.temas && v > 0.4 ? 1 - Math.min(1, hava.ortu * 3) : 0;
+        if (acik) this.camur[i] = camurla(this.camur[i], v * dt, !sert, hava.islak);
+        if (yanik > 0.05 || !acik) this.iz.cek(i, yer, yon, 0.17, yanik);
+        else if (sert) this.iz.cek(i, yer, yon, 0.17, this.camur[i] * 0.72, IZ.camur);
+        else this.iz.cek(i, yer, yon, 0.18, 0.5, IZ.ezik);
         for (let n = sert && kuru > 0.5 && g > 0.15 ? this.kac(`d${i}`, 46 * g, dt) : 0; n > 0; n--)
           P.at(
             TUR.duman,
@@ -249,6 +263,7 @@ export class EtkiSistemi {
       });
     } else if (!arac) {
       this.darbe = undefined;
+      this.camur.fill(0);
       for (let i = 0; i < 4; i++) this.iz.cek(i, oy.konum, oy.konum, 0, 0);
     }
     if (hava.islak > 0.3 && trafik && dt > 0)
