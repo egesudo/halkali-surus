@@ -53,7 +53,8 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
     if (dis.lengthSq() < 1e-4) dis.set(0, 1, 0);
     dis.normalize();
     // Servinin surgunu tepede de yukari bakar, yatik yaprak tabagi olusmaz
-    const yuz = a.dik ? new THREE.Vector3(dis.x, dis.y * 0.15, dis.z).normalize() : dis;
+    const don = r(10) * Math.PI * 2,
+      yuz = a.dik ? new THREE.Vector3(dis.x + Math.cos(don) * 0.25, dis.y * 0.1, dis.z + Math.sin(don) * 0.25).normalize() : dis;
     // Yuz disari bakar ama her biri baska egik: hangi yonden bakilsa dolu gorunur
     q.setFromUnitVectors(
       Z,

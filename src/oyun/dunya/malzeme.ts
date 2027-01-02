@@ -155,7 +155,7 @@ export function bosMalzemeler(): Malzemeler {
     dokme: d(0x9a9891),
     kaucuk: d(0xffffff, 0.95),
     citle: d(0x2d3133, 0.6, { side: THREE.DoubleSide }),
-    toprak: d(0x8d7a5f),
+    toprak: d(0x66533f),
     saha: d(0x4f7f56),
     su: d(0x35525a, 0.1),
     boya: d(0xe4e2d8, 0.7, cik),
@@ -405,13 +405,14 @@ c=mix(c,vec3(l)*.42,smoothstep(.64,.80,fb(p*.55+9.))*.5);diffuseColor.rgb=c;}`,
   ekle(
     S("toprak"),
     "toprak",
-    "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),n=smoothstep(.45,.65,fb(p*.23+31.)),i=gr(p*vec2(47.,9.))*.5+gr(p*vec2(8.,53.))*.5;diffuseColor.rgb*=(.44+.30*(b*1.1+o*.7))*mix(1.05,.72,n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.056,.030)*(.55+.9*i),smoothstep(.30,.56,fb(p*.19+8.))*(.45+.4*smoothstep(.40,.62,i)));vec2 h=cakil(p,.06+.20*(1.-n),19.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.15,.125)*h.y,h.x*.8);}",
+    "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),n=smoothstep(.45,.65,fb(p*.23+31.)),i=gr(p*vec2(47.,9.))*.5+gr(p*vec2(8.,53.))*.5;diffuseColor.rgb*=(.44+.30*(b*1.1+o*.7))*mix(1.05,.72,n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.046,.028,.015)*(.5+1.*i),smoothstep(.30,.56,fb(p*.19+8.))*(.45+.4*smoothstep(.40,.62,i)));vec2 h=cakil(p,.06+.20*(1.-n),19.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.088,.072)*h.y,h.x*.7);float y=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;diffuseColor.rgb=mix(diffuseColor.rgb,cimRengi(p)*(.45+1.1*y),smoothstep(.54,.66,fb(p*.27+51.)*.8+y*.2)*.8);}",
+    CIM_GLSL,
   );
   // Bos arsa: kuru ot, toprak ve moloz lekeleri
   ekle(
     S("arsa"),
     "arsa",
-    "{vec2 p=vDunya.xz;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),a=fb(p*.11+20.),b=fb(p*.6+3.),t=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;vec3 c=mix(cimRengi(p),vec3(.20,.17,.085),.45)*(.5+1.6*l+.55*t);diffuseColor.rgb=mix(vec3(l)*vec3(1.12,1.,.82),diffuseColor.rgb,.3)*(.95+.5*b);diffuseColor.rgb=mix(diffuseColor.rgb,c,smoothstep(.40,.58,a*.65+b*.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.19,.175)*(.5+.8*t),smoothstep(.66,.80,fb(p*.27+90.)+.1*t-.05)*.6);vec2 h=cakil(p,.12+.35*smoothstep(.58,.76,fb(p*.27+90.)),15.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.245,.215)*h.y,h.x);}",
+    "{vec2 p=vDunya.xz;float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),a=fb(p*.11+20.),b=fb(p*.6+3.),t=gr(p*vec2(31.,27.))*.6+gr(p*vec2(83.,71.))*.4;vec3 c=mix(cimRengi(p),vec3(.20,.17,.085),.45)*(.5+1.6*l+.55*t);diffuseColor.rgb=mix(vec3(l)*vec3(1.12,1.,.82),diffuseColor.rgb,.3)*(.68+.42*b);diffuseColor.rgb=mix(diffuseColor.rgb,c,smoothstep(.36,.54,a*.65+b*.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.19,.175)*(.5+.8*t),smoothstep(.66,.80,fb(p*.27+90.)+.1*t-.05)*.6);vec2 h=cakil(p,.12+.35*smoothstep(.58,.76,fb(p*.27+90.)),15.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.245,.215)*h.y,h.x);}",
     CIM_GLSL,
   );
   // Kaucuk: buyuk, yumusak kenarli renk adalari

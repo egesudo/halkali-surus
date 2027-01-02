@@ -34,13 +34,14 @@ export function ormanPlani(
           c = r(3),
           cins =
             a.orman === 2
-              ? kenar < 5
-                ? c < 0.42
+              ? // Yola bakan yuz: onde tek tuk genis yaprakli, hemen ardinda servi duvari
+                kenar < 5
+                ? c < 0.3
                   ? CINS.genis
-                  : c < 0.62
+                  : c < 0.42
                     ? CINS.cali
                     : CINS.servi
-                : c < 0.74
+                : c < (kenar < 14 ? 0.94 : 0.78)
                   ? CINS.servi
                   : c < 0.95
                     ? CINS.cam
@@ -56,7 +57,7 @@ export function ormanPlani(
         const b = r(4);
         l.push(
           cins === CINS.servi
-            ? [q[0], q[1], 0.86 + b * 0.4, r(5) * 6.28, cins, 0.92 + r(6) * 0.42]
+            ? [q[0], q[1], 0.92 + b * 0.42, r(5) * 6.28, cins, 0.98 + r(6) * 0.4]
             : cins === CINS.cam
               ? [q[0], q[1], 1.15 + b * 0.5, r(5) * 6.28, cins, 1.25 + r(6) * 0.35]
               : [q[0], q[1], (cins === CINS.cali ? 0.75 : 0.95) + b * 0.6, r(5) * 6.28, cins],

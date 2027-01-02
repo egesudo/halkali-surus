@@ -83,7 +83,9 @@ export class Aynalar {
           type: THREE.HalfFloatType,
           samples: 4,
         }),
-        g = new THREE.PlaneGeometry(a.en, a.boy).rotateY(Math.PI),
+        g = (a.parca ? new THREE.CircleGeometry(0.5, 32).scale(a.en, a.boy, 1) : new THREE.PlaneGeometry(a.en, a.boy)).rotateY(
+          Math.PI,
+        ),
         uv = g.attributes.uv,
         k = new THREE.PerspectiveCamera();
       // Dokunun sagi aracin solu: ayna goruntusu
