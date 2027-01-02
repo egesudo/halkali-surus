@@ -7,15 +7,18 @@ import { bloklar, ortenKur, type OrtenVerisi } from "./orten";
 import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { noktalar, PARCA, type Parca, type Temel } from "../../ortak/bicim";
 import { Arazi, araziCoz, KENAR } from "../../ortak/arazi";
+import { elleAlanda } from "../../ortak/elle";
 import { icinde, sabitRastgele, type Nokta } from "../../ortak/geo";
 import { doluluk, yayaAgi, type YayaAgi } from "../yaya/yuruyus";
 import { binaCarpisma } from "./bina";
 import { donatiKur } from "./donati";
 import { esyaPlani, type EsyaPlani } from "./esya";
+import { elleKur } from "./elle/kur";
+import { elleMesh } from "./elle/mesh";
 import { odaAcisi, odaCiz, odaKur, odaYeri } from "./ic-mekan";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
-import { parkPlani, type ParkPlani } from "../arac/park";
+import { parkPlani, type ParkPlani, parkTarafi, SERIT_KAYMA } from "../arac/park";
 import { avlular, banklar, duraklar, kapilar } from "../yaya/ugrak";
 import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
@@ -47,7 +50,11 @@ export interface ParcaVerisi {
   duvar: { kose: Float32Array; sira: Uint32Array };
   esya: EsyaPlani;
   yasam: YasamPlani;
-  sokaklar: { ad: string; p: Nokta[] }[];
+  /** bos: tek yana park edilen tek yonlu sokakta bos seridin ortasi, yolun yonune gore saga arti. */ sokaklar: {
+    ad: string;
+    p: Nokta[];
+    bos?: number;
+  }[];
   yaya: Pick<YayaAgi, "dugum" | "gecit" | "ugrak">;
 }
 
@@ -188,15 +195,22 @@ export class ParcaKurucu {
       otopark = this.otopark.filter((q) =>
         q.some(([x, z]) => x > X - 200 && x < X + PARCA + 200 && z > Z - 200 && z < Z + PARCA + 200),
       ),
-      icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]);
-    for (const o of donatiKur(p, this.temel, planlar, esya, yol, icerde, arac, this.m)) yol.gorsel.add(o);
+      icerde = icerdeMi([...planlar.map((b) => b.ust), ...yanBina.map((b) => b.zemin)]),
+      burada = ([x, z]: Nokta) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA,
+      /** Elle modellenen kavsaga kendiliginden levha, donati konmaz. */ kapali = (q: Nokta) => elleAlanda(q) || icerde(q);
+    const elle = elleKur(planlar, yol.yukseklik, burada);
+    esya.engeller.push(...elle.engeller);
+    esya.agac.push(...elle.agac);
+    esya.direk.push(...elle.direk);
+    if (elle.yapi) for (const o of elleMesh(elle.yapi, this.m)) yol.gorsel.add(o);
+    for (const o of donatiKur(p, this.temel, planlar, esya, yol, kapali, arac, this.m)) yol.gorsel.add(o);
     const yasam = yasamPlani({
       parca: p,
       binalar: planlar,
       esya,
       otopark,
       meydan: this.meydan,
-      burada: ([x, z]) => x >= X && x < X + PARCA && z >= Z && z < Z + PARCA,
+      burada,
       asfaltta: yol.asfaltta,
       kot: yol.kot,
       yukseklik: yol.yukseklik,
@@ -204,6 +218,7 @@ export class ParcaKurucu {
       arac,
     });
     esya.engeller.push(...yasam.engeller);
+    yasam.oturak.push(...elle.oturak);
     const cay = banklar(yasam.oturak, "kahve");
     yasam.oturak.push(...simge.oturak);
     const durakta: number[] = [];
@@ -232,11 +247,11 @@ export class ParcaKurucu {
             yol.gorsel.add(k);
           }
       }
-    const bulvar = bulvarKur(p, yol, icerde, this.m, esya.engeller, esya.agac);
+    const bulvar = bulvarKur(p, yol, kapali, this.m, esya.engeller, esya.agac);
     for (const o of bulvar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...bulvar.engeller);
     esya.direk.push(...bulvar.direk);
-    const levhalar = levhaKur(p, yol, icerde, arac, this.m, esya.engeller);
+    const levhalar = levhaKur(p, yol, kapali, arac, this.m, esya.engeller);
     for (const o of levhalar.mesh) yol.gorsel.add(o);
     esya.engeller.push(...levhalar.engeller);
     const ag = yayaAgi([p], { asfaltta: yol.asfaltta, dolu: doluluk([...planlar, ...yanBina], esya.engeller) }, [
@@ -284,10 +299,15 @@ export class ParcaKurucu {
       planlar,
       orten: ortenKur(planlar, ...(ad.split("_").map(Number) as [number, number]), yol.yuzey),
       park,
-      duvar: duvarEkle(binaCarpisma(planlar), simge.duvar),
+      duvar: duvarEkle(duvarEkle(binaCarpisma(planlar), simge.duvar), elle.duvar),
       esya,
       yasam,
-      sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })),
+      sokaklar: p.y
+        .filter((y) => y.ad !== undefined && y.s <= 5)
+        .map((y) => {
+          const t = y.t ? parkTarafi({ i: y.i, s: y.s, t: true, g: y.g / 10, k: y.k ?? 0 }) : 0;
+          return { ad: this.temel.adlar[y.ad!], p: noktalar(y.p), ...(Math.abs(t) === 1 && { bos: -t * SERIT_KAYMA }) };
+        }),
       yaya: { dugum: ag.dugum, gecit: ag.gecit, ugrak: ag.ugrak },
     };
   }

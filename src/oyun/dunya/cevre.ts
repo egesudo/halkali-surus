@@ -25,13 +25,14 @@ import { kotOku, TAS_YOL, yolSinifi } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
 export function seritYeri(
-  sokaklar: { p: Nokta[] }[],
+  sokaklar: { p: Nokta[]; bos?: number }[],
   kot: (x: number, z: number) => number,
   x: number,
   z: number,
   yon: number,
 ): { x: number; z: number; yon: number } {
   let e = Infinity,
+    bos: number | undefined,
     r = { x, z, yon };
   for (const s of sokaklar)
     for (let i = 1; i < s.p.length; i++) {
@@ -48,8 +49,11 @@ export function seritYeri(
       if (d >= e) continue;
       e = d;
       const y = Math.atan2(dx, dz);
-      r = { x: px, z: pz, yon: Math.cos(y - yon) < 0 ? y + Math.PI : y };
+      bos = s.bos;
+      r = { x: px, z: pz, yon: bos === undefined && Math.cos(y - yon) < 0 ? y + Math.PI : y };
     }
+  // Bir yaninda arac duran tek yonlu sokak: bos seride, yolun yonunde
+  if (bos !== undefined) return { x: r.x - Math.cos(r.yon) * bos, z: r.z + Math.sin(r.yon) * bos, yon: r.yon };
   const c = -Math.cos(r.yon),
     n = Math.sin(r.yon),
     acik = (i: 1 | -1) => {
@@ -606,7 +610,7 @@ export class Cevre {
     this.binalar.guncelle(k, yakin, hepsi); // Uzaktaki yol cizgisi ve yama gozle secilmez
     for (const y of this.parcalar.values())
       for (const o of y.grup.children)
-        if (!o.userData.zemin) {
+        if (!o.userData.zemin && !o.userData.hep) {
           const b = (o as THREE.InstancedMesh).isInstancedMesh
             ? (o as THREE.InstancedMesh).boundingSphere
             : (o as THREE.Mesh).geometry.boundingSphere;

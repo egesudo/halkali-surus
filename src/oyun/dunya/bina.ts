@@ -21,7 +21,7 @@ const GIRINTI = 0.12,
 const KAPATMA = [0xf2f2ef, 0x8a6244, 0xb9c3c8, 0xdcd2b8, 0x6f7c86].map((c) => new THREE.Color(c));
 const TENTE = [0x9c2a24, 0x1f5c3a, 0x274c84, 0xb0752a, 0x6d2b4d];
 
-class Yuzey {
+export class Yuzey {
   k: number[] = [];
   n: number[] = [];
   uv: number[] = [];
@@ -419,6 +419,7 @@ export function yakinParcala(planlar: BinaPlani[]) {
   };
   let kot0 = 0;
   for (const p of planlar) {
+    if (p.elle) continue;
     kot0 = p.kot0;
     const bas = [siva.k.length, kiremit.k.length];
     const r = (t: number) => sabitRastgele(p.i, t),
@@ -702,6 +703,7 @@ export function uzakParcala(planlar: BinaPlani[]) {
   const cephe = new Yuzey(),
     kiremit = new Yuzey();
   for (const p of planlar) {
+    if (p.elle) continue;
     const r = new THREE.Color(p.renk),
       subasman = new THREE.Color(0x8d8a84).lerp(r, 0.25),
       bas = [cephe.k.length, kiremit.k.length],

@@ -21,7 +21,7 @@ export interface ZeminParcasi {
   w: CizgiKaydi[];
 }
 export interface Yuzey {
-  /** sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi. */ t: AlanTuru | "sert" | "bakimli";
+  /** sert: okul, carsi, sanayi avlusu; bakimli: site ve kampus bahcesi; kaldirim, asfalt, arsa: elle olculen yer (elle.json). */ t: AlanTuru | "sert" | "bakimli" | "kaldirim" | "asfalt" | "arsa";
   p: Nokta[];
   /** Cevresi duvar ve parmaklikla cevrili. */ cit?: boolean;
   /** Donatimli alan, bkz. bicim.ts SahaTuru. */ o?: SahaTuru;
@@ -169,10 +169,10 @@ export function gecitler(yollar: Yol[], isaretli: Nokta[]): Gecit[] {
 }
 
 /** Binaya 80 cm'den yakin gecen yolu butun boyunca daraltir (en cok ucte bir); yerel disler olusmaz. */
-export function daralt(yollar: Yol[], binalar: Bina[]): Yol[] {
+export function daralt(yollar: Yol[], binalar: Bina[], sabit: number[] = []): Yol[] {
   const k = new Kenarlar(binalar.filter((b) => !b.taban).map((b) => cev(b.p)));
   return yollar.map((y) => {
-    if (y.sinif > SURULEBILIR || y.y.some((h) => Math.abs(h) > 0.05)) return y;
+    if (y.sinif > SURULEBILIR || sabit.includes(y.kimlik) || y.y.some((h) => Math.abs(h) > 0.05)) return y;
     let e = Infinity;
     for (let i = 1; i < y.p.length; i++) {
       const u = uzaklik(y.p[i - 1], y.p[i]),
@@ -391,7 +391,7 @@ export function zeminKur(
       let A = birlestir(
         seritler(arac, (y) => y.g / 2),
         al
-          .filter((a) => a.t === "otopark")
+          .filter((a) => a.t === "otopark" || a.t === "asfalt")
           .map((a) => cev(a.p))
           .flatMap((p) => birlestir([p])),
       );
@@ -423,6 +423,7 @@ export function zeminKur(
           tas,
           seritler(arac, (y) => (KALDIRIM[y.sinif] ? y.g / 2 + KALDIRIM[y.sinif] : 0)),
           kose,
+          al.filter((a) => a.t === "kaldirim").flatMap((a) => birlestir([cev(a.p)])),
         ),
         yaya = cikar(
           seritler(
@@ -443,6 +444,7 @@ export function zeminKur(
           a.t === "yesil" && meydanlar.some((m) => Math.abs(alan(a.p)) < Math.abs(alan(m.p)) / 2 && icinde(ortalama(a.p), m.p));
       const alt: [ZeminTuru, Yollar][] = [];
       for (const [m, p] of [
+        ["arsa", tur("arsa")],
         ["su", tur("su")],
         ["saha", tur("saha")],
         // Oyun parkinin zemini renkli kaucuk

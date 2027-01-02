@@ -1,6 +1,7 @@
 // Park etmis tasitlarin yeri: sokak kenari, hizmet yollari ve otoparklar. Harita araci serit kaydirmak, isci yerlestirmek icin kullanir.
 import { noktalar, type GecitKaydi, type Kavsak, type NoktaKaydi, type YolParcasi } from "../../ortak/bicim";
 import { icinde, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { koseden, KARADUT_YOL, PARK_EDEN, SOKAK } from "../../ortak/elle";
 import { boy, ornekle } from "../dunya/serit";
 
 export const PARK_TURLERI = ["sedan", "hatchback", "kamyonet", "minibus", "taksi", "motosiklet"] as const;
@@ -16,6 +17,7 @@ const AGIRLIK = [40, 36, 8, 5, 2, 9],
 /** 1: sagi, -1: solu, 2: iki yani, 0: park yok. Dar ara sokakta tek yana park edilir, gidis gelis obur yana kayar. */
 export function parkTarafi(y: { i: number; s: number; t: boolean; g: number; k: number }): -1 | 0 | 1 | 2 {
   if (y.k || (y.s !== 4 && y.s !== 5)) return 0;
+  if (y.i === KARADUT_YOL) return 1;
   const r = sabitRastgele(y.i, 71);
   if (y.s === 5) return r < 0.7 ? 2 : 0;
   if (Math.round(y.g * 10) < 59) return 0;
@@ -94,6 +96,14 @@ export function parkPlani(g: ParkGirdisi): ParkPlani {
     ekle = (x: number, z: number, a: number, t: number, r: (n: number) => number) => {
       arac.push(+x.toFixed(2), +z.toFixed(2), +a.toFixed(3), t, +r(4).toFixed(3), Math.floor(r(5) * 120));
     };
+  // Elle modellenen sokakta tasitlar fotograftaki yerinde durur, sonra bosluklar dolar
+  for (const [s, t, renk, no] of PARK_EDEN) {
+    const [x, z] = koseden(s, -2.75),
+      yon = Math.atan2(-SOKAK[0], -SOKAK[1]);
+    if (x < g.kutu[0] || x >= g.kutu[2] || z < g.kutu[1] || z >= g.kutu[3]) continue;
+    arac.push(+x.toFixed(2), +z.toFixed(2), +yon.toFixed(3), t, renk, no);
+    var_.push([x, z, OLCU[t][0] / 2 - 0.4]);
+  }
   const kav = g.kavsak.map((k) => [k.p[0] / 10, k.p[1] / 10, k.r / 10 + 6.5] as const),
     gec = g.gecit.map((c) => [c.p[0] / 100, c.p[1] / 100] as const),
     dur = g.nokta.filter((n) => n.t === "durak" || n.t === "isik").map((n) => [n.p[0] / 10, n.p[1] / 10] as const);

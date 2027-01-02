@@ -4,6 +4,7 @@ import type { Oda } from "./ic-mekan";
 import { noktalar, type BinaKaydi, type BinaTuru } from "../../ortak/bicim";
 import { sinifi, tohum, type Sinif } from "../../ortak/sinif";
 import { alan, icinde, ortalama, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { ellePlani, type EllePlani } from "./elle/plan";
 import { agirlikli, gorunum, KURALLAR, type BalkonTuru } from "./cephe/kural";
 
 export type AciklikTuru = "pencere" | "kapi" | "kucuk" | "vitrin" | "giris" | "bodrum" | "fabrika";
@@ -86,6 +87,7 @@ export interface BinaPlani {
   /** Yerden yuksekte kalan dukkan kapilarinin basamaklari. */ dukkanBasamak?: Basamak[];
   /** Icine girilen dukkanlari. */ odalar?: Oda[];
   cati: "kiremit" | "teras";
+  /** Fotograftan elle modellenir: cephesini elle/binalar.ts cizer. */ elle?: true;
 }
 
 export const CAMI_RENGI = 0xd8ceb8;
@@ -122,7 +124,8 @@ export function binaPlani(
 
   const planlar = b.map((k) => {
     const r = (t: number) => sabitRastgele(k.i, t),
-      h = k.h / 10,
+      el: EllePlani | undefined = ellePlani(k.i, arazi),
+      h = el?.h ?? k.h / 10,
       taban = (k.a ?? 0) / 10,
       sinif = sinifi(k.t, k.c),
       R = KURALLAR[sinif],
@@ -132,8 +135,8 @@ export function binaPlani(
     // Dis yon (-uz, ux) olsun diye halka yonu sabitlenir
     let ust = noktalar(k.p).filter((q, i, l) => uzaklik(q, l[(i + 1) % l.length]) > 0.05);
     if (alan(ust) > 0) ust = ust.reverse();
-    const zeminH = taban ? 0 : hol ? h : Math.min(R.zeminH, h),
-      kat = Math.max(1, Math.round((h - taban - zeminH) / KAT) + (zeminH ? 1 : 0)),
+    const zeminH = el ? el.zeminH : taban ? 0 : hol ? h : Math.min(R.zeminH, h),
+      kat = el ? el.kat : Math.max(1, Math.round((h - taban - zeminH) / KAT) + (zeminH ? 1 : 0)),
       katH = kat > 1 ? (h - taban - zeminH) / (kat - 1) : h - taban;
     const konut = k.t === "konut",
       cepheler: Cephe[] = ust.map((a, i) => {
@@ -171,7 +174,8 @@ export function binaPlani(
         } as Cephe;
       });
     const buyukAlan = Math.abs(alan(ust)) > 55;
-    if (konut && kat >= 3 && !taban && buyukAlan && st(8) < R.cikma)
+    if (el) for (const c of cepheler) c.iceri = el.iceri(c.d);
+    else if (konut && kat >= 3 && !taban && buyukAlan && st(8) < R.cikma)
       for (const c of cepheler) if (c.tur === "sokak" && c.L > 5) c.iceri = CIKMA;
     let zemin = ust.map((q, i) => {
       const s = cepheler[(i + ust.length - 1) % ust.length],
@@ -183,16 +187,16 @@ export function binaPlani(
       cepheler.forEach((c) => (c.iceri = 0));
     }
 
-    const dukkan = !!k.s && kat > 1 && cepheler.some((c) => c.tur === "sokak"),
+    const dukkan = el ? el.dukkan : !!k.s && kat > 1 && cepheler.some((c) => c.tur === "sokak"),
       kalip = Math.floor(st(1) * 3),
       B = R.balkon,
       balkonTuru: BalkonTuru = B ? agirlikli(B.tur, st(2)) : "demir",
       genis = R.genis && st(3) < 0.45 ? R.genis : R.pencere[0];
-    if (R.boyasiz && !taban)
+    if (R.boyasiz && !taban && !el)
       cepheler.forEach((c, i) => {
         if (c.tur !== "sokak" && r(60 + (c.tur === "arka" ? 0 : i)) < R.boyasiz) c.boyasiz = r(59) < 0.3 ? 2 : 1;
       });
-    const kot0 = girisKotu(zemin, cepheler, arazi),
+    const kot0 = el ? el.kot0 : girisKotu(zemin, cepheler, arazi),
       /** Cephenin onundeki zeminin giris kotuna gore yuksekligi. */
       yer = (c: Cephe, x: number, o = 0.5) => {
         const u = o - c.iceri;
@@ -332,6 +336,14 @@ export function binaPlani(
           if (yer(c, mrk(j)) < y0 - 0.25) ekle("bodrum", mrk(j), konut ? 1.2 : 1.6, y0, y0 + 1.15, -f);
         }
     });
+    if (el) {
+      basamak = undefined;
+      for (const c of cepheler) {
+        c.acikliklar = el.acikliklar(c.d, c.L);
+        c.balkonlar = [];
+        c.n = 0;
+      }
+    }
     if (k.t === "cami")
       cepheler.forEach((c) => {
         c.n = 0;
@@ -360,7 +372,8 @@ export function binaPlani(
       ...(dukkan && k.ad && { dukkanAdlari: k.ad }),
       ...(k.kad && { ad: k.kad }),
       ...(basamak && k.t !== "cami" ? { basamak } : {}),
-      cati: ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
+      ...(el && { elle: true as const }),
+      cati: el ? "teras" : ust.length === 4 && konut && (kat > 1 || sinif === "tekKat") && st(7) < R.kiremit ? "kiremit" : "teras",
     } satisfies BinaPlani as BinaPlani;
     for (const d of dukkanlari(son)) {
       const x = kapiX(d),

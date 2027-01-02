@@ -9,6 +9,7 @@ import { ozAd, type YerKaydi } from "../src/ortak/yer";
 import { yakinParcala } from "../src/oyun/dunya/bina";
 import type { BinaPlani } from "../src/oyun/dunya/plan";
 import { bolge } from "./bolge";
+import { ELLE } from "../src/ortak/elle";
 
 /** Cephedeki tabelalarin turleri, kurulus sirasiyla. */
 const tabelalar = (p: BinaPlani) => (yakinParcala([p]).T.get("tabela")?.c ?? []).map((c) => TABELALAR[Math.round(c.r * 255)][2]);
@@ -84,7 +85,8 @@ test("haritada: turu bilinen dukkanli bina en az 450, pastane yerinde, zincir ad
   expect(s.get(1177566516)?.[0]).toBe(tur("pastane"));
   const y = JSON.parse(readFileSync(`${K}yerler.json`, "utf8")) as YerKaydi[];
   for (const q of y) expect(s.get(q.b)).toContain(q.t);
-  expect(y.filter((q) => zincirMi(q.ad ?? ""))).toEqual([]);
+  // Gercek marka adi yalniz elle modellenen kavsaktaki binada
+  expect(y.filter((q) => zincirMi(q.ad ?? "")).map((q) => q.b)).toEqual([ELLE.sok]);
   expect(y.find((q) => q.b === 1177566516)).toEqual({ t: tur("pastane"), b: 1177566516, k: 0, ad: "Çavuşoğulları Pastanesi" });
 });
 test("turu bilinen dukkanlar cephenin ilk tabelalarinda, guven sirasiyla; kalani kuralla", () => {

@@ -76,7 +76,8 @@ export class BinaKatmani {
     private m: Malzemeler,
     private orten?: Orten,
   ) {}
-  ekle(ad: string, p: BinaPlani[]) {
+  ekle(ad: string, hepsi: BinaPlani[]) {
+    const p = hepsi.filter((b) => !b.elle);
     if (!p.length || this.parcalar.has(ad)) return;
     const g = p.map((b) => {
         const u = uzakParcala([b]);

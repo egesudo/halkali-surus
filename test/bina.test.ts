@@ -6,6 +6,7 @@ import { noktalar, type BinaKaydi, type Parca, type Temel } from "../src/ortak/b
 import { icinde, uzaklik } from "../src/ortak/geo";
 import { basamakKutulari, binaCarpisma } from "../src/oyun/dunya/bina";
 import { BinaKatmani, binaGorseli } from "../src/oyun/dunya/katman";
+import { elleAdi } from "../src/oyun/dunya/elle/plan";
 import { binaPlani, bodrumSayisi } from "../src/oyun/dunya/plan";
 import { bosMalzemeler } from "../src/oyun/dunya/malzeme";
 const kare = (i: number, x: number, z: number, w: number, d: number, ek: Partial<BinaKaydi> = {}): BinaKaydi => ({
@@ -187,7 +188,8 @@ test("bodrum sayisi: aciga cikan her 3 m bir kat, en cok 4", () => {
 test("yamac: gomulme en cok 1,2 m, alt boslugu kapali, basamak sayisi dogru; duz arazide plan degismez", () => {
   const b = ["3_-5", "5_-5", "2_-4", "-2_-2"].flatMap((ad) => {
       const p = JSON.parse(readFileSync(`public/harita/${ad}.json`, "utf8")) as Parca;
-      return p.b;
+      // Elle modellenen binalarin kotu olculmustur, kurali test/elle.test.ts denetler
+      return p.b.filter((q) => elleAdi(q.i) === undefined);
     }),
     temel = JSON.parse(readFileSync("public/harita/temel.json", "utf8")) as Temel,
     A = new Arazi(temel.kaba);

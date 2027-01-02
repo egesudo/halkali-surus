@@ -36,7 +36,7 @@ export interface Oda {
 }
 /** Secilen yerler: vitrin ortasi (x, z). Hangisi olduklari docs/rapor-faz-4.md'de. */
 export const SECILI: [OdaTuru, number, number][] = [
-  ["pastane", 1371, -978],
+  ["pastane", 1366, -958.8],
   ["lokanta", 1173, -936],
   ["berber", 1328, -807],
   ["cay", 757, -1091],
