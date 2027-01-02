@@ -75,3 +75,35 @@ test.each([
   d.kemik("Bip01_L_Toe0").getWorldPosition(t);
   expect(t.z).toBeGreaterThan(s.z);
 });
+
+test("ayak yere basar: duz yerde iskelet degismez, egimde ve kaldirimda taban yerden ayrilmaz", async () => {
+  const m = new InsanModeli(await oku("genc_erkek-yuksek"), klip, "m", "yetiskin"),
+    zemin = {
+      duz: () => 2,
+      egim: (x: number, z: number) => 2 + z * 0.16 + x * 0.05,
+      kaldirim: (x: number) => (x > 0 ? 2.07 : 2),
+    };
+  for (const [ad, yer] of Object.entries(zemin) as [string, (x: number, z: number) => number][]) {
+    const k = new Insan(m, 0),
+      dunya = (b: string) => k.kemik(b).getWorldPosition(new THREE.Vector3());
+    new THREE.Scene().add(k.grup);
+    k.grup.position.set(0, yer(0, 0), 0);
+    k.grup.rotation.y = 0.6;
+    let fark = 0;
+    for (let i = 0; i < 240; i++) {
+      // Once yurur, sonra durur
+      k.guncelle(1 / 60, i < 120 ? 1.2 : 0, 0);
+      k.grup.updateWorldMatrix(true, true);
+      const once = ["L", "R"].map((y) => dunya(`Bip01_${y}_Toe0`));
+      k.ayakBas(1 / 60, yer);
+      ["L", "R"].forEach((y, j) => (fark = Math.max(fark, once[j].distanceTo(dunya(`Bip01_${y}_Toe0`)))));
+    }
+    if (ad === "duz") expect(fark).toBe(0);
+    else
+      for (const y of ["L", "R"]) {
+        const t = dunya(`Bip01_${y}_Toe0`);
+        expect(Math.abs(t.y - yer(t.x, t.z) - m.tabanY), `${ad} ${y}`).toBeLessThan(0.03);
+      }
+    k.kapat();
+  }
+});

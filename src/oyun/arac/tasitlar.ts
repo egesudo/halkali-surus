@@ -1,5 +1,6 @@
 // Butun tasitlarin gorunum ve fizik ayarlari tek tabloda. Olculer modellerle ayni: +z on, +x sol, yer y = 0.
 import type { TasitAyari, TekerAyari } from "../fizik/arac";
+import type { Kokpit } from "./surucu";
 import type { KameraAyari } from "../kamera";
 import { PARCALAR, type ParcaAdi } from "./hasar";
 
@@ -13,9 +14,22 @@ export interface TasitTanimi {
   olcu: { en: number; boy: number; yuk: number };
   /** Carpinca kopabilen, modelde ayrilmis parcalar. */ parcalar?: readonly ParcaAdi[];
   /** Takip kamerasinin uzakligi ve bakis yuksekligi. */ kamera: KameraAyari;
+  /** Kemikli surucunun tutundugu yerler; yoksa modele kaynasmis surucu kalir. */ kokpit?: Kokpit;
   /** Surucunun indigi kapi: govdeye gore. */ kapi: [x: number, z: number];
 }
 
+/** Sedan ve hatchback: ayni ic duzen, baska olcu. */
+const kokpit = (x: number, y: number, z: number, bel: number): Kokpit => ({
+  kalca: [x, y, z],
+  sirt: 0.1,
+  direksiyon: { yer: [x, bel, 0.46], egim: 0, r: 0.185 },
+  vites: [0.02, y + 0.12, 0.42],
+  pedal: {
+    gaz: { yer: [x - 0.12, 0.44, 0.92], egim: 0.85 },
+    fren: { yer: [x + 0.02, 0.46, 0.9], egim: 0.95 },
+    sol: { yer: [x + 0.16, 0.45, 0.9], egim: 0.9 },
+  },
+});
 /** Dort teker; yaylar duran yukte yaklasik `cokme` metre sikisir. */
 function dort(
   x: number,
@@ -98,8 +112,20 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
     renkler: [[0x0d4450, 1]],
     olcu: { en: 2.02, boy: 5.72, yuk: 1.42 },
     parcalar: PARCALAR,
-    kamera: { uzak: 7.1, yuk: 1.5, goz: [1.2, 0.02] },
+    kamera: { uzak: 7.1, yuk: 1.5, goz: [1.2, 0.02], ic: [0.4, 1.28, -0.02] },
     kapi: [1.5, 0.0],
+    kokpit: {
+      kalca: [0.4, 0.56, 0.02],
+      sirt: 0.08,
+      direksiyon: { yer: [0.4, 0.94, 0.37], egim: (24 * Math.PI) / 180, r: 0.198 },
+      kadran: { yer: [0.4, 0.93, 0.53], egim: 0.35, en: 0.44, boy: 0.066 },
+      vites: [0.2, 0.972, 0.409],
+      pedal: {
+        gaz: { yer: [0.255, 0.58, 0.94], egim: 0.82 },
+        fren: { yer: [0.42, 0.61, 0.91], egim: 0.97 },
+        sol: { yer: [0.6, 0.57, 0.92], egim: 0.8 },
+      },
+    },
     ayar: {
       kutle: 2100,
       agirlikMerkezi: [0, 0.54, 0.34],
@@ -142,6 +168,7 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
     olcu: { en: 1.8, boy: 4.6, yuk: 1.46 },
     kamera: { uzak: 6.2, yuk: 1.5, goz: [1.22, 0.55] },
     kapi: [1.35, 0.25],
+    kokpit: kokpit(0.343, 0.57, 0.06, 0.92),
   },
   taksi: {
     ad: "Taksi",
@@ -151,6 +178,7 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
     olcu: { en: 1.8, boy: 4.6, yuk: 1.62 },
     kamera: { uzak: 6.2, yuk: 1.5, goz: [1.22, 0.55] },
     kapi: [1.35, 0.25],
+    kokpit: kokpit(0.343, 0.57, 0.06, 0.92),
   },
   hatchback: {
     ad: "Hatchback",
@@ -159,6 +187,7 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
     olcu: { en: 1.76, boy: 4.03, yuk: 1.51 },
     kamera: { uzak: 5.8, yuk: 1.5, goz: [1.26, 0.6] },
     kapi: [1.32, 0.25],
+    kokpit: kokpit(0.333, 0.6, 0.06, 0.95),
     ayar: {
       kutle: 1160,
       agirlikMerkezi: [0, 0.54, 0.14],

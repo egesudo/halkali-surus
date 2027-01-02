@@ -65,6 +65,8 @@ export function mevsimlik(ad: string, no: number, derece: number): UstEsya[] {
   return l;
 }
 
+/** Ayagi yere bastirilan yayalarin uzakligi, m. */
+const AYAK_UZAGI = 25;
 export class Insanlar {
   readonly grup = new THREE.Group();
   private kisi: Insan[] = [];
@@ -290,7 +292,8 @@ export class Insanlar {
       if (!p.grup.visible || u > 30) this.semsiyeAc(i, this.yagmur > SEMSIYE && y.tur !== "cocuk" && sabitRastgele(i, 23) < 0.62);
       if (!p.grup.visible) return;
       if ((this.kare + i) % 6 === 0 || this.kare < 3) this.donat(i, p);
-      p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > 25 ? 1 : 0, this.kare + i, y.eylem);
+      p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > AYAK_UZAGI ? 1 : 0, this.kare + i, y.eylem);
+      if (u < AYAK_UZAGI && y.eylem !== "otur" && y.kot === undefined) p.ayakBas(dt, this.yer.yukseklik);
     });
   }
   kapat() {

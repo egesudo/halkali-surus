@@ -11,6 +11,7 @@ import { GECE } from "../goruntu/gece";
 import { IC_ISIK, OT_MEVSIM } from "../dunya/malzeme";
 import { icIsigi, isikDurumu } from "../zaman";
 import type { Baglam } from "./baglam";
+import type { SurucuSistemi } from "./surucu";
 
 export class GorunumSistemi {
   /** L tusuyla secilen far; hava tam kararip acilinca unutulur. */
@@ -25,6 +26,7 @@ export class GorunumSistemi {
   constructor(
     private b: Baglam,
     private kopan?: KopanParcalar,
+    private surucu?: SurucuSistemi,
   ) {
     b.kapatilacak.push(() => {
       this.yagmur?.kapat();
@@ -103,10 +105,12 @@ export class GorunumSistemi {
     const { cizer, k, oy, trafik, park, gun, secici, ek } = this.b;
     if (!cizer) return;
     cizer.basla(k);
-    if (oy.arac) cizer.ekle(aracCizimi(oy.arac, oy.kimlik, oran, { far: this.far }));
+    if (oy.arac) cizer.ekle(aracCizimi(oy.arac, oy.kimlik, oran, { far: this.far, kokpit: this.surucu?.oturuyor }));
     trafik?.ciz(cizer, gun.far);
     park.ciz(cizer, k.position.x, k.position.z, AYARLAR[secici.basamak].yaricap * 0.75);
     for (const q of ek) cizer.ekle(q);
+    const simit = this.surucu?.direksiyon();
+    if (simit) cizer.parca({ ...oy.kimlik, parca: "direksiyon" }, simit);
     this.kopan?.ciz((t, M) => cizer.parca(t, M));
     cizer.bitir();
   };

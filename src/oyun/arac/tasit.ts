@@ -4,7 +4,7 @@ import { GOLGE_KATMANI } from "../dunya/orten";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "../fizik/arac";
-import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, PARCALAR, type Hasar, type ParcaAdi } from "./hasar";
+import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, MODEL_PARCALARI, type Hasar, type ModelParcasi } from "./hasar";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
 import { json, model } from "../yukle";
 
@@ -32,6 +32,7 @@ export interface TasitCizimi {
   far: number;
   sinyal: number;
   surucu: boolean;
+  /** Koltukta kemikli kisi oturuyor: kaynasmis surucu ve direksiyon gizlenir. */ kokpit?: boolean;
   /** Park etmis: ayrinti daha yakinda azalir. */ duruyor?: boolean;
   /** Yeni birakilmis: ustunde kar birikmemis. */ karsiz?: boolean;
   direksiyon: number;
@@ -260,15 +261,15 @@ export class TasitModelleri {
   }
   /** Surucusu olmayan aracta surucuyu, taksi olmayanda tepe lambasini, kopmus parcayi tek noktaya toplar. */
   private gizle() {
-    return `int mi = int(uv.x * 64.0); if ((mi >= ${this.no("ten")} && aDurum.w < 0.5) || ((mi == ${this.no("taksi_kutu")} || mi == ${this.no("taksi_yazi")}) && aRenk.w < 0.5) || koptu(int(uv.y * 16.0), aNo)) transformed = vec3(0.0, 0.8, 0.0);`;
+    return `int mi = int(uv.x * 64.0); if ((mi >= ${this.no("ten")} && aDurum.w < 0.5) || ((mi == ${this.no("taksi_kutu")} || mi == ${this.no("taksi_yazi")}) && aRenk.w < 0.5) || koptu(int(uv.y * 16.0), aNo) || (aDurum.w > 0.25 && aDurum.w < 0.35 && int(uv.y * 16.0) == ${MODEL_PARCALARI.length})) transformed = vec3(0.0, 0.8, 0.0);`;
   }
   private kopan = new Map<string, { geo: THREE.BufferGeometry; kutu: THREE.Box3 } | undefined>();
   /** Kopan parcanin iki yuzlu agi, aracin kendi koordinatlarinda; model bu parcayi ayirmiyorsa yok. */
-  parca(model: string, ad: ParcaAdi) {
+  parca(model: string, ad: ModelParcasi) {
     const anahtar = `${model}-${ad}`;
     if (!this.kopan.has(anahtar)) {
       const g = this.geo.get(`${model}-opak-${this.doku}`);
-      this.kopan.set(anahtar, g && parcaAgi(g, PARCALAR.indexOf(ad) + 1));
+      this.kopan.set(anahtar, g && parcaAgi(g, MODEL_PARCALARI.indexOf(ad) + 1));
     }
     return this.kopan.get(anahtar);
   }
@@ -664,8 +665,8 @@ export class TasitCizer {
     if (icinde) this.koy(d, s, M, satir);
     if (icinde ? s === "yuksek" : s !== "kutu") this.koy(d, "golge", M, satir);
   }
-  /** Yerde yatan kopmus parca; M: aracin kopma anindaki koordinatlarindan dunyaya. */
-  parca(d: { ad: TasitAdi; parca: ParcaAdi; renk: THREE.Color; no: number; hasar?: Hasar }, M: THREE.Matrix4) {
+  /** Yerde yatan kopmus parca ya da donen direksiyon; M: aracin koordinatlarindan dunyaya. */
+  parca(d: { ad: TasitAdi; parca: ModelParcasi; renk: THREE.Color; no: number; hasar?: Hasar }, M: THREE.Matrix4) {
     const { model } = TASITLAR[d.ad],
       ag = this.m.parca(model, d.parca),
       ad = `${model}-${d.parca}`;
@@ -715,8 +716,8 @@ export class TasitCizer {
       w[j * 4] = d.fren ? 1 : 0;
       w[j * 4 + 1] = d.far;
       w[j * 4 + 2] = yanar;
-      // Surucu yarimdan buyukken gorunur; 0: ustunde kar birikebilir
-      w[j * 4 + 3] = d.surucu ? 1 : d.karsiz ? 0.4 : 0;
+      // Surucu yarimdan buyukken gorunur; 0: ustunde kar birikebilir; 0,3: direksiyon ayrica cizilir
+      w[j * 4 + 3] = d.kokpit ? 0.3 : d.surucu ? 1 : d.karsiz ? 0.4 : 0;
       g.aNo.array[j] = no;
     };
     k.opak.setMatrixAt(i, M);

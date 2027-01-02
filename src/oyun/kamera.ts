@@ -11,19 +11,24 @@ export interface KameraAyari {
   uzak: number;
   yuk: number;
   goz: [y: number, z: number];
+  /** Surucunun gozu: aracin olculerinde x, y, z. */ ic?: readonly [number, number, number];
 }
 export const YAYA_KAMERA: KameraAyari = { uzak: 3.9, yuk: 1.75, goz: [1.62, 0.12] };
 /** Tasitin dis olculeri: kamera icine girmez. */
 type Olcu = { en: number; boy: number; yuk: number };
 const PAY = 0.3,
   UST = new THREE.Vector3(0, 1, 0),
+  YAN = new THREE.Vector3(1, 0, 0),
   ASAGI = new THREE.Vector3(0, -1, 0);
 
 /** Aracin arkasindan yumusak takip; duvar araya girerse yaklasir. */
 export class TakipKamera {
   gorunum = 0;
   private olcu?: Olcu;
+  /** Surucunun gozundeki sarsinti, aracin eksenlerinde. */ readonly salla = new THREE.Vector3();
+  private ic?: readonly [number, number, number];
   private g: [number, number, number][] = [];
+  private q = new THREE.Quaternion();
   private yon = 0;
   private uzak = 5.7;
   private y = 0;
@@ -48,6 +53,8 @@ export class TakipKamera {
       [a.uzak * 1.4, a.yuk * 2.05, a.yuk * 0.67],
       [-a.goz[1], a.goz[0], a.goz[0] - 0.1],
     ];
+    this.ic = a.ic;
+    if (this.gorunum >= this.sayi) this.gorunum = 0;
   }
   /** Fareyle ya da parmakla cevreye bakma; suruste birakinca one doner. */
   bak(dx: number, dy: number) {
@@ -58,9 +65,12 @@ export class TakipKamera {
   get bakisYonu() {
     return this.yon + this.sapma;
   }
+  private get sayi() {
+    return this.g.length + (this.ic ? 1 : 0);
+  }
   degistir() {
-    this.gorunum = (this.gorunum + 1) % this.g.length;
-    this.uzak = Math.abs(this.g[this.gorunum][0]);
+    this.gorunum = (this.gorunum + 1) % this.sayi;
+    this.uzak = Math.abs(this.g[this.gorunum]?.[0] ?? 0);
   }
   private yonu(h: Hedef) {
     const i = new THREE.Vector3(0, 0, 1).applyQuaternion(h.donus);
@@ -75,11 +85,11 @@ export class TakipKamera {
     this.egim = 0;
     this.y = h.konum.y;
     this.yokus = this.egimi(h);
-    this.uzak = Math.abs(this.g[this.gorunum][0]);
+    this.uzak = Math.abs(this.g[this.gorunum]?.[0] ?? 0);
     this.guncelle(h, 0);
   }
   guncelle(h: Hedef, dt: number) {
-    const [u, yuk, bak] = this.g[this.gorunum],
+    const [u, yuk, bak] = this.g[this.gorunum] ?? [0, 0, 0],
       hizli = Math.min(1, Math.abs(h.hiz) / 38),
       yumusa = (s: number) => 1 - Math.exp(-dt * s),
       hy = this.yonu(h);
@@ -101,10 +111,22 @@ export class TakipKamera {
     this.y += (h.konum.y - this.y) * yumusa(14);
     this.yokus += (this.egimi(h) - this.yokus) * yumusa(2.5);
     const yar = this.yokus * 0.5 * Math.cos(this.sapma);
-    this.aci += (56 + 15 * hizli - this.aci) * (dt ? yumusa(2.5) : 1);
+    const icten = this.gorunum === this.g.length;
+    this.aci += ((icten ? 66 + 6 * hizli : 56 + 15 * hizli) - this.aci) * (dt ? yumusa(2.5) : 1);
     if (this.k.fov !== this.aci) {
       this.k.fov = this.aci;
       this.k.updateProjectionMatrix();
+    }
+    if (icten) {
+      // Gozler aracla birlikte yatar; arkaya omuzun ustunden bakilir
+      const [x, y, z] = this.ic!,
+        s = Math.max(-2.5, Math.min(2.5, Math.atan2(Math.sin(this.sapma), Math.cos(this.sapma))));
+      this.k.position.set(x, y, z).add(this.salla).applyQuaternion(h.donus).add(h.konum);
+      this.k.quaternion
+        .copy(h.donus)
+        .multiply(this.q.setFromAxisAngle(UST, Math.PI + s))
+        .multiply(this.q.setFromAxisAngle(YAN, -0.15 - this.egim));
+      return;
     }
     if (u < 0) {
       const Q = h.donus.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UST, this.sapma));

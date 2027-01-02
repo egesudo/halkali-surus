@@ -16,6 +16,7 @@ import { mevsimSec } from "./sistem/mevsim";
 import { GorunumSistemi } from "./sistem/gorunum";
 import { KarIziSistemi } from "./sistem/kar-izi";
 import { kur } from "./sistem/kurulum";
+import { SurucuSistemi } from "./sistem/surucu";
 import { SokakSistemi } from "./sistem/sokak";
 import { varliklariYukle } from "./sistem/yukleme";
 import type { Defter } from "./defter";
@@ -60,7 +61,8 @@ export async function oyunBaslat(
     hata = secenek("debug");
   const etki = new EtkiSistemi(b),
     karIzi = new KarIziSistemi(b, b.ezik),
-    gorunum = new GorunumSistemi(b, etki.kopan),
+    surucu = new SurucuSistemi(b),
+    gorunum = new GorunumSistemi(b, etki.kopan, surucu),
     denetim = new Denetim(b, gorunum.farDegis),
     fizik = new FizikSistemi(b, denetim, etki),
     sokak = new SokakSistemi(b, etki.savrulan);
@@ -123,6 +125,7 @@ export async function oyunBaslat(
     b.olaylar.dagit();
     cevre.ortenAdimi(k, AYARLAR[secici.basamak].yakin);
     sokak.guncelle(dt);
+    surucu.guncelle(dt);
     const varilan = b.rehber.guncelle(dt);
     if (varilan) denetim.uyar(`Vardın: ${varilan}`);
     etki.guncelle(dt);
@@ -170,6 +173,7 @@ export async function oyunBaslat(
             takip.guncelle(denetim.hedef(), 1 / 60);
             b.olaylar.dagit();
             sokak.guncelle(1 / 60);
+            surucu.guncelle(1 / 60);
             b.rehber.guncelle(1 / 60);
             iz.adim(1 / 60);
             etki.guncelle(1 / 60);

@@ -7,6 +7,9 @@ export const IZ_SAYISI = 6;
 /** Kopabilen parcalar; sirasi modeldeki parca numarasidir (1'den baslar). */
 export const PARCALAR = ["onTampon", "arkaTampon", "kaput", "solKapi", "sagKapi", "solAyna", "sagAyna"] as const;
 export type ParcaAdi = (typeof PARCALAR)[number];
+/** Modelde ayri numarasi olan her sey: kopabilenler ve donen direksiyon. */
+export const MODEL_PARCALARI = [...PARCALAR, "direksiyon"] as const;
+export type ModelParcasi = (typeof MODEL_PARCALARI)[number];
 /** Parcayi koparan toplam siddet, m/s; 2 m/s'nin alti yormaz. */
 const DAYANIM: Record<ParcaAdi, number> = {
   onTampon: 7,

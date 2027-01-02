@@ -149,7 +149,7 @@ test("kopan parca yere duser, en cok alti tane durur, 20 saniyede kalkar", () =>
   k.guncelle(16);
   expect(k.liste).toHaveLength(0);
 });
-test("DeVille modelinin uc ayrintisinda da butun parcalar ayridir; baska modelde parca yoktur", async () => {
+test("DeVille modelinin uc ayrintisinda da butun parcalar ayridir; baska modelde kopan parca yoktur", async () => {
   for (const s of ["yuksek", "dusuk", "uzak"]) {
     const g = await glbOku(`tasit-${s}`),
       say = (ad: string) => {
@@ -158,7 +158,9 @@ test("DeVille modelinin uc ayrintisinda da butun parcalar ayridir; baska modelde
         for (let i = 0; i < uv.count; i++) l.add(Math.floor(uv.getY(i) * 16));
         return [...l].sort();
       };
-    expect(say("deville")).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(say("sedan")).toEqual([0]);
+    expect(say("deville")).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // 8: donen direksiyon
+    expect(say("sedan")).toEqual([0, 8]);
+    expect(say("minibus")).toEqual([0]);
   }
 });
