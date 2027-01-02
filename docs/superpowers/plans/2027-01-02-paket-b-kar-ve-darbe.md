@@ -19,7 +19,7 @@
 - [x] 4. **Görünüm.** `islakEkle` yatay malzemelerde izi okur; yoğun karda asfaltın örtüsü 0,50'den 0,86'ya çıkar. Yansıma ve yağ izi aynı örtüyü görür.
 - [x] 5. **Bozuk teker.** `Hasar.tekerler`: toe, kamber, yay, sönüm; `Arac` okur. Sınama: çarpılmış araç bir yana çeker, küçük düzeltmeyle düz gider, en ağır hasarda sürülür, onarınca düzelir.
 - [x] 6. **Kopan parçalar.** Modelde parçalar işaretlenir (ön ve arka tampon, kaput, kapılar, aynalar); `Hasar.kopan` bit maskesi; gölgelendirici o parçayı gizler; `Savrulan` bağımsız gövde doğurur (en çok 6, 20 sn).
-- [ ] 7. Tam sınama, resimler, rapor, kararlar, birleştirme isteği.
+- [x] 7. Tam sınama, resimler, rapor, kararlar, birleştirme isteği.
 
 ## Gözden geçirirken bakılacaklar
 

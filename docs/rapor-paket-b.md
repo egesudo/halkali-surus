@@ -26,7 +26,10 @@
 
 ## Nasıl sınandı
 
-@SINAMA@
+- 49 masaüstü tarayıcı sınamasının hepsi geçti. Yeni ikisi: karda sürüp izin ve tutuşun ölçülmesi; duvara üst üste vurup parçanın kopması ve R ile onarım. Arkada kalanı çizmeme sınamasının ikisi tam koşuda, aynı anda derleme yapıldığı için süreyi aştı; tek başına koşunca dördü de geçti, resim farkı 0.
+- Birim sınamaları geçti. Yeni gelenler: olay yolu, bozulan tekerle sürüş, iz haritası, modelin üç ayrıntısındaki parçalar. İlk tam koşuda model üçgen sınırı aşılmıştı; model inceltildi, o dosya yeniden koşuldu.
+- Karda ve çarpmada oyunun resimleri çekilip bakıldı. Böyle bulunup düzeltilenler: tampon kopunca havada kalan lambalar, alt yol sanılıp çizilmeyen şerit izleri, sürerken kesik kesik gelen şerit izleri.
+- Telefon sınamaları kapsam dışı olduğu için atlandı.
 
 ## Kalan belirsizlikler
 
