@@ -352,4 +352,5 @@ Ayrıntı: `docs/rapor-paket-d.md`.
 - Webp dosyaları duruyor — sıkışık doku açılamazsa oyun onlarla sürer
 - Işık probu yerine gök payı haritası: 5 metrede bir, birinci derece, tek doku — binalar değişmiyor, yüzey başına bir okuma yetiyor — yanlışsa aynı dokuya ikinci derece eklenir
 - Gök payı açık alanda ışığı hiç değiştirmez — önceki ayarlar korunur
+- Kapanan gök yerine duvarlardan 0,46 pay ışık gelir, önce 0,34 idi — parlaklık sınaması dar sokağı fazla koyu buldu (85), şimdi 89; sınır gevşetilmedi
 - Doku belleği hedefi (180 MB) tutmadı, raporda yazıldı — kalan, oyun sırasında çizilen yazı dokuları

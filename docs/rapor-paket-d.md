@@ -14,7 +14,8 @@
 | Ne | Önce | Sonra |
 | --- | --- | --- |
 | Ekran kartında doku (yüksek, açılış yeri) | 755 MB | 475 MB |
-| Açılışta inen doku ve modeller (yüksek) | 10,2 MB | 11,9 MB (bütün açılışın sınırı 30) |
+| Yüksek kalitede açılışta inen | – | 27,0 MB (sınır 30; bütün dosyalar) |
+| Dar caddede ortalama parlaklık (en az 85 olmalı) | 101 | 89 |
 | Düşük kalitede inen | – | 14,5 MB (sınır 15; bütün dosyalar) |
 | Görüntü farkı, dört yerde (ortalama ΔE) | – | 1,1–1,3 (sınır 2) |
 | Asfalt alanı | 2.071.106 m² | 2.071.456 m² (%0,02) |

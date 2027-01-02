@@ -20,7 +20,7 @@ if (gokYer.z > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * vie
   float gk = clamp((gp.a * 255.0 + gokAlt - gw.y) / 15.0, 0.0, 1.0), gc = 1.0 - gp.r * gk, gf = clamp(gc + dot((gp.gb * 255.0 - 128.0) / 127.0, gn.xz) * gk, 0.0, 1.0);
   // Yukari bakan yuzey ufku egik gorur: ayni duvar ondan daha az gok kapatir
   gf = mix(gf, 1.0 - pow(1.0 - gc, 2.8), max(gn.y, 0.0) * max(gn.y, 0.0));
-  vec3 gs = mix(vec3(0.34) + gokSeken * gc * (0.55 - 0.45 * dot(gn, gokYon)), vec3(1.0), gf);
+  vec3 gs = mix(vec3(0.46) + gokSeken * gc * (0.55 - 0.45 * dot(gn, gokYon)), vec3(1.0), gf);
   reflectedLight.indirectDiffuse *= gs;
   reflectedLight.indirectSpecular *= mix(vec3(1.0), gs, smoothstep(0.25, 0.7, material.roughness)); }`;
 /** Gunesin yonu, rengi ve acikligi (0..1) degistikce cagrilir. */
