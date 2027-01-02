@@ -51,6 +51,10 @@ export class Trafik {
   readonly serit: Hat[];
   readonly komsu: Komsu[][];
   private donus: Hat[][] = [];
+  /** Butun seritler ve kavsak donusleri. */
+  get hatlar(): Hat[] {
+    return [...this.serit, ...this.donus.flat().filter(Boolean)];
+  }
   private cikis: number[][][] = [];
   private kavsak: Kavsak[];
   zaman = 0;

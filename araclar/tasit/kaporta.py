@@ -1,5 +1,6 @@
 # Tasit govdesi kurucusu: enine kesitlerden orulen yuzey, uzerinde acilan cam, far, derz ve camurluk.
 # Oyun koordinatlari: x sol, y yukari, z on. Blender'a (x, -z, y) olarak yazilir.
+import contextlib
 import bpy, bmesh, math
 import numpy as np
 from mathutils import Vector, Matrix
@@ -123,9 +124,36 @@ class Govde:
     def agac(s): return BVHTree.FromBMesh(s.bm)
     def bitir(s): s.bm.to_mesh(s.o.data); s.bm.free(); return puruzsuz(s.o)
 
+# Carpinca kopan parcalar; sira src/oyun/arac/hasar.ts PARCALAR ile aynidir, ag adi 'parca-<ad>' olur.
+KOPAN = ['onTampon', 'arkaTampon', 'kaput', 'solKapi', 'sagKapi', 'solAyna', 'sagAyna']
+def isaretle(bm, yuzler, ad):
+    k = bm.faces.layers.int['parca']
+    for f in yuzler: f[k] = KOPAN.index(ad) + 1
+def dilimle(bm, uygun, *duzlemler):
+    """Yuzleri duzlemlerden keser; duzlem: (oyun noktasi, oyun yonu). Parca siniri testere disi olmasin diye."""
+    for n, y in duzlemler:
+        bm.normal_update(); fs = [f for f in bm.faces if uygun(*O(f.calc_center_median()))]
+        bmesh.ops.bisect_plane(bm, geom=list({v for f in fs for v in f.verts} | {e for f in fs for e in f.edges} | set(fs)), plane_co=B(*n), plane_no=B(*y), dist=1e-5)
+    bm.normal_update()
+def bol(o):
+    """Isaretli yuzleri kendi agina ayirir; kose normalleri bolunmeden onceki gibi kalir."""
+    if 'parca' not in o.data.attributes: return o
+    no = [0] * len(o.data.polygons); o.data.attributes['parca'].data.foreach_get('value', no)
+    for i in sorted({q for q in no if q}):
+        y = o.copy(); y.data = o.data.copy(); y.name = f'parca-{KOPAN[i - 1]}'; bpy.context.scene.collection.objects.link(y)
+        sil(y, [q != i for q in no])
+    sil(o, [q != 0 for q in no]); return o
+def sil(o, cikan):
+    m = o.data; n = [tuple(k.vector) for k in m.corner_normals]; kal = [n[i] for p in m.polygons if not cikan[p.index] for i in p.loop_indices]
+    bm = bmesh.new(); bm.from_mesh(m); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[i] for i, c in enumerate(cikan) if c], context='FACES'); bm.to_mesh(m); bm.free(); m.normals_split_custom_set(kal)
+
 class Parcalar:
     """Govde disi butun kati parcalar tek ag."""
-    def __init__(s): s.bm = bmesh.new(); s.levhalar = []
+    def __init__(s): s.bm = bmesh.new(); s.bm.faces.layers.int.new('parca'); s.levhalar = []
+    @contextlib.contextmanager
+    def parca(s, ad):
+        """Icinde cizilen her sey kopan parcaya aittir."""
+        once = set(s.bm.faces); yield; isaretle(s.bm, [f for f in s.bm.faces if f not in once], ad)
     def _ekle(s, r, ad):
         fs = {f for v in r for f in v.link_faces}
         for f in fs: f.material_index = M(ad)

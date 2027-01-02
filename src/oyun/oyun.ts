@@ -9,11 +9,12 @@ import { AYARLAR } from "./goruntu/kalite";
 import { Olcum, type OlcumSonucu } from "./olcum";
 import type { Baglam, Devam, Durum, HaritaBilgisi } from "./sistem/baglam";
 import { Denetim } from "./sistem/denetim";
-import { sesAdimi } from "./sistem/duyum";
+import { carpmaDuyumu, sesAdimi } from "./sistem/duyum";
 import { EtkiSistemi } from "./sistem/etki";
 import { FizikSistemi } from "./sistem/fizik";
 import { mevsimSec } from "./sistem/mevsim";
 import { GorunumSistemi } from "./sistem/gorunum";
+import { KarIziSistemi } from "./sistem/kar-izi";
 import { kur } from "./sistem/kurulum";
 import { SokakSistemi } from "./sistem/sokak";
 import { varliklariYukle } from "./sistem/yukleme";
@@ -57,9 +58,10 @@ export async function oyunBaslat(
   const { b, kapat, uygula, malzemeHazir } = await kur(tuval, bildir, sinyal, secim, devam),
     { r, k, cevre, oy, zaman, ses, girdi, takip, saat, secici, isik } = b,
     hata = secenek("debug");
-  const gorunum = new GorunumSistemi(b),
+  const etki = new EtkiSistemi(b),
+    karIzi = new KarIziSistemi(b, b.ezik),
+    gorunum = new GorunumSistemi(b, etki.kopan),
     denetim = new Denetim(b, gorunum.farDegis),
-    etki = new EtkiSistemi(b),
     fizik = new FizikSistemi(b, denetim, etki),
     sokak = new SokakSistemi(b, etki.savrulan);
   sokak.uyar = (s) => denetim.uyar(s);
@@ -98,6 +100,7 @@ export async function oyunBaslat(
   const gpu = new GpuSure(r.getContext() as WebGL2RenderingContext);
   b.kapatilacak.push(() => gpu.kapat());
   const iz = new DefterIzi(b);
+  const carpmaSesi = carpmaDuyumu(b);
   const gosterge = new Gosterge(b, hata || secim.gosterge);
   const kare = (t: number) => {
     const ms = t - once,
@@ -117,13 +120,16 @@ export async function oyunBaslat(
       takip.guncelle(denetim.hedef(), dt);
       if (olcum?.suruyor) cevir(k, oy.konum, olcum.aci);
     }
+    b.olaylar.dagit();
     cevre.ortenAdimi(k, AYARLAR[secici.basamak].yakin);
     sokak.guncelle(dt);
     const varilan = b.rehber.guncelle(dt);
     if (varilan) denetim.uyar(`Vardın: ${varilan}`);
     etki.guncelle(dt);
+    karIzi.guncelle(dt);
     gorunum.isikAdimi(dt);
     gorunum.tasitlariCiz(saat.oran);
+    carpmaSesi();
     sesAdimi(b, dt, g, etki.surtme);
     if (b.sayac % 10 === 3) denetim.yazilar(t);
     const { x, z } = serbestKamera ? k.position : oy.konum;
@@ -162,10 +168,13 @@ export async function oyunBaslat(
           cevre.akit(oy.konum.x, oy.konum.z);
           if (t % (1 / 60) < ADIM) {
             takip.guncelle(denetim.hedef(), 1 / 60);
+            b.olaylar.dagit();
             sokak.guncelle(1 / 60);
             b.rehber.guncelle(1 / 60);
             iz.adim(1 / 60);
             etki.guncelle(1 / 60);
+            karIzi.guncelle(1 / 60);
+            b.sayac++;
           }
         }
         gorunum.tasitlariCiz(1);

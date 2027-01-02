@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { Accessor, Document, NodeIO, type Primitive } from "@gltf-transform/core";
 import { dedup, meshopt, prune, simplifyPrimitive, weldPrimitive } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+import { PARCALAR } from "../../src/oyun/arac/hasar";
 import { io } from "./insan";
 import { yaz } from "./ortak";
 
@@ -18,15 +19,16 @@ const HEDEF: Record<Seviye, { opak: number; teker: number; hata: number }> = {
 };
 /** Oyuncunun ana araci hep yakindan gorunur: daha cok ucgen alir. */
 const BUTCE: Record<string, Partial<Record<Seviye, { opak: number; teker: number }>>> = {
-  deville: { yuksek: { opak: 62000, teker: 6500 }, dusuk: { opak: 15000, teker: 1100 }, uzak: { opak: 1900, teker: 72 } },
+  deville: { yuksek: { opak: 56000, teker: 6500 }, dusuk: { opak: 14600, teker: 1100 }, uzak: { opak: 1550, teker: 72 } },
 };
 interface Yigin {
   p: number[];
   n: number[];
   m: number[];
+  /** Kopan parca numarasi, 0 govde. */ k: number[];
   s: number[];
 }
-const bos = (): Yigin => ({ p: [], n: [], m: [], s: [] });
+const bos = (): Yigin => ({ p: [], n: [], m: [], k: [], s: [] });
 
 function topla(d: Document, palet: string[]) {
   const parca = new Map<string, Yigin>(),
@@ -43,11 +45,13 @@ function topla(d: Document, palet: string[]) {
       M = n.getWorldMatrix();
     if (T) teker.set(n.getName(), n.getWorldTranslation() as [number, number, number]);
     if (T && n.getName() !== "WheelFrontL") continue;
+    const kopan = PARCALAR.findIndex((a) => n.getName().startsWith(`parca-${a}`)) + 1;
+    if (/^parca-/.test(n.getName()) && !kopan) throw new Error(`bilinmeyen parca: ${n.getName()}`);
     for (const pr of g.listPrimitives()) {
       const ad = pr.getMaterial()?.getName() ?? "plastik",
         no = palet.indexOf(ad);
       if (no < 0) throw new Error(`palette yok: ${ad}`);
-      const y = al(T ? "teker" : ad === "cam" ? "cam" : `opak|${ad}`),
+      const y = al(T ? "teker" : ad === "cam" ? "cam" : `opak|${kopan}|${ad}`),
         P = pr.getAttribute("POSITION")!,
         N = pr.getAttribute("NORMAL")!,
         o = y.p.length / 3,
@@ -65,6 +69,7 @@ function topla(d: Document, palet: string[]) {
         N.getElement(i, a);
         y.n.push(a[0], a[1], a[2]);
         y.m.push(no);
+        y.k.push(kopan);
       }
       const ix = pr.getIndices();
       for (let i = 0; i < (ix ? ix.getCount() : P.getCount()); i++) y.s.push((ix ? ix.getScalar(i) : i) + o);
@@ -79,7 +84,7 @@ function ilkel(d: Document, y: Yigin): Primitive {
     uv = new Float32Array(y.m.length * 2);
   y.m.forEach((m, i) => {
     uv[i * 2] = (m + 0.5) / 64;
-    uv[i * 2 + 1] = 0.5;
+    uv[i * 2 + 1] = (y.k[i] + 0.5) / 16;
   });
   return d
     .createPrimitive()
@@ -91,7 +96,7 @@ function ilkel(d: Document, y: Yigin): Primitive {
 const say = (p: Primitive) => p.getIndices()!.getCount() / 3;
 function ekle(h: Yigin, y: Yigin) {
   const o = h.p.length / 3;
-  for (const k of ["p", "n", "m"] as const) for (const v of y[k]) h[k].push(v);
+  for (const k of ["p", "n", "m", "k"] as const) for (const v of y[k]) h[k].push(v);
   for (const i of y.s) h.s.push(i + o);
 }
 /** Sadelestirilmis ilkeli yeniden yigina cevirir. */
@@ -105,6 +110,7 @@ function ac(p: Primitive): Yigin {
     y.p.push(...P.getElement(i, a).slice(0, 3));
     y.n.push(...N.getElement(i, a).slice(0, 3));
     y.m.push(Math.floor(U.getElement(i, a)[0] * 64));
+    y.k.push(Math.floor(a[1] * 16));
   }
   y.s = [...p.getIndices()!.getArray()!];
   return y;
@@ -145,7 +151,7 @@ export async function tasitlar(): Promise<Record<string, number[]>> {
         };
       // Her malzeme kendi payi kadar sadelesir: ince cizgiler buyuk yuzeyleri yemez
       const opak = bos(),
-        l = [...parca].filter(([a]) => a.startsWith("opak|") && !(s === "uzak" && IC.test(a.slice(5)))),
+        l = [...parca].filter(([a]) => a.startsWith("opak|") && !(s === "uzak" && IC.test(a.split("|")[2]))),
         pay = l.map(
           ([a, y]) => (y.s.length / 3) * (/\|(ic|koltuk)$/.test(a) ? 0.4 : /\|(boya|levha|taksi_yazi)$/.test(a) ? 1.8 : 1),
         ),

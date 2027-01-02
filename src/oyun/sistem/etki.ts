@@ -3,10 +3,12 @@ import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type { Arac } from "../fizik/arac";
 import { carpmaYerel, Hasar } from "../arac/hasar";
+import { KopanParcalar } from "../arac/kopan";
 import { AYARLAR } from "../goruntu/kalite";
 import { LastikIzi } from "../arac/lastik-izi";
 import { Parcacik, TUR } from "../goruntu/parcacik";
 import { Savrulan } from "../arac/savrulan";
+import type { Kimlik } from "../arac/tasit";
 import { TASITLAR } from "../arac/tasitlar";
 import type { Baglam } from "./baglam";
 
@@ -22,6 +24,7 @@ export class EtkiSistemi {
   readonly parcacik: Parcacik;
   readonly iz = new LastikIzi();
   readonly savrulan: Savrulan;
+  readonly kopan: KopanParcalar;
   private darbe?: Darbe;
   private birikim = new Map<string, number>();
   private oran: number;
@@ -31,6 +34,8 @@ export class EtkiSistemi {
     this.oran = Math.min(1, AYARLAR[b.secici.basamak].damla / 3600);
     this.parcacik = new Parcacik(Math.round(160 + 540 * this.oran));
     this.savrulan = new Savrulan(b.f, b.cevre, (ad) => b.cevre.esya.gorsel(ad), b.cevre.arazi.oku);
+    this.kopan = new KopanParcalar(b.f, (ad, parca) => b.cizer?.m.parca(TASITLAR[ad].model, parca)?.kutu, b.cevre.arazi.oku);
+    b.kapatilacak.push(b.olaylar.dinle("parcaKoptu", (o) => this.kopan.dogur(o)));
     b.s.add(this.parcacik.mesh, this.iz.mesh, this.savrulan.grup);
     b.kapatilacak.push(() => {
       this.parcacik.kapat();
@@ -41,7 +46,7 @@ export class EtkiSistemi {
   /** Fizik adimindan once. */
   once(arac: Arac, hiz: THREE.Vector3) {
     for (const e of this.savrulan.vur(arac.konum, arac.yon, arac.a.govde, hiz)) {
-      this.b.carpma = Math.max(this.b.carpma, Math.min(6, 1.5 + hiz.length() * 0.25));
+      this.b.olaylar.yay("carpma", { guc: Math.min(6, 1.5 + hiz.length() * 0.25) });
       if (e.ad !== "kasa") continue;
       const y = arac.konum.y;
       for (let i = 0; i < 26 * this.oran + 6; i++)
@@ -106,18 +111,49 @@ export class EtkiSistemi {
         this.b.oy.konum.y,
       );
   }
+  /** Darbeyi bir aracin kaportasina isler; kopan parcalari duyurur. */
+  private ez(
+    d: Darbe,
+    itme: THREE.Vector3,
+    guc: number,
+    k: Omit<Kimlik, "hasar"> & { hasar: Hasar },
+    konum: THREE.Vector3,
+    donus: THREE.Quaternion,
+    hiz: THREE.Vector3,
+  ) {
+    const T = TASITLAR[k.ad],
+      [yerel, yon] = carpmaYerel(konum, donus, d.p, itme, T.olcu);
+    for (const parca of k.hasar.ekle(yerel, yon, guc, T))
+      this.b.olaylar.yay("parcaKoptu", {
+        parca,
+        tasit: { ad: k.ad, renk: k.renk, no: k.no, hasar: k.hasar.kopya() },
+        konum: konum.clone(),
+        donus: donus.clone(),
+        hiz: hiz.clone(),
+      });
+  }
   private isle(arac: Arac, d: Darbe) {
     this.darbe = undefined;
     const { oy, park, trafik } = this.b,
       T = TASITLAR[oy.kimlik.ad];
-    (oy.kimlik.hasar ??= new Hasar()).ekle(...carpmaYerel(arac.konum, arac.donus, d.p, d.itme, T.olcu), d.guc);
-    if (d.oteki) {
-      const q = park.govdeden(d.oteki.handle) ?? trafik?.govdeden(d.oteki.handle);
-      if (q)
-        (q.cizim.hasar ??= new Hasar()).ekle(
-          ...carpmaYerel(q.p, q.q, d.p, d.itme.clone().negate(), TASITLAR[q.ad].olcu),
-          Math.min(14, (d.guc * T.ayar.kutle) / TASITLAR[q.ad].ayar.kutle),
-        );
+    const hasar = (oy.kimlik.hasar ??= new Hasar());
+    arac.bozuk = hasar.tekerler;
+    // Kopan parca, carpmadan onceki hizin cogunu korur
+    const firla = arac.hizVektoru(new THREE.Vector3()).addScaledVector(d.itme, -0.6);
+    this.ez(d, d.itme, d.guc, { ...oy.kimlik, hasar }, arac.konum, arac.donus, firla);
+    const q = d.oteki && (park.govdeden(d.oteki.handle) ?? trafik?.govdeden(d.oteki.handle));
+    if (q) {
+      const guc = Math.min(14, (d.guc * T.ayar.kutle) / TASITLAR[q.ad].ayar.kutle),
+        hasar = (q.cizim.hasar ??= new Hasar());
+      this.ez(
+        d,
+        d.itme.clone().negate(),
+        guc,
+        { ad: q.ad, renk: q.cizim.renk, no: q.cizim.no, hasar },
+        q.p,
+        q.q,
+        d.itme.clone().multiplyScalar(-0.3),
+      );
     }
     if (d.guc < 1.6) return;
     const y = arac.konum.y,
@@ -149,10 +185,11 @@ export class EtkiSistemi {
     return this.surtunen > 0;
   }
   guncelle(dt: number) {
-    const { oy, hava, gun, trafik, k } = this.b,
+    const { oy, hava, gun, trafik, k, ezik } = this.b,
       { arac } = oy,
       P = this.parcacik;
     this.savrulan.ciz(oy.konum);
+    this.kopan.guncelle(dt);
     if (arac && dt > 0) {
       const h = arac.hizVektoru(this.v),
         v = Math.hypot(h.x, h.z),
@@ -178,6 +215,23 @@ export class EtkiSistemi {
             0.2 * g,
           );
         if (!t.temas || v < 4) return;
+        if (hava.ortu > 0.3) {
+          // Tekerin savurdugu kar
+          for (let n = this.kac(`k${i}`, Math.min(22, v * 1.5) * hava.ortu * (1 - 0.7 * ezik.oku(yer.x, yer.z)), dt); n > 0; n--)
+            P.at(
+              TUR.su,
+              yer.x + r(0.08),
+              yer.y + 0.06,
+              yer.z + r(0.08),
+              h.x * 0.35 + r(0.7),
+              0.6 + Math.random() * v * 0.08,
+              h.z * 0.35 + r(0.7),
+              0.5 + Math.random() * 0.5,
+              0.14,
+              0.3,
+            );
+          return;
+        }
         for (let n = !sert ? this.kac(`t${i}`, Math.min(26, v * 1.6) * (0.3 + kuru), dt) : 0; n > 0; n--)
           P.at(
             TUR.toz,

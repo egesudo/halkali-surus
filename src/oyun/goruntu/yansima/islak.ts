@@ -1,5 +1,6 @@
 // Islak yuzeyler ve arac boyasinin yansimasi: butun malzemelerin paylastigi degerler ve golgelendirici parcalari.
 import * as THREE from "three";
+import { KAR_IZI, KAR_IZI_GLSL } from "../kar-izi";
 
 /** Yansima haritasina giren nesnelerin katmani. */
 export const YANSIMA_KATMANI = 4;
@@ -11,7 +12,9 @@ export const ISLAK = {
 };
 /** Kar ortusu: pay 1'den kucukse yer yer acik kalir (yol). Ayni yerde ust uste duran yuzeyler ayni sonucu gorur; SU_GLSL'den sonra gelir. */
 export const KAR_GLSL = /* glsl */ `
-float karOrtu(vec2 p,float k){if(k<.002)return 0.;float n=suG(p*.31+3.)*.56+suG(p*1.7)*.3+suG(p*6.3)*.14;return smoothstep(0.,.2,k*1.24-n);}`;
+float karOrtu(vec2 p,float k){if(k<.002)return 0.;float n=suG(p*.31+3.)*.56+suG(p*1.7)*.3+suG(p*6.3)*.14;return smoothstep(0.,.2,k*1.24-n);}
+// Yogun karda tekerin acik tuttugu yol da kapanir; hafif karda yer yer asfalt gorunur
+float karPay(float p,float k){return p>.45&&p<.6?mix(p,.86,smoothstep(.62,1.,k)):p;}`;
 /** Su birikintisinin yeri: zemin malzemesi ve ekran yansimasi ayni sonucu gorur. */
 export const SU_GLSL = /* glsl */ `
 float suH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -40,16 +43,27 @@ float karli = 0.0;
 #ifdef KAR_PAYI
 if (karHali.x > 0.002) {
   vec3 kw = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz, kn = (vec4(normal, 0.0) * viewMatrix).xyz;
-  float ku = smoothstep(0.42, 0.78, kn.y), kc = ku > 0.0 ? ku * karOrtu(kw.xz + kw.y * 0.37, karHali.x * KAR_PAYI) : 0.0;
+  float ku = smoothstep(0.42, 0.78, kn.y), kc = ku > 0.0 ? ku * karOrtu(kw.xz + kw.y * 0.37, karHali.x * karPay(KAR_PAYI, karHali.x)) : 0.0;
+#ifdef KAR_IZI
+  vec4 kz = karIziOku(kw);
+  kc *= 1.0 - 0.72 * kz.x;
+#endif
   karli = kc;
   if (kc > 0.0) {
     float kd = suG(kw.xz * 2.3) * 0.6 + suG(kw.xz * 9.0) * 0.4;
     // Cok basilan yerde kirlenir
     vec3 kr = mix(vec3(0.80, 0.84, 0.90), vec3(0.50, 0.49, 0.48), clamp((1.0 - KAR_PAYI) * 1.3 * kd, 0.0, 1.0)) * (0.9 + 0.12 * kd);
+#ifdef KAR_IZI
+    // Ezilen kar koyulasir, kenara itilen parlar
+    kr *= mix(vec3(1.0), vec3(0.50, 0.52, 0.56), kz.x) * (1.0 + 0.10 * kz.y);
+#endif
     diffuseColor.rgb = mix(diffuseColor.rgb, kr, kc);
     roughnessFactor = mix(roughnessFactor, 0.82 - 0.4 * karHali.y * (1.0 - KAR_PAYI), kc);
     metalnessFactor *= 1.0 - kc;
     normal = normalize(mix(normal, normalize(vNormal), kc));
+#ifdef KAR_IZI
+    normal = normalize(normal - (viewMatrix * vec4(kz.z, 0.0, kz.w, 0.0)).xyz * 0.6 * ku);
+#endif
   }
 #ifdef SU_TUTAR
   // Acikta kalan yerde ince buz
@@ -78,13 +92,18 @@ if (kupYer.w > 0.0) {
   }
 }
 #endif`;
-/** Standart malzemenin golgelendiricisine islaklik ve arac yansimasi ekler. suTutar: birikinti olusan zemin; kar: kar tutma payi. */
-export function islakEkle(s: THREE.WebGLProgramParametersWithUniforms, suTutar: boolean, kar = 0) {
-  Object.assign(s.uniforms, ISLAK);
+/** Standart malzemenin golgelendiricisine islaklik ve arac yansimasi ekler. suTutar: birikinti olusan zemin; kar: kar tutma payi; iz: karda iz kalir. */
+export function islakEkle(s: THREE.WebGLProgramParametersWithUniforms, suTutar: boolean, kar = 0, iz = false) {
+  Object.assign(s.uniforms, ISLAK, iz && KAR_IZI);
+  for (const ara of ["#include <common>", "#include <lights_physical_fragment>", "#include <lights_fragment_maps>"])
+    if (!s.fragmentShader.includes(ara)) throw new Error(`islak: golgelendiricide yok: ${ara}`);
   s.fragmentShader =
-    (suTutar ? "#define SU_TUTAR\n" : "") + (kar ? `#define KAR_PAYI ${kar.toFixed(2)}\n` : "") + s.fragmentShader;
+    (suTutar ? "#define SU_TUTAR\n" : "") +
+    (kar ? `#define KAR_PAYI ${kar.toFixed(2)}\n` : "") +
+    (iz ? "#define KAR_IZI\n" : "") +
+    s.fragmentShader;
   s.fragmentShader = s.fragmentShader
-    .replace("#include <common>", `#include <common>${TANIM}`)
+    .replace("#include <common>", `#include <common>${TANIM}${iz ? KAR_IZI_GLSL : ""}`)
     .replace("#include <lights_physical_fragment>", SU)
     .replace("#include <lights_fragment_maps>", KUP)
     // Kar tasin araligini doldurur
