@@ -1,6 +1,7 @@
 // Butun tasitlarin gorunum ve fizik ayarlari tek tabloda. Olculer modellerle ayni: +z on, +x sol, yer y = 0.
 import type { TasitAyari, TekerAyari } from "../fizik/arac";
 import type { KameraAyari } from "../kamera";
+import { PARCALAR, type ParcaAdi } from "./hasar";
 
 export type TasitAdi =
   "sedan" | "taksi" | "hatchback" | "minibus" | "otobus" | "kamyonet" | "motosiklet" | "deville" | "ambulans";
@@ -10,6 +11,7 @@ export interface TasitTanimi {
   ayar: TasitAyari;
   /** Renk ve sokakta gorulme agirligi. */ renkler: [renk: number, agirlik: number][];
   olcu: { en: number; boy: number; yuk: number };
+  /** Carpinca kopabilen, modelde ayrilmis parcalar. */ parcalar?: readonly ParcaAdi[];
   /** Takip kamerasinin uzakligi ve bakis yuksekligi. */ kamera: KameraAyari;
   /** Surucunun indigi kapi: govdeye gore. */ kapi: [x: number, z: number];
 }
@@ -95,6 +97,7 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
     model: "deville",
     renkler: [[0x0d4450, 1]],
     olcu: { en: 2.02, boy: 5.72, yuk: 1.42 },
+    parcalar: PARCALAR,
     kamera: { uzak: 7.1, yuk: 1.5, goz: [1.2, 0.02] },
     kapi: [1.5, 0.0],
     ayar: {

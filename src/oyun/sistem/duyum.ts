@@ -2,6 +2,19 @@
 import type { Girdi } from "../fizik/arac";
 import type { Baglam } from "./baglam";
 
+/** Bir karede gelen carpmalarin en serti duyulur; kol da onunla titrer. */
+export function carpmaDuyumu(b: Baglam) {
+  let guc = 0;
+  b.kapatilacak.push(b.olaylar.dinle("carpma", (v) => void (guc = Math.max(guc, v.guc))));
+  return () => {
+    const v = Math.max(guc, b.trafik?.carpma() ?? 0);
+    guc = 0;
+    if (!v) return;
+    b.ses.carp(v);
+    b.kol.titret(v / 9, 220);
+  };
+}
+
 export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
   const { ses, trafik, yasam, girdi, insanlar, takip, k } = b,
     { konum: K, arac: a, kimlik, yuruyen } = b.oy,
@@ -12,14 +25,9 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
         y = b.cevre.katta(x, z, kot);
       if (uzak({ x, z }) < 70) ses.trafikKornasi({ ad: q.ad, x, y, z });
     }
-    b.carpma = Math.max(b.carpma, trafik.carpma());
     const s = trafik.t.liste.find((q) => q.siren),
       K = s && trafik.t.kutu(s);
     ses.sirenCal(K && uzak(K) < 260 ? { x: K.x, y: b.cevre.katta(K.x, K.z, K.y ?? 0) + 1.8, z: K.z } : undefined, dt);
-  }
-  if (b.carpma) {
-    ses.carp(b.carpma);
-    b.kol.titret(b.carpma / 9, 220);
   }
   // Kayan lastik ve bozuk zemin kolu hafifce titretir
   if (a && a.hizKmh > 12) {
@@ -29,7 +37,6 @@ export function sesAdimi(b: Baglam, dt: number, g: Girdi, surtme = false) {
     );
     b.kol.titret(t * 0.6, 90);
   }
-  b.carpma = 0;
   if (yasam.kalkan) ses.kanat();
   const yakin = (trafik?.t.liste ?? [])
     .map((q) => {

@@ -73,7 +73,7 @@ export class FizikSistemi {
         arac!.konum.y - cevre.arazi.oku(arac!.konum.x, arac!.konum.z),
       )) {
         if (!insanlar.dusur(i, hiz, f)) continue;
-        this.b.carpma = Math.max(this.b.carpma, 1.4);
+        this.b.olaylar.yay("carpma", { guc: 1.4 });
         this.denetim.uyar("Yayaya çarptın! Yavaşla, kalkıyor");
       }
     trafik?.fizik({ konum: arac!.konum, yon: arac!.yon, hiz: h, govde: arac!.a.govde }, ADIM);
@@ -82,6 +82,6 @@ export class FizikSistemi {
     // Ani hiz kaybi carpmadir
     const s = govde.linvel(),
       kayip = once - Math.hypot(s.x, s.y, s.z);
-    if (kayip > 0.55) this.b.carpma = Math.max(this.b.carpma, kayip * 1.6);
+    if (kayip > 0.55) this.b.olaylar.yay("carpma", { guc: kayip * 1.6 });
   }
 }

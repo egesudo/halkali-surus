@@ -85,6 +85,24 @@ diffuseColor.rgb*=vIc.x*icGuc.x*vec3(1.,.90,.74)+vIc.y*icGuc.y*vec3(.86,.94,1.)+
   m.customProgramCacheKey = () => "ic-mekan";
   return m;
 }
+/** Ustunde yurunen ve gecilen yuzeyler: karda iz kalir. */
+const KAR_IZLI = [
+  "asfalt",
+  "boya",
+  "yama",
+  "buton",
+  "rogar",
+  "kaldirim",
+  "hissedilir",
+  "yaya",
+  "bordur",
+  "avlu",
+  "dokme",
+  "cim",
+  "arsa",
+  "toprak",
+  "saha",
+] as const satisfies (keyof Malzemeler)[];
 /** Kar tutma payi: 1 tam ortulur; basilan ve gecilen yer yer yer acik kalir. */
 const KAR_PAYI: Partial<Record<keyof Malzemeler, number>> = {
   asfalt: 0.5,
@@ -155,6 +173,7 @@ export function bosMalzemeler(): Malzemeler {
     levhaBirak() {},
   };
   for (const [k, pay] of Object.entries(KAR_PAYI)) (m[k as keyof Malzemeler] as THREE.Material).userData.kar = pay;
+  for (const k of KAR_IZLI) (m[k] as THREE.Material).userData.karIzi = true;
   return m;
 }
 
@@ -468,7 +487,7 @@ diffuseColor.rgb=r;${dukkan ? CAM_FOLYO : ""}}`;
   Object.assign(S("iz"), { map: izD, opacity: 0.55 });
   S("iz").color.set(0xffffff);
   // Karin altinda kalan iz ve catlak gorunmez
-  const ORTU = "diffuseColor.a*=1.-karOrtu(vDunya.xz+vDunya.y*.37,karHali.x*.5);",
+  const ORTU = "diffuseColor.a*=1.-karOrtu(vDunya.xz+vDunya.y*.37,karHali.x*karPay(.5,karHali.x));",
     ORTU_BAS = `\nuniform vec4 karHali;${SU_GLSL}${KAR_GLSL}`,
     karli = { karHali: ISLAK.karHali };
   ekle(S("iz"), "iz", `diffuseColor.a*=.6+.5*fb(vDunya.xz*.5);${ORTU}`, ORTU_BAS, karli);

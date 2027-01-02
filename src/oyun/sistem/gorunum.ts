@@ -4,6 +4,7 @@ import { havaUygula } from "../hava";
 import { AYARLAR } from "../goruntu/kalite";
 import { Yagmur } from "../goruntu/yagmur";
 import { ISLAK } from "../goruntu/yansima/islak";
+import type { KopanParcalar } from "../arac/kopan";
 import { aracCizimi } from "../arac/tasit";
 import { odaYeri } from "../dunya/ic-mekan";
 import { GECE } from "../goruntu/gece";
@@ -21,7 +22,10 @@ export class GorunumSistemi {
   private hiz = new THREE.Vector3();
   private ortulu = false;
   private oda = false;
-  constructor(private b: Baglam) {
+  constructor(
+    private b: Baglam,
+    private kopan?: KopanParcalar,
+  ) {
     b.kapatilacak.push(() => {
       this.yagmur?.kapat();
       this.kar?.kapat();
@@ -103,6 +107,7 @@ export class GorunumSistemi {
     trafik?.ciz(cizer, gun.far);
     park.ciz(cizer, k.position.x, k.position.z, AYARLAR[secici.basamak].yaricap * 0.75);
     for (const q of ek) cizer.ekle(q);
+    this.kopan?.ciz((t, M) => cizer.parca(t, M));
     cizer.bitir();
   };
 }

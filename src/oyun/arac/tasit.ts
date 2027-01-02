@@ -4,7 +4,7 @@ import { GOLGE_KATMANI } from "../dunya/orten";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "../fizik/arac";
-import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, type Hasar } from "./hasar";
+import { HASAR_KOSE, HASAR_PARCA, HasarDokusu, PARCALAR, type Hasar, type ParcaAdi } from "./hasar";
 import { TASITLAR, type TasitAdi } from "./tasitlar";
 import { json, model } from "../yukle";
 
@@ -258,9 +258,19 @@ export class TasitModelleri {
   no(ad: string) {
     return this.bilgi.palet.findIndex((p) => p.ad === ad);
   }
-  /** Surucusu olmayan aracta surucuyu, taksi olmayanda tepe lambasini tek noktaya toplar. */
+  /** Surucusu olmayan aracta surucuyu, taksi olmayanda tepe lambasini, kopmus parcayi tek noktaya toplar. */
   private gizle() {
-    return `int mi = int(uv.x * 64.0); if ((mi >= ${this.no("ten")} && aDurum.w < 0.5) || ((mi == ${this.no("taksi_kutu")} || mi == ${this.no("taksi_yazi")}) && aRenk.w < 0.5)) transformed = vec3(0.0, 0.8, 0.0);`;
+    return `int mi = int(uv.x * 64.0); if ((mi >= ${this.no("ten")} && aDurum.w < 0.5) || ((mi == ${this.no("taksi_kutu")} || mi == ${this.no("taksi_yazi")}) && aRenk.w < 0.5) || koptu(int(uv.y * 16.0), aNo)) transformed = vec3(0.0, 0.8, 0.0);`;
+  }
+  private kopan = new Map<string, { geo: THREE.BufferGeometry; kutu: THREE.Box3 } | undefined>();
+  /** Kopan parcanin iki yuzlu agi, aracin kendi koordinatlarinda; model bu parcayi ayirmiyorsa yok. */
+  parca(model: string, ad: ParcaAdi) {
+    const anahtar = `${model}-${ad}`;
+    if (!this.kopan.has(anahtar)) {
+      const g = this.geo.get(`${model}-opak-${this.doku}`);
+      this.kopan.set(anahtar, g && parcaAgi(g, PARCALAR.indexOf(ad) + 1));
+    }
+    return this.kopan.get(anahtar);
   }
   opak(model: string): THREE.Material {
     const v = this.malz.get(model);
@@ -371,6 +381,36 @@ interface Kume {
   boy: number;
 }
 const birim = new THREE.Vector3(1, 1, 1);
+function parcaAgi(g: THREE.BufferGeometry, no: number) {
+  const p = g.attributes.position,
+    n = g.attributes.normal,
+    uv = g.attributes.uv,
+    P: number[] = [],
+    N: number[] = [],
+    U: number[] = [],
+    boy = g.index?.count ?? p.count;
+  for (let i = 0; i < boy; i += 3) {
+    const k = [0, 1, 2].map((j) => (g.index ? g.index.getX(i + j) : i + j));
+    if (Math.floor(uv.getY(k[0]) * 16) !== no) continue;
+    for (const [s, l] of [
+      [1, k],
+      [-1, [k[0], k[2], k[1]]],
+    ] as const)
+      for (const q of l) {
+        // Arka yuz birkac milim iceride: iki yuz ust uste titresmez
+        const x = s < 0 ? 0.004 : 0;
+        P.push(p.getX(q) - n.getX(q) * x, p.getY(q) - n.getY(q) * x, p.getZ(q) - n.getZ(q) * x);
+        N.push(s * n.getX(q), s * n.getY(q), s * n.getZ(q));
+        U.push(uv.getX(q), 1 / 32);
+      }
+  }
+  if (!P.length) return undefined;
+  const o = new THREE.BufferGeometry();
+  o.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3));
+  o.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(N), 3));
+  o.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(U), 2));
+  return { geo: o, kutu: new THREE.Box3().setFromBufferAttribute(o.attributes.position as THREE.BufferAttribute) };
+}
 /** Donmeyen sade tekerler: taban seridi, yanak ve jant yuzu. */
 function sadeTekerler(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
   const P: number[] = [],
@@ -380,7 +420,7 @@ function sadeTekerler(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeo
       const u = (no(m) + 0.5) / 64;
       for (const q of k) {
         P.push(...q);
-        U.push(u, 0.5);
+        U.push(u, 1 / 32);
       }
     },
     tek = ad === "motosiklet";
@@ -426,7 +466,7 @@ function kabuk(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
     for (let i = 2; i < k.length; i++)
       for (const q of [k[0], k[i - 1], k[i]]) {
         P.push(...q);
-        U.push(u, 0.5);
+        U.push(u, 1 / 32);
       }
   };
   // Yan kesit [z, y]: govde ve cam ayri kusaklar
@@ -499,6 +539,8 @@ function kabuk(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
 }
 /** Kadraj disindaki aracin golgesinin erisebilecegi uzaklik, metre. */
 const GOLGE_BOYU = 7;
+/** Aracin butununu saran kure: kopan parca aracin koordinatlarinda durur. */
+const KURE = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 3.2);
 export class TasitCizer {
   readonly grup = new THREE.Group();
   private kume = new Map<string, Kume>();
@@ -521,10 +563,10 @@ export class TasitCizer {
   constructor(readonly m: TasitModelleri) {
     this.grup.name = "tasitlar";
   }
-  private olustur(model: string, s: Seviye | "golge", boy: number): Kume {
+  private olustur(model: string, s: Seviye | "golge", boy: number, kopan?: THREE.BufferGeometry): Kume {
     const cam = model === "deville" ? this.m.duruCam : this.m.cam;
     const mk = (parca: string, mal: THREE.Material, n: number, golge: boolean) => {
-      const g0 = this.m.geo.get(`${model}-${parca}-${s === "golge" ? "dusuk" : s}`);
+      const g0 = kopan ?? this.m.geo.get(`${model}-${parca}-${s === "golge" ? "dusuk" : s}`);
       if (!g0) return undefined;
       const g = new THREE.BufferGeometry();
       if (g0.index) g.setIndex(g0.index);
@@ -553,6 +595,7 @@ export class TasitCizer {
     };
     const T = TASITLAR[model as TasitAdi].ayar.tekerler.length,
       op = this.m.opak(model);
+    if (kopan) return { opak: mk("opak", op, boy, true)!, n: 0, t: 0, boy };
     return {
       opak: mk("opak", op, boy, s !== "kutu" && s !== "yuksek")!,
       cam: s === "golge" ? undefined : mk("cam", cam, boy, false),
@@ -620,6 +663,24 @@ export class TasitCizer {
     if (icinde) this.cizilen++;
     if (icinde) this.koy(d, s, M, satir);
     if (icinde ? s === "yuksek" : s !== "kutu") this.koy(d, "golge", M, satir);
+  }
+  /** Yerde yatan kopmus parca; M: aracin kopma anindaki koordinatlarindan dunyaya. */
+  parca(d: { ad: TasitAdi; parca: ParcaAdi; renk: THREE.Color; no: number; hasar?: Hasar }, M: THREE.Matrix4) {
+    const { model } = TASITLAR[d.ad],
+      ag = this.m.parca(model, d.parca),
+      ad = `${model}-${d.parca}`;
+    if (!ag) return;
+    this.kure.copy(KURE).applyMatrix4(M);
+    if (!this.kesit.intersectsSphere(this.kure)) return;
+    let k = this.kume.get(ad);
+    if (!k) this.kume.set(ad, (k = this.olustur(model, "yuksek", 8, ag.geo)));
+    if (k.n >= k.boy) return;
+    const i = k.n++,
+      g = k.opak.geometry.attributes;
+    k.opak.setMatrixAt(i, M);
+    g.aRenk.setXYZW(i, d.renk.r, d.renk.g, d.renk.b, 0);
+    g.aDurum.setXYZW(i, 0, 0, 0, 0);
+    g.aNo.setX(i, this.m.hasar.al(d.hasar) * 128 + (d.no % PLAKA_SAYISI));
   }
   private koy(d: TasitCizimi, s: Seviye | "golge", M: THREE.Matrix4, satir: number) {
     const T = TASITLAR[d.ad],

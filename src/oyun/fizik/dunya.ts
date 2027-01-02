@@ -9,6 +9,7 @@ export const GRUP = {
   yaya: 0x0004ffff,
   /** Dusen yayanin uzuvlari: birbirine carpmaz. */ bez: 0x0010000b,
   /** Trafikteki ve park etmis tasitlar: teker ve kamera isinlari bunlari gormez. */ tasit: 0x0008ffff,
+  /** Yeni kopan parca: yalniz yere ve duvara carpar. */ kopan: 0x00200001,
 };
 let hazir: Promise<void> | undefined;
 export class FizikDunya {

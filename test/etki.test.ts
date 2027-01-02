@@ -7,6 +7,7 @@ import { ADIM, FizikDunya } from "../src/oyun/fizik/dunya";
 import { Hasar } from "../src/oyun/arac/hasar";
 import type { Baglam } from "../src/oyun/sistem/baglam";
 import { Denetim } from "../src/oyun/sistem/denetim";
+import { Olaylar } from "../src/oyun/sistem/olaylar";
 import { EtkiSistemi } from "../src/oyun/sistem/etki";
 import { FizikSistemi } from "../src/oyun/sistem/fizik";
 import { TASITLAR } from "../src/oyun/arac/tasitlar";
@@ -20,14 +21,14 @@ test("carpma bir kez sayilir: ezige giden siddet yitirilen hiz kadardir", () => 
   const arac = new Arac(f, TASITLAR.sedan.ayar, new THREE.Vector3(0, 0, 0), 0),
     siddet: number[] = [],
     hasar = new Hasar();
-  hasar.ekle = (_y, _n, s) => void siddet.push(s);
+  hasar.ekle = (_y, _n, s) => (siddet.push(s), []);
   const b = {
       f,
       s: new THREE.Group(),
       secici: { basamak: "dusuk" },
       kapatilacak: [],
       sayac: 1,
-      carpma: 0,
+      olaylar: new Olaylar(),
       cevre: {
         hazir: () => true,
         arazi: { oku: () => 0 },

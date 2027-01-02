@@ -11,7 +11,7 @@ void mainImage(const in vec4 inputColor,const in vec2 uv,const in float depth,ou
  float uz=length(p),duz=smoothstep(.92,.965,dot(n,up))*(1.-smoothstep(60.,95.,uz));if(duz<=0.)return;
  up=normalize(mix(up,n,1.-smoothstep(25.,60.,uz)));
  vec3 w=(vec4(p,0.)*gor).xyz+goz,v=p/uz;
- float g=max(su(w.xz,suHali.x),.3*suHali.x*suHali.x),F=.03+.97*pow(1.-max(dot(-v,up),0.),4.),k=F*g*duz*(1.-karOrtu(w.xz+w.y*.37,karHali.x*.5));if(k<.012)return;
+ float g=max(su(w.xz,suHali.x),.3*suHali.x*suHali.x),F=.03+.97*pow(1.-max(dot(-v,up),0.),4.),k=F*g*duz*(1.-karOrtu(w.xz+w.y*.37,karHali.x*karPay(.5,karHali.x)));if(k<.012)return;
  if(suHali.y>.01&&uz<28.){vec2 h=damla(w.xz,suHali.z,suHali.y);up=normalize(up+(gor*vec4(h.x,0.,h.y,0.)).xyz*.05);}
  vec3 r=reflect(v,up);if(r.z>.25)return;
  float s=.1*(1.+fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))),t=.12;

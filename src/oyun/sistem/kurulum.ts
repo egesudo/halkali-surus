@@ -28,6 +28,9 @@ import { Yolculuk } from "./yolculuk";
 import { izdusur } from "../../ortak/geo";
 import { Etkilesim } from "./etkilesim";
 import { Defter } from "../defter";
+import { EzikHaritasi } from "../goruntu/kar-izi";
+import { onundekiIz } from "./kar-izi";
+import { Olaylar } from "./olaylar";
 import { Rehber } from "./rehber";
 import type { Baglam, Devam, Durum } from "./baglam";
 
@@ -196,10 +199,19 @@ export async function kur(
     mevsim = mevsimKur(istenenMevsim in MEVSIM_ADLARI ? (istenenMevsim as MevsimSecimi) : secim.mevsim),
     istenenHava = adresSecimi("hava") ?? "",
     hava = havaBaslat(istenenHava in HAVA_ADLARI ? (istenenHava as HavaSecimi) : secim.hava, devam?.hava, mevsim);
+  const ezik = new EzikHaritasi();
   oy.surusSec({
     yardim: secim.yardim,
     elle: secim.vites === "elle",
-    zemin: (x, z, y) => zeminTutusu(cevre.zeminSinifi(x, z, y + 0.4), hava.islak, hava.ortu, hava.buz),
+    zemin: (x, z, y, i) =>
+      zeminTutusu(
+        cevre.zeminSinifi(x, z, y + 0.4),
+        hava.islak,
+        hava.ortu,
+        hava.buz,
+        ezik.acik ? onundekiIz(ezik, x, z, oy.arac?.govde.linvel()) : 0,
+        i,
+      ),
   });
   const gun = havaUygula(isikDurumu(zaman.saat, zaman.gun, mevsim.boylam), hava);
   isik.saat(gun);
@@ -236,7 +248,8 @@ export async function kur(
     doku: ayar.doku,
     kapaliMi: () => kapali,
     sayac: 0,
-    carpma: 0,
+    olaylar: new Olaylar(),
+    ezik,
     serit: [],
     ek: [],
   };

@@ -3,7 +3,6 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Arac, type Girdi } from "./fizik/arac";
 import type { Hasar } from "./arac/hasar";
-import type { Zemin } from "./fizik/zemin";
 import { ADIM, GRUP, type FizikDunya } from "./fizik/dunya";
 import type { ParkAraclari } from "./arac/park-araclari";
 import { TASITLAR, type TasitAdi } from "./arac/tasitlar";
@@ -99,7 +98,7 @@ export class Oyuncu {
   yuruyen: Yuruyen | null = null;
   private yer = new THREE.Vector3();
   /** Surus secimleri her yeni araca gecer. */
-  private surus: { yardim: boolean; elle: boolean; zemin?: (x: number, z: number, y: number) => Zemin } = {
+  private surus: { yardim: boolean; elle: boolean; zemin?: Arac["zemin"] } = {
     yardim: true,
     elle: false,
   };
@@ -116,6 +115,7 @@ export class Oyuncu {
   private aracKur(ad: TasitAdi, p: THREE.Vector3, yon: number) {
     const a = new Arac(this.f, TASITLAR[ad].ayar, p, yon);
     this.surusUygula(a);
+    a.bozuk = this.kimlik.hasar?.tekerler;
     return a;
   }
   private surusUygula(a: Arac) {

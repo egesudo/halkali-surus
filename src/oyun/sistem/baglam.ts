@@ -5,6 +5,8 @@ import type { Donus, Rota } from "../rota";
 import type { Yolculuk } from "./yolculuk";
 import type { AmbulansGorseli } from "../trafik/ambulans";
 import type { Etkilesim } from "./etkilesim";
+import type { EzikHaritasi } from "../goruntu/kar-izi";
+import type { Olaylar } from "./olaylar";
 import type { Rehber } from "./rehber";
 import type { Cevre } from "../dunya/cevre";
 import type { Otlar } from "../dunya/ot";
@@ -109,8 +111,8 @@ export interface Baglam {
   gun: IsikDurumu;
   /** Cizilen kare sayisi. */
   sayac: number;
-  /** Bu karedeki en sert carpma, m/s. */
-  carpma: number;
+  /** Karda ezilen yerler. */ readonly ezik: EzikHaritasi;
+  /** Ani olaylar: carpma, kopan parca. */ readonly olaylar: Olaylar;
   serit: TrafikAgi["s"];
   /** Sinama araclarinin sahneye ekledigi tasitlar. */
   readonly ek: TasitCizimi[];

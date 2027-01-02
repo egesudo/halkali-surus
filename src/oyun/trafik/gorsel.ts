@@ -657,6 +657,8 @@ export class TrafikAraclari {
           p,
           q,
           cizim: {
+            renk: new THREE.Color(a.renk),
+            no: a.no,
             get hasar() {
               return hasar.get(a.id);
             },

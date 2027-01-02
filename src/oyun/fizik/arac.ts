@@ -54,6 +54,14 @@ export interface TekerDurumu {
   /** Son temas noktasi ve oradaki tutus. */ yer: THREE.Vector3;
   tutus: number;
 }
+/** Carpmanin tekerde biraktigi bozukluk. */
+export interface TekerBozuklugu {
+  /** Tekerin yana bakmasi, radyan; arti sola. */ toe: number;
+  /** Tekerin yatmasi, radyan; arti ustu sola. */ kamber: number;
+  /** Yay carpani, 1 saglam. */ yay: number;
+  /** Amortisor carpani, 1 saglam. */ sonum: number;
+}
+const SAGLAM: TekerBozuklugu = { toe: 0, kamber: 0, yay: 1, sonum: 1 };
 export interface Yardim {
   abs: boolean;
   cekis: boolean;
@@ -113,7 +121,9 @@ export class Arac {
   readonly motor: Motor;
   direksiyon = 0;
   frende = false;
-  /** Tekerin altindaki yuzey. */ zemin: (x: number, z: number, y: number) => Zemin = () => ASFALT;
+  /** Tekerin altindaki yuzey; teker: kacinci teker. */ zemin: (x: number, z: number, y: number, teker: number) => Zemin = () =>
+    ASFALT;
+  /** Carpmada yamulan tekerler; yoksa hepsi saglam. */ bozuk?: readonly TekerBozuklugu[];
   yardim: Yardim = { abs: true, cekis: true, denge: true, yokus: true };
   /** Iki tekerlinin viraja yatmasi: sola arti, radyan. */ yatis = 0;
   private onceK = v();
@@ -320,13 +330,14 @@ export class Arac {
     a.tekerler.forEach((t, i) => {
       const s = this.tekerler[i],
         c = temas[i],
+        bz = this.bozuk?.[i] ?? SAGLAM,
         frenA =
           a.fren * t.frenPayi * fren * t.r * 2 +
           (g.elFreni && !t.doner ? 2600 * olcek : 0) +
           (park || kalkis ? 2200 * olcek : 0) +
           6 * olcek +
           (t.doner && t.x * donme < 0 ? savrulma * a.fren * 0.5 * t.r : 0);
-      s.aci = t.doner ? this.direksiyon : 0;
+      s.aci = (t.doner ? this.direksiyon : 0) + bz.toe;
       if (!c) {
         s.yuk = 0;
         s.kayma = 0;
@@ -339,7 +350,7 @@ export class Arac {
         return;
       }
       const { p, n } = c,
-        yuzey = this.zemin(p.x, p.z, p.y),
+        yuzey = this.zemin(p.x, p.z, p.y, i),
         tut = a.tutunma * yuzey.tutus,
         r = p.clone().sub(mk as THREE.Vector3),
         hp = new THREE.Vector3(av.x, av.y, av.z).cross(r).add(this.hz),
@@ -347,7 +358,7 @@ export class Arac {
       const es = this.tekerler[i ^ 1],
         sik = t.r + YOL / 2 - s.boy,
         esSik = es.temas ? t.r + YOL / 2 - es.boy : sik * 0;
-      let N = t.yay * sik + t.denge * (sik - esSik) - (dikey < 0 ? t.sikisma : t.acilma) * dikey;
+      let N = t.yay * bz.yay * sik + t.denge * (sik - esSik) - (dikey < 0 ? t.sikisma : t.acilma) * bz.sonum * dikey;
       if (sik > YOL * 0.72) N += SERTLIK * olcek * (sik - YOL * 0.72);
       N = Math.max(0, Math.min(N, a.kutle * 45));
       s.yuk = N * this.yukari.dot(n);
@@ -360,7 +371,7 @@ export class Arac {
         vx = hp.dot(yon),
         vy = hp.dot(yan),
         taban = Math.max(Math.abs(vx), 3),
-        aci = (s.aciG = kaymaGecikmesi(s.aciG, Math.atan(vy / taban), vx, dt));
+        aci = (s.aciG = kaymaGecikmesi(s.aciG, Math.atan(vy / taban) - bz.kamber * 0.12, vx, dt));
       // Teker donusu: dort ara adimda, kayma sertligi ortuk
       let fx = 0,
         fy = 0;
