@@ -354,3 +354,17 @@ Ayrıntı: `docs/rapor-paket-d.md`.
 - Gök payı açık alanda ışığı hiç değiştirmez — önceki ayarlar korunur
 - Kapanan gök yerine duvarlardan 0,46 pay ışık gelir, önce 0,34 idi — parlaklık sınaması dar sokağı fazla koyu buldu (85), şimdi 89; sınır gevşetilmedi
 - Doku belleği hedefi (180 MB) tutmadı, raporda yazıldı — kalan, oyun sırasında çizilen yazı dokuları
+
+## 1. Karadut – Arifbey kavşağı (gerçek görünüm)
+
+Ayrıntı: `docs/rapor-karadut.md`.
+
+- Kavşaktaki beş bina genel bina üretecinden çıkarıldı, `src/oyun/dunya/elle/` içinde elle modellendi — üreteç tek tip cephe kuruyor, buradaki her bina farklı — yanlışsa `elle.json` içinden kimlik silinince bina eski hâline döner
+- Ölçüler sokak görüntülerinden hesaplandı, sahada ölçülmedi — hata payı aşağı yukarı yarım metre
+- Fotoğraflar depoya girmedi, doku olarak da kullanılmadı; tabelalar baştan çizildi — görüntülerde insan yüzü, plaka ve başkasının hakkı var
+- Gerçek marka adı (ŞOK) yalnız bu kavşakta — kullanıcı izin aldığını söyledi, izin burası için istendi — başka yerlerdeki zincirler uydurma adla sürüyor
+- Okul servisi, mobilya kamyonu ve yoldan geçenler modellenmedi — o gün orada duran geçici araçlar
+- Kırmızı ve kiremit renkler fotoğraftan biraz koyu ve soluk girildi — oyunun ışığı rengi doygunlaştırıyor
+- Batı kaldırımına park eden altı araç elle yerleştirildi, doğu kaldırımına araç yanaşmıyor — fotoğrafta öyle
+- Kulenin dükkân camları zemin kattan 1,5 m aşağı indi — yol orada alçakta, kapı kaldırımda başlıyor
+- Bu alanda rastgele ağaç, direk, masa ve çöp kutusu üretilmez, eşyanın hepsi elle konur

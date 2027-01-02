@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { zincirMi } from "../araclar/yerler";
 import { ara, DIZIN_TUR, kamuTur, type DizinKaydi } from "../src/ortak/dizin";
 import { izdusur } from "../src/ortak/geo";
+import { elleAlanda } from "../src/ortak/elle";
 
 const d = JSON.parse(readFileSync("public/harita/dizin.json", "utf8")) as DizinKaydi[],
   ilk = (m: string, x = 1200, z = -900) => ara(d, m, x, z)[0];
@@ -32,6 +33,7 @@ test("dizinde zincir marka yok, her kaydin turu ve yeri var", () => {
   for (const [ad, t, x, z] of d) {
     expect(DIZIN_TUR[t], ad).toBeTruthy();
     expect(Number.isFinite(x + z)).toBe(true);
-    if (t < 24) expect(zincirMi(ad), ad).toBe(false);
+    // Gercek marka adi yalniz elle modellenen kavsakta durur
+    if (t < 24) expect(zincirMi(ad) && !elleAlanda([x, z]), ad).toBe(false);
   }
 });
