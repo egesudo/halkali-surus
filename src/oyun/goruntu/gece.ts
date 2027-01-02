@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { icinde, type Nokta } from "../../ortak/geo";
 import { BUTON_FARI } from "../dunya/buton";
+import { GOK_GOVDE, GOK_PAYI, GOK_TANIM } from "./gok-pay";
 import { GOLGE } from "./golge";
 import { islakEkle, YANSIMA_KATMANI } from "./yansima/islak";
 
@@ -74,11 +75,12 @@ if (icYon.w > 0.0) { vec3 gw = cameraPosition - (vec4(vViewPosition, 0.0) * view
             s.fragmentShader.includes("uniform vec4 geceYer")
           )
             return;
-          Object.assign(s.uniforms, GECE);
+          if (!s.fragmentShader.includes("#include <lights_fragment_end>")) throw new Error("isik parcasi bulunamadi");
+          Object.assign(s.uniforms, GECE, GOK_PAYI);
           islakEkle(s, !!this.userData.suTutar, this.userData.kar, !!this.userData.karIzi);
           s.fragmentShader = s.fragmentShader
-            .replace("#include <common>", `#include <common>${TANIM}`)
-            .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GOVDE}`);
+            .replace("#include <common>", `#include <common>${TANIM}${GOK_TANIM}`)
+            .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GOK_GOVDE}${GOVDE}`);
         };
       },
     });

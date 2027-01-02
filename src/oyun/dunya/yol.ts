@@ -606,6 +606,7 @@ function ustuneCiz(
           yan = (r(3) - 0.5) * (g - 2.4),
           c: Nokta = [q.p[0] - q.y[1] * yan, q.p[1] + q.y[0] * yan],
           aci = Math.atan2(q.y[1], q.y[0]);
+        if (kasiste(q.p, 4.6)) continue;
         if (y.z) kutu(rogar, c, r(7) * 6, 0.64, 0.64, 1);
         else if (r(4) < 0.32) kutu(yama, c, aci, 1.2 + 3 * r(5), 0.8 + 1.1 * r(6));
         else if (r(4) < 0.72) kutu(catlak, c, aci + r(7) * 3, 2.4 + 1.8 * r(5), 2 + 1.2 * r(6));

@@ -10,6 +10,8 @@ import { KAYNAKLAR, type YerKaydi } from "../src/ortak/yer";
 import { kabaArazi, parcaArazi } from "./arazi";
 import { parcaAdi } from "../src/ortak/bicim";
 import { dizinKur, durakGar } from "./dizin";
+import sharp from "sharp";
+import { gokPayi } from "./gok-pay";
 import { zeminGirdisi, type ZeminIsi } from "./girdi";
 import { kasisler } from "./kasis";
 import { kutuda } from "./oku";
@@ -53,6 +55,8 @@ for (const k of kasis) {
 }
 temel.parcalar = [...parcalar.keys()].sort();
 temel.kaba = kabaArazi(arazi.alan);
+const gok = gokPayi(b, arazi.alan);
+temel.gok = gok.yer;
 let enBuyukE = 0;
 for (const [ad, p] of parcalar) {
   p.e = parcaArazi(arazi.alan, ad);
@@ -99,6 +103,12 @@ const sil = silusya(b, y);
 yaz("silusya", sil);
 const resim = await zeminResmi(y, yuzey, sil);
 writeFileSync(`${CIKTI}/zemin.webp`, resim);
+writeFileSync(
+  `${CIKTI}/gok.webp`,
+  await sharp(gok.v, { raw: { width: gok.en, height: gok.boy, channels: 4 } })
+    .webp({ lossless: true, effort: 6 })
+    .toBuffer(),
+);
 console.log(
   `siluet ${Object.values(sil.ic).flat().length} + ${Object.values(sil.dis).flat().length}, zemin resmi ${(resim.length / 1024) | 0} KB`,
 );

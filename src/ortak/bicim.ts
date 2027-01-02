@@ -100,6 +100,8 @@ export interface AlanKaydi {
   /** Haritada yaya alani olarak cizilmis meydan: havuz ve saat konmaz, cunku orada ne oldugu haritada yazar. */ yalin?: 1;
   p: number[];
 }
+/** Gok payi dokusunun yeri: kose x, z, en, boy (m) ve en alcak kot. */
+export type GokYeri = [x0: number, z0: number, en: number, boy: number, alt: number];
 export interface Temel {
   surum: number;
   parcalar: string[];
@@ -109,6 +111,7 @@ export interface Temel {
   bariyer: [x: number, z: number, aci: number][];
   sinirlar: { ad: string; p: number[] }[];
   kaba: KabaArazi;
+  gok?: GokYeri;
 }
 
 /** Oyun ici harita: y = [sinif, ad ya da -1, x, z...] metre; g = duraklar. */

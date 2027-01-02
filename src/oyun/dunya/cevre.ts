@@ -20,6 +20,7 @@ import type { BinaPlani } from "./plan";
 import { meshKur, ParcaKurucu, type ParcaVerisi } from "./parca-kur";
 import { Silusya, type SilusyaVerisi } from "./silusya";
 import { Arazi } from "../../ortak/arazi";
+import { gokPayiYukle } from "../goruntu/gok-pay";
 import { kotOku, TAS_YOL, yolSinifi } from "./yol";
 
 /** Serit, haritadaki genislikten degil gercek asfalt kenarindan olculur: bina yaninda yol daralir. */
@@ -196,6 +197,7 @@ export class Cevre {
   private kapali = false;
   private sayac = 0;
   private silusya?: Silusya;
+  private gokKapat?: () => void;
   constructor(
     readonly temel: Temel,
     private m: Malzemeler,
@@ -240,6 +242,13 @@ export class Cevre {
         await new Promise((r) => setTimeout(r, 8));
       }
       c.fizikAyarla(yer.x, yer.z);
+      if (temel.gok)
+        try {
+          c.gokKapat = await dene(() => gokPayiYukle(kok, temel.gok!), s, 3);
+        } catch (e) {
+          s.throwIfAborted();
+          console.warn("gök payı inmedi", e);
+        }
       // Uzak sehir: inmezse oyun yine acilir
       try {
         const [v, r] = await Promise.all([
@@ -669,6 +678,7 @@ export class Cevre {
   }
   kapat() {
     if (this.kapali) return;
+    this.gokKapat?.();
     this.kapali = true;
     this.uretici.kapat();
     this.isler = [];
