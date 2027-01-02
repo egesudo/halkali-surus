@@ -10,6 +10,7 @@ import { GOLGE_KATMANI, type Orten } from "./orten";
 import { camKur, tacGeo, tacGolgesi, tacMalzemesi, tacSaati } from "./tac";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noktalar } from "../../ortak/bicim";
+import { elleAlanda } from "../../ortak/elle";
 import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
 import type { BinaPlani } from "./plan";
@@ -73,6 +74,8 @@ export function esyaPlani(
     },
     dolu = new Map<string, Nokta[]>();
   const bos = (q: Nokta, u: number) => {
+    // Elle modellenen kavsagin esyasi tek tek yerlestirilir: elle/sokak.ts
+    if (elleAlanda(q)) return false;
     const a = Math.floor(q[0] / 8),
       b = Math.floor(q[1] / 8);
     for (let i = a - 1; i <= a + 1; i++)

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { bellekKur } from "./bellek";
 import { binaKur, bosDuzeltme } from "./binalar";
 import { ekBinalar, ekOku } from "./ek-bina";
+import { elleOku, elleUygula } from "./elle";
 import { gozlemDenetle, gozlemOku } from "./gozlem";
 import { geriCek } from "./geri";
 import { oku } from "./oku";
@@ -18,9 +19,12 @@ export type ZeminIsi = Pick<ReturnType<typeof zeminGirdisi>, "yollar" | "binalar
 function binalariKur() {
   const h = oku("veri/ham"),
     d = { ...bosDuzeltme, ...JSON.parse(readFileSync("veri/duzeltmeler.json", "utf8")) };
+  const ekler = ekOku(),
+    elleZemin = elleUygula(elleOku(), [...h.binalar, ...ekler], h.yollar);
   // Tas doseli meydanlar: OSM parkinin etiketine alan turu eklenir
   for (const a of h.alanlar) if (odak.meydan.includes(a.kimlik)) a.etiket = { ...a.etiket, place: "square" };
   const yuzey: Yuzey[] = [
+    ...elleZemin,
     // Genis avlular once: ustlerindeki park, saha ve otopark one gecer
     ...h.alanlar.flatMap((a) => {
       const t = avluTuru(a.etiket, Math.abs(olcu(a.p)));
@@ -34,7 +38,7 @@ function binalariKur() {
   ];
   const yol = yolKur(h, d),
     ek = ekBinalar(
-      ekOku(),
+      ekler,
       h.binalar,
       yol,
       yuzey.filter((q) => q.t === "yesil" || q.t === "su" || q.t === "saha").map((q) => q.p),
@@ -49,7 +53,7 @@ function binalariKur() {
       acikYerler(),
     );
   gozlemDenetle(gozlem, new Set(binalar.map((b) => b.kimlik)));
-  return { h, yuzey, yol, binalar };
+  return { h, yuzey, yol, binalar, sabit: d.yolSabit };
 }
 /** Oyunun her OSM binasina verdigi yukseklik; gercek: haritada kati ya da yuksekligi yazili. */
 export function binaYukseklikleri(): Map<string, { h: number; gercek: boolean }> {
@@ -58,9 +62,9 @@ export function binaYukseklikleri(): Map<string, { h: number; gercek: boolean }>
   return new Map(binalar.map((b) => [`${tip.get(b.kimlik) ?? "ek"}/${b.kimlik}`, { h: b.h, gercek: b.gercek }]));
 }
 export function zeminGirdisi() {
-  const { h, yuzey, yol, binalar } = binalariKur();
+  const { h, yuzey, yol, binalar, sabit } = binalariKur();
   // Once yol daralir, yetmezse asfalta tasan duvar geri cekilir
-  const dar = daralt(yol, binalar),
+  const dar = daralt(yol, binalar, sabit),
     geri = geriCek(binalar, dar);
   const raylar = h.raylar
       .filter((r) => ["rail", "light_rail"].includes(r.etiket.railway) && (r.etiket.tunnel ?? "no") === "no")

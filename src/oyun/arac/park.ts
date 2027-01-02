@@ -1,6 +1,7 @@
 // Park etmis tasitlarin yeri: sokak kenari, hizmet yollari ve otoparklar. Harita araci serit kaydirmak, isci yerlestirmek icin kullanir.
 import { noktalar, type GecitKaydi, type Kavsak, type NoktaKaydi, type YolParcasi } from "../../ortak/bicim";
 import { icinde, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { KARADUT_YOL } from "../../ortak/elle";
 import { boy, ornekle } from "../dunya/serit";
 
 export const PARK_TURLERI = ["sedan", "hatchback", "kamyonet", "minibus", "taksi", "motosiklet"] as const;
@@ -16,6 +17,7 @@ const AGIRLIK = [40, 36, 8, 5, 2, 9],
 /** 1: sagi, -1: solu, 2: iki yani, 0: park yok. Dar ara sokakta tek yana park edilir, gidis gelis obur yana kayar. */
 export function parkTarafi(y: { i: number; s: number; t: boolean; g: number; k: number }): -1 | 0 | 1 | 2 {
   if (y.k || (y.s !== 4 && y.s !== 5)) return 0;
+  if (y.i === KARADUT_YOL) return 1;
   const r = sabitRastgele(y.i, 71);
   if (y.s === 5) return r < 0.7 ? 2 : 0;
   if (Math.round(y.g * 10) < 59) return 0;

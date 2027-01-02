@@ -29,9 +29,10 @@ export interface Duzeltmeler {
   silBina: number[];
   silYol: number[];
   yolGenislik: Record<string, number>;
+  /** Genisligi olculmus yollar: yanindaki bina icin daraltilmaz, bina geri cekilir. */ yolSabit: number[];
   /** Yamaca oturan kopru ayagi: dugum -> yerden kot. Tabliye oradan acikliga dogru yukselir. */ ayak: Record<string, number>;
 }
-export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [], yolGenislik: {}, ayak: {} };
+export const bosDuzeltme: Duzeltmeler = { ustGecit: [], silBina: [], silYol: [], yolGenislik: {}, yolSabit: [], ayak: {} };
 
 export const UST_GECIT = 4.5;
 const SANAYI = ["warehouse", "industrial", "roof", "garage", "garages", "shed", "service"];

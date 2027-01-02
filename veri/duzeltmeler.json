@@ -21,7 +21,8 @@
     547180641,
     544872525,
     544872523,
-    1534481455
+    1534481455,
+    1917687387229
   ],
   "silYol": [
     1493616088,
@@ -34,13 +35,19 @@
     "1175311856": 7,
     "1175311855": 7,
     "1032086198": 7,
-    "1032086199": 7
+    "1032086199": 7,
+    "87725551": 6.7,
+    "87725548": 8
   },
+  "yolSabit": [87725551, 87725548],
   "ayak": {
     "4944891584": 2,
     "4944891589": 2
   },
   "not": {
+    "1917687387229": "1. Karadut Sokağı batı yanı: fotoğrafta boş arsa",
+    "87725551": "1. Karadut Sokağı, fotoğraftan ölçüldü: bordürden bordüre 6,7 m",
+    "87725548": "Arifbey Caddesi, fotoğraftan ölçüldü",
     "4944891584": "Turgut Özal Bulvarı viyadüğünün doğu ayağı yamaca oturur; zemin batıya 12 m iner",
     "4944891589": "Turgut Özal Bulvarı viyadüğünün doğu ayağı yamaca oturur; zemin batıya 12 m iner",
     "1236004507": "Güvenlik kulübesi, altından servis yolu geçiyor",

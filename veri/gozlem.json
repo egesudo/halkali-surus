@@ -1,7 +1,15 @@
 {
   "not": "Yerinde ya da fotoğrafla doğrulanan bilgiler; haritadaki her bilginin önüne geçer. binalar: OSM kimliği -> kat, tur, renk. yerler: dükkânın adı, türü ve binası. simgeler: elle modellenecek yapılar.",
-  "binalar": {},
-  "yerler": [{ "ad": "Çavuşoğulları Pastanesi", "tur": "pastane", "bina": 1177566516, "adres": "1. Karadut Sokağı No: 14" }],
+  "binalar": {
+    "1177566516": { "kat": 4, "renk": "#e9e6df", "not": "Can Apartmanı: zemin ve üç kat, çatı katı; fotoğraftan" },
+    "1911872102232": { "kat": 4, "renk": "#a59d90", "not": "Asgün Yapı: altı Şok market; fotoğraftan" },
+    "1969468485299": { "kat": 12, "renk": "#7a4441", "not": "Bordo kaplamalı kule; fotoğraftan" },
+    "516535387": { "kat": 4, "renk": "#d9b06a", "not": "Sarı apartman, yoldan yarım kat aşağıda bodrumu var; fotoğraftan" },
+    "1828621160189": { "kat": 3, "renk": "#dcdad4", "not": "Arsaya bakan yüzü penceresiz beyaz duvar; fotoğraftan" }
+  },
+  "yerler": [{ "ad": "Çavuşoğulları Pastanesi", "tur": "pastane", "bina": 1177566516, "adres": "1. Karadut Sokağı No: 14" },
+    { "ad": "Şok", "tur": "market", "bina": 1911872102232, "adres": "Arifbey Caddesi - 1. Karadut Sokağı köşesi" },
+    { "ad": "Mez Dekorasyon", "tur": "nalbur", "bina": 1969468485299, "adres": "Arifbey Caddesi - 1. Karadut Sokağı köşesi" }],
   "simgeler": [
     { "ad": "Halkalı Merkez Camii", "osm": 316650288 },
     { "ad": "Özel Halkalı Kent Hastanesi", "osm": 277133443 },

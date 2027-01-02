@@ -606,7 +606,7 @@ export class Cevre {
     this.binalar.guncelle(k, yakin, hepsi); // Uzaktaki yol cizgisi ve yama gozle secilmez
     for (const y of this.parcalar.values())
       for (const o of y.grup.children)
-        if (!o.userData.zemin) {
+        if (!o.userData.zemin && !o.userData.hep) {
           const b = (o as THREE.InstancedMesh).isInstancedMesh
             ? (o as THREE.InstancedMesh).boundingSphere
             : (o as THREE.Mesh).geometry.boundingSphere;

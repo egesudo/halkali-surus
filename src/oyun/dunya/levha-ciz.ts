@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { REKLAMLAR } from "../../ortak/dukkan";
 import { DUVAR_ATLASI, duvarCiz, TABELA_HUCRE, tabelaCiz, type Yazi } from "./dukkan-yuzu";
+import { LEVHA_BOY } from "./elle/levha";
+import { elleLevhaCiz } from "./elle/levha-resim";
 import { tuval } from "./tuval";
 
 /** Yazi atlaslari: sutun, hucre eni ve boyu (piksel). */
@@ -22,7 +24,9 @@ export type LevhaTuru =
   | "pano"
   | "yon"
   | "ayak"
-  | "afis";
+  | "afis"
+  /** Elle modellenen kavsagin tabelalari. */
+  | "karadut";
 
 // Butun dukkan tabelalari tek dokuda: ornegin renk alani tabela numarasini tasir, yan yuzler duz renktir.
 const tabelaAtlasi = (l: string[], tur: AtlasTuru, yazi: Yazi) => {
@@ -103,6 +107,22 @@ export const sigdir: Yazi = (c, s, x, y, en, b, f) => {
   c.fillText(s, x, y);
 };
 export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
+  if (tur === "karadut") {
+    const l = new THREE.MeshStandardMaterial({
+      map: tuval(...LEVHA_BOY, elleLevhaCiz),
+      roughness: 0.45,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+    });
+    // Isikli tabelalar dokunun ust yarisinda; alttaki afis ve trafik levhasi yalniz ortam isigini alir
+    l.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * geceIsik * (vMapUv.y > 0.55 ? 0.7 : 0.08);",
+      );
+    };
+    return l;
+  }
   const yazi = sigdir;
   const d =
     tur === "sokak"
