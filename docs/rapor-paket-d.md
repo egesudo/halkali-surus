@@ -16,7 +16,7 @@
 | Ekran kartında doku (yüksek, açılış yeri) | 755 MB | 475 MB |
 | Yüksek kalitede açılışta inen | – | 27,0 MB (sınır 30; bütün dosyalar) |
 | Dar caddede ortalama parlaklık (en az 85 olmalı) | 101 | 89 |
-| Düşük kalitede inen | – | 14,5 MB (sınır 15; bütün dosyalar) |
+| Düşük kalitede inen | – | 14,8 MB (sınır 15; bütün dosyalar) |
 | Görüntü farkı, dört yerde (ortalama ΔE) | – | 1,1–1,3 (sınır 2) |
 | Asfalt alanı | 2.071.106 m² | 2.071.456 m² (%0,02) |
 | Açık kalan yol kenarı (sınamanın saydığı) | 5 | 1 |
@@ -35,8 +35,8 @@ Tasarımda doku belleği için 180 MB yazıyordu, 475 MB'ta kaldı. Kalanın ço
 
 ## Nasıl sınandı
 
-- Birim sınamaları: 400 sınamanın 397'si ilk koşuda geçti. Kalan üçü yeni eğri yollara takıldı; sınamaları uyarlandı, sonra geçtiler.
-- Tarayıcı sınamaları: (ölçülüyor)
+- Birim sınamaları: son halde 400 sınamanın hepsi geçti. İlk koşuda üçü yeni eğri yollara takılmıştı, sınamaları uyarlandı.
+- Tarayıcı sınamaları: son halde 80 sınamanın 50'si geçti, hiçbiri kalmadı; 30'u o ekran boyu için zaten atlananlar. Önceki iki koşuda üç sınama kalmıştı: düşük kalitede indirme boyu, yedek doku ve dar sokağın koyuluğu; ikisi oyunda düzeltildi, yedek doku sınaması yeni biçime uyarlandı.
 - Yeni sınamalar: `test/egri.test.ts`, `test/kasis.test.ts`, `test/gok-pay.test.ts`, `test/varlik.test.ts` içinde sıkışık doku.
 - Yeni eğrilerle sınırı az aşan sınamalar gevşetildi: köprü tabliyesinde eğim kırığı 0,30'dan 0,33'e, 3 noktalı kat ölçüsü 0,40'tan 0,45'e, arabadan kaçan yayanın payı dar yerde 1 m yerine 90 cm.
 
