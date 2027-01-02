@@ -6,6 +6,8 @@ import { KAPLAMA } from "../cephe/kural";
 import type { Cephe } from "../plan";
 import { LEVHA_BOY, LEVHA_YERI, type LevhaAdi } from "./levha";
 
+/** Camin arkasindaki dukkanin turu, bkz. ortak/dukkan.ts. */
+export type DukkanAdi = "market" | "pastane" | "doner" | "nalbur" | "eczane";
 export type V3 = [m: number, y: number, o: number];
 /** Delikli duvarin ya da kutunun kaplamasi: kod duvarKodu'ndan, en ve boy pano olcusu. */
 export interface Kaplama {
@@ -45,6 +47,7 @@ export class Yapi {
   levha = new Yuzey();
   saydam = new Yuzey();
   cam: number[] = [];
+  /** Dukkan cami: donusum ve dukkan turu. */ vitrin: { m: number[]; tur: DukkanAdi[] } = { m: [], tur: [] };
   get ucgen() {
     return [this.siva, this.parca, this.levha, this.saydam].reduce((t, y) => t + y.s.length / 3, 0) + (this.cam.length / 16) * 2;
   }
@@ -403,13 +406,25 @@ export class Yuz {
       U = uv.map(([a, b]): Nokta => [(x + w * (0.5 + a * 0.49)) / LEVHA_BOY[0], 1 - (y + h * (0.5 + b * 0.49)) / LEVHA_BOY[1]]);
     this.dort(this.y.levha, [p[0], p[1], p[2], p[2]], n, BEYAZ, [U[0], U[1], U[2], U[2]]);
   }
+  /** Iki yuzu de gorunen kesme resim: orta nokta, yarim en ve yarim boy yonleri; isik icin ortak normal. */
+  yaprak(ad: LevhaAdi, o: V3, u: V3, v: V3, n: V3) {
+    const [x, y, w, h] = LEVHA_YERI[ad],
+      U = (a: number, b: number): Nokta => [(x + w * a) / LEVHA_BOY[0], 1 - (y + h * b) / LEVHA_BOY[1]],
+      k = (i: number, j: number) => this.P(o[0] + u[0] * i + v[0] * j, o[1] + u[1] * i + v[1] * j, o[2] + u[2] * i + v[2] * j),
+      p = [k(-1, -1), k(1, -1), k(1, 1), k(-1, 1)],
+      t = [U(0.01, 0.99), U(0.99, 0.99), U(0.99, 0.01), U(0.01, 0.01)],
+      N = this.N(n);
+    this.y.levha.dortgen(p, N, t, BEYAZ);
+    this.y.levha.dortgen([p[0], p[3], p[2], p[1]], N, [t[0], t[3], t[2], t[1]], BEYAZ);
+  }
   /** Derinlikli oda goruntulu cam. */
-  camEkle(m0: number, m1: number, y0: number, y1: number, o: number) {
+  camEkle(m0: number, m1: number, y0: number, y1: number, o: number, tur?: DukkanAdi) {
     const p = this.P((m0 + m1) / 2, (y0 + y1) / 2, o),
       { u, d } = this.c,
       w = m1 - m0,
       h = y1 - y0;
-    this.y.cam.push(u[0] * w, 0, u[1] * w, 0, 0, h, 0, 0, d[0], 0, d[1], 0, p[0], p[1], p[2], 1);
+    if (tur) this.y.vitrin.tur.push(tur);
+    (tur ? this.y.vitrin.m : this.y.cam).push(u[0] * w, 0, u[1] * w, 0, 0, h, 0, 0, d[0], 0, d[1], 0, p[0], p[1], p[2], 1);
   }
   saydam(p: [V3, V3, V3, V3], n: V3) {
     this.dort(this.y.saydam, p, n, renkli(0xffffff));

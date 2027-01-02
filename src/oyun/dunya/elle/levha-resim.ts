@@ -341,9 +341,11 @@ const CIZIMLER: Record<LevhaAdi, Cizim> = {
     yaz(c, "Döner", w * 0.56, h * 0.68, w * 0.7, h * 0.46, "#e6bb5c", "italic 700", EL);
   },
   yemek(c, w, h) {
+    kutu(c, 0, 0, w, h, "#17110f");
     for (let i = 0; i < 10; i++) tabak(c, w * (0.1 + (i % 5) * 0.2), h * (0.26 + Math.floor(i / 5) * 0.48), h * 0.215, i + 1);
   },
   yemekDik(c, w, h) {
+    kutu(c, 0, 0, w, h, "#17110f");
     const halka = ["#d43a22", "#e9a51c", "#4f8a2c", "#d43a22", "#e9a51c", "#4f8a2c"];
     for (let i = 0; i < 6; i++) tabak(c, w / 2, h * ((i + 0.5) / 6), w * 0.46, i + 20, halka[i]);
   },
@@ -501,6 +503,49 @@ const CIZIMLER: Record<LevhaAdi, Cizim> = {
     semsiyeBez(c, w, h, 9);
     elips(c, w * 0.5, h * 0.5, w * 0.1, h * 0.4, 0, "#2a1a3c");
     yaz(c, "Meşhur Döner", w * 0.5, h * 0.52, w * 0.17, h * 0.42, "#e6bb5c", "italic 700", EL);
+  },
+  ibre(c, w, h) {
+    // Ibreli dal: orta sap, iki yana kisa dallar, ustunde sik igneler
+    const z = zar(4711),
+      igne = (x: number, y: number, a: number, L: number) => {
+        c.strokeStyle = ["#26382a", "#314735", "#3d533e", "#4d6049", "#2b3e2c"][Math.floor(z() * 5)];
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L);
+        c.stroke();
+      },
+      dal = (x: number, y: number, a: number, L: number, q: number) => {
+        c.strokeStyle = "#5c4a3b";
+        c.lineWidth = q;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L);
+        c.stroke();
+        for (let t = 0.08; t <= 1; t += 2.1 / L)
+          for (const yn of [-1, 1])
+            igne(x + Math.cos(a) * L * t, y + Math.sin(a) * L * t, a + yn * (0.5 + z() * 0.7), 13 + z() * 9);
+      };
+    dal(w / 2, h, -Math.PI / 2, h * 0.9, 5);
+    for (let i = 0; i < 9; i++)
+      for (const yn of [-1, 1])
+        dal(w / 2, h * (0.94 - i * 0.088), -Math.PI / 2 + yn * (0.95 - i * 0.03), w * (0.47 - i * 0.034) * (0.8 + z() * 0.3), 3);
+  },
+  yaprak(c, w, h) {
+    const z = zar(77);
+    for (let i = 0; i < 150; i++) {
+      const a = z() * 6.3,
+        q = Math.sqrt(z());
+      elips(
+        c,
+        w / 2 + Math.cos(a) * q * w * 0.45,
+        h / 2 + Math.sin(a) * q * h * 0.42,
+        7 + z() * 4,
+        3.4 + z() * 2,
+        z() * 3,
+        ["#4b6b2a", "#5d8034", "#3c5a24", "#6f8f3e", "#82a04c"][i % 5],
+      );
+    }
   },
   adArifbey: (c, w, h) => sokakAdi(c, w, h, "ARİFBEY CADDESİ"),
   adKaradut: (c, w, h) => sokakAdi(c, w, h, "1. KARADUT SOKAĞI"),

@@ -17,11 +17,12 @@ export interface ElleOlcu {
   katH: number;
   h: number;
   /** Zemin katin cikmanin altinda iceri cekilmesi, m. */ iceri: Partial<Record<Yon, number>>;
-  /** Cephe boyunca m, k: kose; ters ise oteki uctan olculur. */ acik: [
+  /** Cephe boyunca m, k: kose; ters ise oteki uctan olculur; esik: kapinin alti. */ acik: [
     yon: Yon,
     tur: "vitrin" | "giris",
     m0: number,
     m1: number,
+    esik?: number,
   ][];
   /** Vitrin camlarinin alti ve ustu. */ vitrin?: [number, number];
 }
@@ -70,7 +71,7 @@ export const OLCU: Record<keyof typeof ELLE, ElleOlcu> = {
     iceri: { k: 0.35, d: 0.8 },
     acik: [
       ["k", "vitrin", 1.3, 5],
-      ["d", "giris", 9.5, 11.1],
+      ["d", "giris", 9.5, 11.1, -1.5],
     ],
     vitrin: [0.9, 3.2],
   },
@@ -103,9 +104,9 @@ export function ellePlani(kimlik: number, arazi: (x: number, z: number) => numbe
         ters = TERS[ad][y];
       return o.acik
         .filter((q) => q[0] === y)
-        .map(([, t, m0, m1]): Aciklik => {
+        .map(([, t, m0, m1, esik = 0]): Aciklik => {
           const [x0, x1] = ters ? [L - m1, L - m0] : [m0, m1];
-          return { t, x0, x1, y0: t === "vitrin" ? o.vitrin![0] : 0, y1: t === "vitrin" ? o.vitrin![1] : 2.4, kat: 0 };
+          return { t, x0, x1, y0: t === "vitrin" ? o.vitrin![0] : esik, y1: t === "vitrin" ? o.vitrin![1] : esik + 2.4, kat: 0 };
         })
         .sort((a, b) => a.x0 - b.x0);
     },

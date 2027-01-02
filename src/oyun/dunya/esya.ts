@@ -26,7 +26,14 @@ export interface Engel {
 export interface EsyaPlani {
   /** y: ayagin mutlak kotu; yoksa zemin. */ direk: [x: number, z: number, aci: number, y?: number][];
   /** Ayni sokagin ardisik direkleri. */ hat: number[][];
-  /** cins: 0 genis yaprakli, 1 fistik cami. */ agac: [x: number, z: number, olcek: number, aci: number, cins?: number][];
+  /** cins: 0 genis yaprakli, 1 fistik cami; boy: yukseklik carpani. */ agac: [
+    x: number,
+    z: number,
+    olcek: number,
+    aci: number,
+    cins?: number,
+    boy?: number,
+  ][];
   konteyner: [x: number, z: number, aci: number][];
   kasa: [x: number, z: number, aci: number][];
   masa: [x: number, z: number, aci: number][];
@@ -353,7 +360,7 @@ export class Esyalar {
           ),
         ]),
       ) as Record<Kucuk, THREE.Matrix4[]>,
-      agac: p.agac.map(([x, z, olcek, a, cins]) => {
+      agac: p.agac.map(([x, z, olcek, a, cins, boy = 1]) => {
         const y = kot(x, z) - 0.03;
         return {
           x,
@@ -364,7 +371,7 @@ export class Esyalar {
           ton: sabitRastgele(Math.round(x * 7 + z * 3), 41),
           m: new THREE.Matrix4()
             .makeRotationY(a)
-            .scale(new THREE.Vector3(olcek, olcek, olcek))
+            .scale(new THREE.Vector3(olcek, olcek * boy, olcek))
             .setPosition(x, y, z),
         };
       }),

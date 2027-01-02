@@ -4,7 +4,7 @@ import type { ELLE } from "../../../ortak/elle";
 import type { Nokta } from "../../../ortak/geo";
 import type { BinaPlani } from "../plan";
 import { elleAdi, OLCU, TERS, yonu, type Yon } from "./plan";
-import { panolu, sivali, Yapi, yay, Yuz, type Delik, type Kaplama, type PencereSecimi, type V3 } from "./yuz";
+import { panolu, sivali, Yapi, yay, Yuz, type Delik, type DukkanAdi, type Kaplama, type PencereSecimi, type V3 } from "./yuz";
 
 type Ad = keyof typeof ELLE;
 /** Dort yonun yuzleri, kat kotlari ve zeminin acikta kalan boslugu. */
@@ -53,6 +53,24 @@ function kirma(b: Yuz, h: Nokta[], y0: number, kalk: number, renk: THREE.Color) 
   yuz(v(q), v(r), S, R);
   yuz(v(r), v(s), S, S);
   yuz(v(s), v(p), R, S);
+}
+/** Besik cati: mahya kisa kenarlarin ortasindan gecer. */
+function besik(b: Yuz, h: Nokta[], y0: number, kalk: number, renk: THREE.Color) {
+  const u = (a: Nokta, c: Nokta) => Math.hypot(a[0] - c[0], a[1] - c[1]),
+    [p, q, r, s] = u(h[0], h[1]) < u(h[1], h[2]) ? h : [h[1], h[2], h[3], h[0]],
+    ust = (a: Nokta, c: Nokta): V3 => [(a[0] + c[0]) / 2, y0 + kalk, (a[1] + c[1]) / 2],
+    [A, B] = [ust(p, q), ust(r, s)],
+    v = ([m, o]: Nokta): V3 => [m, y0, o],
+    ort = [(A[0] + B[0]) / 2, (A[2] + B[2]) / 2];
+  for (const [a, c, d, e] of [
+    [v(q), v(r), B, A],
+    [v(s), v(p), A, B],
+  ]) {
+    const n = [(a[0] + c[0]) / 2 - ort[0], (a[2] + c[2]) / 2 - ort[1]],
+      L = Math.hypot(...n),
+      E = Math.hypot(kalk, L);
+    b.dort(b.y.parca, [a, c, d, e], [(n[0] / L) * (kalk / E), L / E, (n[1] / L) * (kalk / E)], renk);
+  }
 }
 /** Disaridan acikta kalan alt duvar; derin bosluk bodrum penceresi alir. */
 function alt(i: Is, yon: Yon, m0: number, m1: number, k: Kaplama, o: number, pencere?: (b: Yuz, y: number) => Delik[]) {
@@ -144,8 +162,19 @@ function kepenk(b: Yuz, m0: number, m1: number, y0: number, y1: number, o: numbe
   for (const m of [m0 - 0.05, m1 - 0.03]) b.kutu(m, m + 0.08, y0, y1, o - 0.05, o + 0.05, 0xbfb08c);
 }
 /** Dogramali buyuk vitrin; arkasinda derinlikli oda goruntusu. */
-function vitrin(b: Yuz, m0: number, m1: number, y0: number, y1: number, o: number, renk: number, goz: number, kayit = 0) {
-  b.camEkle(m0, m1, y0, y1, o - 0.1);
+function vitrin(
+  b: Yuz,
+  m0: number,
+  m1: number,
+  y0: number,
+  y1: number,
+  o: number,
+  renk: number,
+  goz: number,
+  tur: DukkanAdi,
+  kayit = 0,
+) {
+  b.camEkle(m0, m1, y0, y1, o - 0.1, tur);
   const K = (a: number, c: number, d: number, e: number) => b.kutu(a, c, d, e, o - 0.1, o - 0.02, renk);
   K(m0, m1, y0, y0 + 0.08);
   K(m0, m1, y1 - 0.08, y1);
@@ -161,10 +190,10 @@ function can(i: Is) {
   const { f, F, p } = i,
     KREM = panolu(0xebe3d2, 2.1, 1.0167),
     KREM2 = sivali(0xebe4d5, 0),
-    KIREMIT = panolu(0x8c5138, 3, 1.5),
-    GRI = panolu(0x57544f, 0.95, 3),
-    KAHVE = panolu(0x5d3a2c, 1.4, 3),
-    AHSAP = 0x8f4a2a,
+    KIREMIT = panolu(0x9a6a50, 3, 1.5),
+    GRI = panolu(0x696968, 0.95, 3),
+    KAHVE = panolu(0x564437, 1.4, 3),
+    AHSAP = 0x7c5540,
     TAS = 0xe9e7e0,
     ALT = 3.3,
     UST = p.h,
@@ -225,10 +254,10 @@ function can(i: Is) {
             // Genis kiremit rengi soveli pencere
             const Y0 = k + 0.86,
               Y1 = k + 2.72;
-            b.kutu(a, c, Y1 - 0.2, Y1, 0, 0.1, 0x8c5138);
-            b.kutu(a, c, Y0, Y0 + 0.2, 0, 0.1, 0x8c5138);
-            b.kutu(a, a + 0.2, Y0 + 0.2, Y1 - 0.2, 0, 0.1, 0x8c5138);
-            b.kutu(c - 0.2, c, Y0 + 0.2, Y1 - 0.2, 0, 0.1, 0x8c5138);
+            b.kutu(a, c, Y1 - 0.2, Y1, 0, 0.1, 0x9a6a50);
+            b.kutu(a, c, Y0, Y0 + 0.2, 0, 0.1, 0x9a6a50);
+            b.kutu(a, a + 0.2, Y0 + 0.2, Y1 - 0.2, 0, 0.1, 0x9a6a50);
+            b.kutu(c - 0.2, c, Y0 + 0.2, Y1 - 0.2, 0, 0.1, 0x9a6a50);
             b.pencere(a + 0.2, c - 0.2, k + 1.06, k + 2.52, { renk: AHSAP, kanat: 3, kalin: 0.08, derin: 0.16 });
           } else if (t === "F") {
             b.kutu(a, c, k + 2.25, k + 2.72, -0.18, -0.05, 0x3f4246);
@@ -402,7 +431,7 @@ function can(i: Is) {
     for (const d of l) b.pencere(d.m0, d.m1, d.y0, d.y1, { renk: AHSAP, kanat: 2 }, yon === "b" ? -4 : -5);
   }
   for (const yon of ["k", "d"] as const) f[yon].duvar(4, f[yon].L - 4, UST + 0.3, UST + 2.5, KREM2, [], yon === "k" ? -5 : -4);
-  g.plak(halka(i, g, -3.6), UST + 2.52, true, 0x7c4a38);
+  g.plak(halka(i, g, -3.6), UST + 2.52, true, 0x77564a);
   g.plak(halka(i, g, -3.6), UST + 2.5, false, TAS);
 
   g.levha("adArifbey", 0.1, 0.8, F(1) - 0.2, F(1) + 0.08, 0.96);
@@ -434,7 +463,7 @@ function can(i: Is) {
   // Siyah alinlik pastane boyunca, kahve alinlik girislerde
   b.kutu(ic, 14.3, 2.72, ALT, o, o + 0.12, 0x1d1c1e);
   // Kose vitrini: koyu cam, yiyecek afisleri
-  vitrin(b, 1.1, 3.7, 0.55, 2.72, o, 0x2b2624, 2);
+  vitrin(b, 1.1, 3.7, 0.55, 2.72, o, 0x2b2624, 2, "pastane");
   b.levha("afis", 1.15, 2.05, 0.6, 2.6, o + 0.02);
   // Iceri girilen bolum: dogramalar; kapi gozu acik
   for (const m of [3.93, 5.07, 6.2, 7.37]) b.kutu(m - 0.03, m + 0.03, 0, 2.72, o - 0.12, o - 0.04, 0x3a3430);
@@ -452,7 +481,7 @@ function can(i: Is) {
   b.levha("doner", 8.5, 10.02, 0.16, 0.92, o - 0.05);
   // Hediyelik cikolata vitrini
   for (const m of [10.45]) b.kutu(m - 0.3, m + 0.3, 0, 2.72, o, o + 0.06, 0xd8d3c6);
-  vitrin(b, 10.75, 14.1, 0.35, 2.72, o, 0xd9d6cc, 2);
+  vitrin(b, 10.75, 14.1, 0.35, 2.72, o, 0xd9d6cc, 2, "pastane");
   b.levha("hediyelik", 11.1, 13.4, 0.5, 1.22, o + 0.01);
   // Apartman girisleri: kahve kaplama, altin yazi
   for (const [a, c] of [
@@ -526,9 +555,16 @@ function can(i: Is) {
   g.levha("cavus", 6.7, 12.7, 2.72, 3.24, o + 0.21);
   g.kutu(13, g.L, 2.72, ALT, o, o + 0.12, KAHVE);
   g.levha("afis", ic + 0.05, 1.9, 0.35, 2.66, o + 0.03);
-  vitrin(g, 1.95, 6.3, 0.5, 2.72, o, 0x2b2624, 3);
-  vitrin(g, 6.9, 12.3, 0.5, 2.72, o, 0x2b2624, 4);
-  vitrin(g, 14.5, 19, 0.5, 2.72, o, 0x2b2624, 3);
+  vitrin(g, 1.95, 6.3, 0.5, 2.72, o, 0x2b2624, 3, "pastane");
+  vitrin(g, 6.9, 12.3, 0.5, 2.72, o, 0x2b2624, 4, "pastane");
+  vitrin(g, 14.5, 19, 0.5, 2.72, o, 0x2b2624, 3, "pastane");
+  // Camlarin altinda pembe desenli pano
+  for (const [a, c] of [
+    [1.95, 6.3],
+    [6.9, 12.3],
+  ])
+    for (let m = a; m < c - 0.1; m += (c - a) / 6)
+      g.kutu(m + 0.02, m + (c - a) / 6 - 0.02, 0.5, 0.92, o, o + 0.03, Math.round(m * 7) % 2 ? 0xc79aa6 : 0xa87f92);
   // Portakal dilimi bicimli yuvarlak tabela koseden sarkar
   for (const [d, n] of [
     [0.06, 1],
@@ -569,8 +605,8 @@ function can(i: Is) {
   );
   q.kutu(ic, q.L, 2.72, ALT, o, o + 0.1, KAHVE);
   ayak(q, ic, 1.9);
-  vitrin(q, 2, 6.6, 0.25, 2.72, o, 0xd9d6cc, 1);
-  vitrin(q, 8, 12.4, 0.25, 2.72, o, 0x6d3a33, 2);
+  vitrin(q, 2, 6.6, 0.25, 2.72, o, 0xd9d6cc, 1, "pastane");
+  vitrin(q, 8, 12.4, 0.25, 2.72, o, 0x6d3a33, 2, "pastane");
   q.levha("perde", 8.1, 12.3, 0.4, 2.6, o + 0.01);
   const bod = sivali(0xdedad0, 2);
   for (const yon of ["b", "g", "k", "d"] as Yon[]) {
@@ -594,9 +630,9 @@ function can(i: Is) {
 /** Asgun Yapi: bej siva, ahsap rengi dograma, camli kose balkonlari; altinda Sok market. */
 function sok(i: Is) {
   const { f, F, p } = i,
-    BEJ = sivali(0xbcae96, 1),
-    KOYUBEJ = sivali(0x98907f, 1),
-    AHSAP = 0x7a3f28,
+    BEJ = sivali(0xdccdaa, 1),
+    KOYUBEJ = sivali(0xb0a78f, 1),
+    AHSAP = 0x6c4a3a,
     KIRMIZI = 0xc2202a,
     SARI = 0xf6ab12,
     UST = p.h;
@@ -730,7 +766,7 @@ function sok(i: Is) {
     { m0: 12.9, m1: 18.6, y0: 0, y1: 4.35, derin: 0 },
   ]);
   const goz = (a: number, c: number, y1: number) => {
-    vitrin(k, a, c, 1, y1, 0.02, KIRMIZI, 2, 3.3);
+    vitrin(k, a, c, 1, y1, 0.02, KIRMIZI, 2, "market", 3.3);
     // Ust gozler koyu, aralarindan raf isigi gorunur
   };
   goz(2.05, 6.95, 3.95);
@@ -743,8 +779,8 @@ function sok(i: Is) {
   k.kutu(8.15, 9.75, 3.7, 4.6, 0.02, 0.1, 0xa6a5a1);
   yazi(k, "sok", 5.05, 4.35, 2.2, 1.18, 0.34);
   // Garaj girintisi
-  k.duvar(12.9, 18.6, 0, 4.35, KOYUBEJ, [{ m0: 13.6, m1: 16.6, y0: 0, y1: 2.9, derin: 0.05 }], -1.6);
-  kepenk(k, 13.6, 16.6, 0, 2.9, -1.62, 0x8a8a86);
+  k.duvar(12.9, 18.6, 0, 4.35, KOYUBEJ, [{ m0: 13.6, m1: 16.6, y0: 0, y1: 2.9, derin: 0.05 }], -0.6);
+  kepenk(k, 13.6, 16.6, 0, 2.9, -0.62, 0xbdb294);
   for (const [m, n] of [
     [12.9, 1],
     [18.6, -1],
@@ -753,8 +789,8 @@ function sok(i: Is) {
       k.y.siva,
       [
         [m, 0, 0],
-        [m, 0, -1.6],
-        [m, 4.35, -1.6],
+        [m, 0, -0.6],
+        [m, 4.35, -0.6],
         [m, 4.35, 0],
       ],
       [n, 0, 0],
@@ -770,8 +806,8 @@ function sok(i: Is) {
     [
       [12.9, 0],
       [18.6, 0],
-      [18.6, -1.6],
-      [12.9, -1.6],
+      [18.6, -0.6],
+      [12.9, -0.6],
     ],
     4.35,
     false,
@@ -807,9 +843,9 @@ function sok(i: Is) {
     { m0: 8.9, m1: 12.2, y0: 0.35, y1: 3.8, derin: 0 },
     { m0: 14.6, m1: 16.2, y0: 0, y1: 2.4, derin: 0.3 },
   ]);
-  vitrin(b, 0.5, 3.9, 0.35, 3.8, 0.02, KIRMIZI, 3, 2.6);
-  vitrin(b, 4.2, 8.6, 0.05, 3.8, 0.02, KIRMIZI, 4, 2.45);
-  vitrin(b, 8.9, 12.2, 0.35, 3.8, 0.02, KIRMIZI, 3, 2.6);
+  vitrin(b, 0.5, 3.9, 0.35, 3.8, 0.02, KIRMIZI, 3, "market", 2.6);
+  vitrin(b, 4.2, 8.6, 0.05, 3.8, 0.02, KIRMIZI, 4, "market", 2.45);
+  vitrin(b, 8.9, 12.2, 0.35, 3.8, 0.02, KIRMIZI, 3, "market", 2.6);
   for (const m of [6.25, 6.55])
     b.boru(
       [
@@ -837,7 +873,7 @@ function sok(i: Is) {
 /** Kavsagin guneybatisindaki kule: bordo pano, acik gri dikmeler, acik kose balkonu. */
 function kule(i: Is) {
   const { f, F, p } = i,
-    BORDO = panolu(0x714a42, 1.25, 0.7375),
+    BORDO = panolu(0x6d544b, 1.25, 0.7375),
     BEYAZ = panolu(0xdcd8ce, 9, 0.7375),
     ACIK = panolu(0xb9b8b3, 9, 0.7375),
     MAVI = panolu(0x59616c, 1.25, 0.7375),
@@ -1037,10 +1073,10 @@ function kule(i: Is) {
     b.kutu(1.5, b.L - 1.5, UST + 2.9, UST + 3.15, -2.2, -1.5, 0x2b2e33);
   }
   k.plak(halka(i, k, 0), UST + 0.05, true, 0x85827a);
-  k.plak(halka(i, k, -1.6), UST + 3.13, true, 0x4a4c50);
+  k.plak(halka(i, k, -0.6), UST + 3.13, true, 0x4a4c50);
 
   // Zemin kat, kuzey: koyu alinlik, mavi yazili dekorasyon vitrini
-  const TUGLA = panolu(0x6b4034, 0.8, 0.5),
+  const TUGLA = panolu(0x65493e, 0.8, 0.5),
     ok = -(OLCU.kule.iceri.k ?? 0),
     od = -(OLCU.kule.iceri.d ?? 0),
     Z = p.zeminH;
@@ -1053,38 +1089,39 @@ function kule(i: Is) {
     [
       { m0: 1.3, m1: 5, y0: 0.9, y1: 3.2, derin: 0 },
       { m0: 6.1, m1: 9.6, y0: 0.9, y1: 3.2, derin: 0 },
-      { m0: 11.2, m1: 14.6, y0: 0.9, y1: 3.2, derin: 0 },
+      { m0: 11.2, m1: 14.6, y0: 1.75, y1: 3.2, derin: 0 },
     ],
     ok,
   );
-  for (const [a, c] of [
-    [1.3, 5],
-    [6.1, 9.6],
-    [11.2, 14.6],
+  // Sokak batiya dogru yukselir: son camin alti daha yuksekte
+  for (const [a, c, y0] of [
+    [1.3, 5, 0.9],
+    [6.1, 9.6, 0.9],
+    [11.2, 14.6, 1.75],
   ]) {
-    vitrin(k, a, c, 0.9, 3.2, ok, 0xc9ccce, 2);
-    k.levha("mez", a + 0.05, c - 0.05, 0.96, 3.14, ok + 0.01);
+    vitrin(k, a, c, y0, 3.2, ok, 0xc9ccce, 2, "nalbur");
+    if (y0 < 1) k.levha("mez", a + 0.05, c - 0.05, 0.96, 3.14, ok + 0.01);
   }
   k.kutu(0.6, k.L, 3.35, A, ok, 0.06, 0x24262a);
   k.levha("saglikli", -1, 2.3, Z - 0.02, Z + 1.2, 0.14);
-  // Dogu: ahsap dekorasyon tabelasi, cam kapilar
+  // Dogu: yol zemin kattan 1,5 m asagida, dukkan camlari kaldirima iner
   const bos: Delik[] = [
-    { m0: 1.3, m1: 4.8, y0: 0.1, y1: 3.1, derin: 0 },
-    { m0: 5.6, m1: 8.8, y0: 0.1, y1: 3.1, derin: 0 },
-    { m0: 9.5, m1: 11.1, y0: 0, y1: 2.4, derin: 0.3 },
-    { m0: 12.2, m1: 16.4, y0: 0.4, y1: 3.1, derin: 0 },
-    { m0: 17.4, m1: 21.6, y0: 0.4, y1: 3.1, derin: 0 },
-    { m0: 22.6, m1: 26.8, y0: 0.4, y1: 3.1, derin: 0 },
+    { m0: 1.3, m1: 4.8, y0: -0.95, y1: 2.5, derin: 0 },
+    { m0: 5.6, m1: 8.8, y0: -1.1, y1: 2.5, derin: 0 },
+    { m0: 9.5, m1: 11.1, y0: -1.5, y1: 0.9, derin: 0.3 },
+    { m0: 12.2, m1: 16.4, y0: -1.1, y1: 2.5, derin: 0 },
+    { m0: 17.4, m1: 21.6, y0: -1.2, y1: 2.5, derin: 0 },
+    { m0: 22.6, m1: 26.8, y0: -1.3, y1: 2.5, derin: 0 },
   ];
-  d.duvar(0.35, d.L, 0, A, TUGLA, bos, od);
+  d.duvar(0.35, d.L, -i.bosluk.d - 0.5, A, TUGLA, bos, od);
   for (const q of bos)
     if (q.derin) d.pencere(q.m0, q.m1, q.y0, q.y1, { renk: 0x2b2624, kanat: 2, derin: 0.3, ustGoz: 0.16 }, od);
-    else vitrin(d, q.m0, q.m1, q.y0, q.y1, od, 0x3a3d40, 3);
+    else vitrin(d, q.m0, q.m1, q.y0, q.y1, od, 0x3a3d40, 3, "nalbur", 1.3);
   d.kutu(0.35, d.L, 3.3, A, od, od + 0.25, 0x2b2c2f);
   d.kutu(0.5, 5.4, 2.55, 4, 1.05, 1.12, 0x8d6332);
   d.levha("dekor", 0.5, 5.4, 2.55, 4, 1.14);
   for (const yon of ["b", "g"] as const) sadeZemin(f[yon], TUGLA, A);
-  for (const yon of ["k", "d", "b", "g"] as Yon[]) alt(i, yon, 0, f[yon].L, TUGLA, yon === "k" ? ok : yon === "d" ? od : 0);
+  for (const yon of ["k", "b", "g"] as Yon[]) alt(i, yon, 0, f[yon].L, TUGLA, yon === "k" ? ok : 0);
 }
 function sadeZemin(b: Yuz, k: Kaplama, h: number) {
   const l: Delik[] = [];
@@ -1096,7 +1133,7 @@ function sadeZemin(b: Yuz, k: Kaplama, h: number) {
 /** Sari apartman: yoldan asagida bodrum, demirli pencereler, beyaz dograma, catida ahsap camli oda. */
 function sari(i: Is) {
   const { f, F, p } = i,
-    KREM = sivali(0xe2cc97, 1),
+    KREM = sivali(0xead298, 1),
     OKR = sivali(0xd6a04a, 1),
     UST = p.h,
     Z = p.zeminH,
@@ -1346,28 +1383,12 @@ function beyaz(i: Is) {
     sade(i, yon, sivali(0xcfc8b8, 1), { renk: PVC }, 1.5, 3.6);
     alt(i, yon, 0, f[yon].L, sivali(0xa7a196, 1), 0);
   }
-  const g = f.g,
-    W = g.L;
-  for (const [b, n] of [
-    [g, 0.4],
-    [f.k, 0.4],
-  ] as const)
-    b.dort(
-      b.y.parca,
-      [
-        [-0.3, UST - 0.1, 0.4],
-        [W + 0.3, UST - 0.1, 0.4],
-        [W + 0.3, R, -L / 2],
-        [-0.3, R, -L / 2],
-      ],
-      [0, 0.9, n],
-      kiremitRengi,
-    );
+  besik(d, halka(i, d, 0.35), UST - 0.1, R - UST + 0.14, kiremitRengi);
 }
 
 const beyazimsi = new THREE.Color(0xe6e3da),
   bejimsi = new THREE.Color(0x8b8377),
-  kiremitRengi = new THREE.Color(0x8a4a36);
+  kiremitRengi = new THREE.Color(0x85584a);
 const CIZ: Record<Ad, (i: Is) => void> = { can, sok, kule, sari, beyaz };
 
 /** Elle modellenen binalari yapiya cizer. */

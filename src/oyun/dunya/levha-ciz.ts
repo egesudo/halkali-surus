@@ -110,15 +110,14 @@ export const levhaCiz = (tur: LevhaTuru, metin: string): THREE.Material => {
   if (tur === "karadut") {
     const l = new THREE.MeshStandardMaterial({
       map: tuval(...LEVHA_BOY, elleLevhaCiz),
-      roughness: 0.45,
+      roughness: 0.85,
       alphaTest: 0.5,
-      side: THREE.DoubleSide,
     });
     // Isikli tabelalar dokunun ust yarisinda; alttaki afis ve trafik levhasi yalniz ortam isigini alir
     l.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * geceIsik * (vMapUv.y > 0.55 ? 0.7 : 0.08);",
+        "#include <color_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * geceIsik * (vMapUv.y > 0.55 ? 0.7 : 0.0);",
       );
     };
     return l;

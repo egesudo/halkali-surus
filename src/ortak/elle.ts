@@ -25,6 +25,15 @@ export const ELLE = {
 } as const;
 /** 1. Karadut Sokagi: guneye tek yon, araclar yalniz bati kaldirimina park eder. */
 export const KARADUT_YOL = 87725551;
+/** Bati kaldirimina yanasmis tasitlar: [s, tur (arac/park.ts PARK_TURLERI), renk 0..1, plaka]. */
+export const PARK_EDEN: readonly [number, number, number, number][] = [
+  [20.6, 0, 0.02, 41],
+  [27.4, 2, 0.02, 63],
+  [34.4, 0, 0.3, 17],
+  [44.6, 1, 0.02, 88],
+  [49.8, 1, 0.45, 5],
+  [55.4, 0, 0.3, 102],
+];
 /** Kavsakta rastgele esya konmayan alan: (s, e) araligi. */
 export const ELLE_ALAN = { s0: -46, s1: 74, e0: -31, e1: 31 } as const;
 export const elleAlanda = (q: Nokta, pay = 0) => {

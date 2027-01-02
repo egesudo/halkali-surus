@@ -29,10 +29,10 @@ const LAMBA: [s: number, e: number, yon: Nokta][] = [
   [9.9, 25.5, GUNEY],
 ];
 /** Cinar: yer, olcek. */
-const CINAR: [number, number, number][] = [
-    [21.3, -9.2, 1.05],
-    [33.7, -6.2, 1.75],
-    [-11.3, 4.7, 1.35],
+const CINAR: [s: number, e: number, olcek: number, boy: number][] = [
+    [21.3, -9.2, 0.95, 1.25],
+    [33.7, -6.2, 1.75, 1.45],
+    [-11.3, 4.7, 1.1, 1.5],
   ],
   CAM: [number, number][] = [
     [44.5, -5.9],
@@ -99,11 +99,8 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
       8,
       renk,
     );
-  /** Direge bagli yuvarlak ya da dikdortgen levha; iki yuz ayni resim olabilir. */
-  const levha = (b: Yuz, ad: LevhaAdi, yk: number, en: number, boy: number, o: number, arka?: LevhaAdi) => {
+  const levha = (b: Yuz, ad: LevhaAdi, yk: number, en: number, boy: number, o: number) =>
     b.levha(ad, -en / 2, en / 2, yk - boy / 2, yk + boy / 2, o + 0.016);
-    if (arka) b.levha(arka, en / 2, -en / 2, yk - boy / 2, yk + boy / 2, -o - 0.016, [0, 0, -1]);
-  };
 
   for (const [s, e, yon] of LAMBA) {
     const p = koseden(s, e);
@@ -113,7 +110,22 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
   }
   // Saga donulmez levhasi lambanin govdesinde, iki yuzu de ayni; altinda siyah bant
   koy(8.7, -4.3, SOKAK, (b) => {
-    levha(b, "sagaDonulmez", 3.75, 0.84, 0.84, 0.1, "sagaDonulmez");
+    for (const [n, m] of [
+      [1, 0.1],
+      [-1, -0.1],
+    ]) {
+      b.levhaDort(
+        "sagaDonulmez",
+        [
+          [m - 0.42 * n, 3.33, 0.13 * n],
+          [m + 0.42 * n, 3.33, 0.13 * n],
+          [m + 0.42 * n, 4.17, 0.13 * n],
+          [m - 0.42 * n, 4.17, 0.13 * n],
+        ],
+        [0, 0, n],
+      );
+      b.disk(m, 3.75, 0.115 * n, 0.42, [0, 0, -n], 0x23282c);
+    }
     b.donel(
       0,
       0,
@@ -284,15 +296,15 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
             [0.285, 0],
           ],
           9,
-          0x8f8d86,
+          0x6c6962,
         ),
       [0.17, 0.28],
     );
 
   // Yagmur suyu izgarasi ve rogar kapaklari
   koy(7.5, 4.9, DOGU, (b) => {
-    b.kutu(-1.35, 1.35, 0.004, 0.022, -0.3, 0.3, 0x4a3f36);
-    for (let m = -1.28; m < 1.25; m += 0.11) b.kutu(m, m + 0.05, 0.01, 0.028, -0.25, 0.25, 0x15120f);
+    b.kutu(-1.35, 1.35, 0.004, 0.018, -0.3, 0.3, 0x0b0a09);
+    for (let m = -1.28; m < 1.25; m += 0.11) b.kutu(m, m + 0.05, 0.01, 0.03, -0.27, 0.27, 0x3a332c);
   });
   for (const [s, e] of [
     [5.2, 0.6],
@@ -312,7 +324,7 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
           [0.02, 0],
         ],
         18,
-        0x6b6a66,
+        0x2f2e2b,
       );
     });
 
@@ -348,6 +360,17 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
             [0, 0],
           ],
           N,
+        );
+        b.dort(
+          b.y.parca,
+          [
+            [p[0], A - 0.02, p[1]],
+            [q[0], A - 0.02, q[1]],
+            [0, U - 0.03, 0],
+            [0, U - 0.03, 0],
+          ],
+          [0, -1, 0],
+          new THREE.Color(0x2c1c40),
         );
         const d: V3 = [(p[0] + q[0]) / 2 / R, 0, (p[1] + q[1]) / 2 / R];
         // Sarkan etek; on ve arkada altin yazi
@@ -461,7 +484,7 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
             [0.37 * k, 0.22 * k],
           ],
           12,
-          0xa8603c,
+          0x97654a,
         );
         b.donel(
           0,
@@ -473,35 +496,31 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
           10,
           0x3d2c1e,
         );
-        // Yaprak kumesi: her yaprak bir dortgen
-        for (let i = 0; i < 90; i++) {
+        // Yaprak kumesi: her yone bakan yaprak resimleri
+        for (let i = 0; i < 26; i++) {
           const a = zar(s, e, i) * 6.28,
-            q = 0.1 + 0.24 * zar(s, e, i + 200),
-            h = 0.36 * k + 0.5 * k * zar(s, e, i + 400) * (1.15 - q * 1.6),
-            t = a + (zar(s, e, i + 600) - 0.5) * 2,
-            u: V3 = [Math.cos(t) * 0.07, 0.03, Math.sin(t) * 0.07],
-            v: V3 = [Math.cos(a) * 0.05, 0.08, Math.sin(a) * 0.05],
-            c: V3 = [Math.cos(a) * q * k, h, Math.sin(a) * q * k];
-          b.dort(
-            b.y.parca,
-            [
-              [c[0] - u[0], c[1] - u[1], c[2] - u[2]],
-              [c[0] - v[0], c[1] - v[1], c[2] - v[2]],
-              [c[0] + u[0], c[1] + u[1], c[2] + u[2]],
-              [c[0] + v[0], c[1] + v[1], c[2] + v[2]],
-            ],
-            [Math.cos(a) * 0.6, 0.8, Math.sin(a) * 0.6],
-            new THREE.Color([0x4b6b2a, 0x5d8034, 0x3c5a24, 0x6f8f3e][i % 4]),
+            q = 0.17 * k * Math.sqrt(zar(s, e, i + 200)),
+            h = k * (0.44 + 0.34 * zar(s, e, i + 400)),
+            t = zar(s, e, i + 600) * 3.14,
+            eg = (zar(s, e, i + 800) - 0.5) * 1.5,
+            [c, d] = [Math.cos(t), Math.sin(t)],
+            y1 = Math.sin(eg) * 0.12 * k;
+          b.yaprak(
+            "yaprak",
+            [Math.cos(a) * q, h, Math.sin(a) * q],
+            [c * 0.21 * k, 0, d * 0.21 * k],
+            [-d * y1, Math.cos(eg) * 0.12 * k, c * y1],
+            [Math.cos(a) * 0.5, 0.85, Math.sin(a) * 0.5],
           );
         }
       },
       [0.24, 0.6],
     );
 
-  for (const [s, e, k] of CINAR) {
+  for (const [s, e, k, boy] of CINAR) {
     const p = koseden(s, e);
     if (!burada(p)) continue;
-    r.agac.push([p[0], p[1], k, s]);
+    r.agac.push([p[0], p[1], k, s, 0, boy]);
     r.engeller.push({ x: p[0], z: p[1], r: 0.18 * k, h: 5 });
   }
   // Seyrek dalli ibreliler: govde ve asagi sarkan dal kumeleri
@@ -524,37 +543,28 @@ export function elleSokak(y: Yapi, kot: (x: number, z: number) => number, burada
           8,
           0x5c4a3b,
         );
-        for (let i = 0; i < 150; i++) {
-          const t = Math.pow(i / 150, 0.9),
-            h = 1.15 + (H - 1.2) * t,
-            L = (1.85 * (1 - t) + 0.22) * (0.65 + 0.5 * z(i)),
+        for (let i = 0; i < 100; i++) {
+          const t = Math.pow(i / 100, 0.9),
+            h = 1.75 + (H - 1.75) * t,
+            L = (2.1 * (1 - t) + 0.35) * (0.62 + 0.5 * z(i)),
             a = i * 2.4 + z(i + 300),
             [c, d] = [Math.cos(a), Math.sin(a)],
-            kalk = 0.12 + 0.25 * t,
-            uc: V3 = [c * L, h + L * kalk - 0.1, d * L],
-            orta: V3 = [c * L * 0.55, h + L * 0.55 * (kalk + 0.12), d * L * 0.55];
-          if (i % 3 === 0) b.boru([[0, h, 0], orta, uc], 0.012, 0x5c4a3b);
-          for (let j = 0; j < 4; j++) {
-            // Ibre demeti: dal boyunca yatik, kenari asagi bakan iki yuz
-            const k = 0.3 + j * 0.22,
-              m: V3 = [c * L * k, h + L * k * (kalk + 0.08) + 0.02, d * L * k],
-              w = 0.34 * (1 - t * 0.5) * (0.8 + 0.5 * z(i * 5 + j)),
-              g = a + (z(i * 7 + j) - 0.5) * 1.2,
-              [u, v] = [Math.cos(g), Math.sin(g)],
-              renk = new THREE.Color([0x3d5540, 0x486349, 0x324836, 0x55704f][(i + j) % 4]);
-            for (const yn of [-1, 1])
-              b.dort(
-                b.y.parca,
-                [
-                  [m[0] - u * w * 0.5, m[1], m[2] - v * w * 0.5],
-                  [m[0] + u * w * 0.7, m[1] + 0.05, m[2] + v * w * 0.7],
-                  [m[0] + u * w * 0.5 - v * yn * w * 0.42, m[1] - 0.1, m[2] + v * w * 0.5 + u * yn * w * 0.42],
-                  [m[0] - u * w * 0.3 - v * yn * w * 0.36, m[1] - 0.12, m[2] - v * w * 0.3 + u * yn * w * 0.36],
-                ],
-                [c * 0.35, 0.9, d * 0.35],
-                renk,
-              );
-          }
+            kalk = 0.1 + 0.55 * t,
+            U: V3 = [(c * L) / 2, (L * kalk) / 2, (d * L) / 2],
+            w = L * 0.34,
+            n: V3 = [c * 0.45, 0.85, d * 0.45];
+          if (i % 2 === 0)
+            b.boru(
+              [
+                [0, h, 0],
+                [c * L * 0.7, h + L * 0.7 * kalk, d * L * 0.7],
+              ],
+              0.013,
+              0x5c4a3b,
+            );
+          // Yatik ve dik iki resim: dal ustten de yandan da dolu gorunur
+          b.yaprak("ibre", [U[0], h + U[1], U[2]], [-d * w, -0.05, c * w], U, n);
+          b.yaprak("ibre", [U[0], h + U[1] - 0.04, U[2]], [-d * w * 0.5, w * 0.6, c * w * 0.5], U, n);
         }
       },
       [0.14, 5],
@@ -751,7 +761,7 @@ function arsa(y: Yapi, kot: (x: number, z: number) => number, burada: (q: Nokta)
     p = Array.from({ length: n + 1 }, (_, i) =>
       Array.from({ length: m + 1 }, (_, j) => yer(S0 + ((S1 - S0) * i) / n, E0 + ((E1 - E0) * j) / m)),
     ),
-    RENK = [0xa3937a, 0x94846b, 0xb3a58c, 0x8a7a5e].map((c) => new THREE.Color(c));
+    [A, B] = [new THREE.Color(0x766f5f), new THREE.Color(0x978d79)];
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) {
       const q = [p[i][j], p[i + 1][j], p[i + 1][j + 1], p[i][j + 1]],
@@ -771,20 +781,20 @@ function arsa(y: Yapi, kot: (x: number, z: number) => number, burada: (q: Nokta)
         ters ? [q[0], q[3], q[2], q[1]] : q,
         N.toArray(),
         ters ? [uv[0], uv[3], uv[2], uv[1]] : uv,
-        RENK[(i * 7 + j * 3 + ((i * j) % 5)) % 4],
+        A.clone().lerp(B, gurultu(i * 0.9 + 40, j * 0.9 + 11)),
       );
     }
   const z = (i: number, t: number) => sabitRastgele(70001 + i, t);
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 420; i++) {
     const s = S0 + 0.8 + (S1 - S0 - 1.6) * z(i, 1),
       e = E0 - 1 - (E0 - E1 - 3) * Math.pow(z(i, 2), 1.5),
       w = yer(s, e),
       a = z(i, 3) * 6.28,
       b = serbest(y, [w[0], w[2]], [Math.sin(a), Math.cos(a)], w[1]);
-    if (i < 130) {
+    if (i < 250) {
       // Moloz: beton, tugla, kiremit parcasi
-      const k = 0.07 + 0.3 * Math.pow(z(i, 4), 3),
-        r = new THREE.Color([0xb5b0a5, 0xa04f34, 0xc9c3b5, 0x8f4a32, 0x9b968a, 0xd6d2c6][i % 6]),
+      const k = 0.05 + 0.24 * Math.pow(z(i, 4), 3),
+        r = new THREE.Color([0x9a958a, 0x8a5f4e, 0xaca698, 0x857f73, 0x94705e, 0xb9b4a6, 0x8d877a][i % 7]),
         t = (z(i, 5) - 0.5) * 0.9,
         [l, d, g] = [k * (1 + z(i, 6)), k * 0.6, k * (0.7 + z(i, 7) * 0.5)],
         c = (x: number, yy: number, o: number): V3 => [x * Math.cos(t) - yy * Math.sin(t), yy * Math.cos(t) + x * Math.sin(t), o];
