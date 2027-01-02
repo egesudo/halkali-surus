@@ -398,6 +398,8 @@ Halkalı Caddesi'nin Çamlık köşesinden okula kadar olan bölümü altı soka
 - El değiştirirken avuç simitten en çok 1,4 cm ayrılır ve simit boyunca kayar; parmaklar işaretten serçeye sırayla kapanır, başparmak karşıdan dolanır.
 - Simit ağırlığı olan bir yay gibi döner; tuş bırakılınca hızla orantılı olarak kendiliğinden ortalanır. Yolda ince, tümsekte iri titrer.
 - Üç ayna gerçekten sahneyi gösterir: göz aynaya göre yansıtılır, küçük bir dokuya çizilir. İki karede bir tek ayna yenilenir ve 260 m'den ötesi çizilmez; çizim yükü böyle sınırlı kalır. Düşük kalitede kapalıdır, ayarlardan da kapanır. Gerçekte düz olan iç ayna burada hafif bombelidir, çünkü ekran gözden küçüktür.
+- Modeldeki direksiyon ters yöne eğikti: dönerken düzlemi yalpalıyor, eller boşta kalıyordu. Eğim ve yan aynaların köşeli camı hem Blender kaynağında (`araclar/tasit/klasik.py`) hem hazır model dosyalarında düzeltildi. Blender bu ortamda yoktu; model dosyaları doğrudan düzeltildi, kaynaktan yeniden üretim denenmedi.
+- Bileğin burkulmasının çoğunu ön kol üstlenir; dönüşü tek eklem taşıyınca deri boğuluyordu.
 - Görünüm değişince kamera 0,6 saniyede kayarak geçer; baş yalnız kamera içine girince gizlenir.
 
 ## Meydan ve gerçeklik, adım 5: kişilerin hareketi
@@ -410,4 +412,5 @@ Halkalı Caddesi'nin Çamlık köşesinden okula kadar olan bölümü altı soka
 
 - Toprakta ve çimde teker ezik bırakır, asfalta toprak taşır; iz yaklaşık yüz metrede silinir. Yaş toprak daha çok yapışır, kar altında iz çıkmaz.
 - Yol kenarında toprak ve çakıl, toprak zeminde çakıl ve kuru iğne serpintisi vardır. Doku eklenmedi, hepsi yüzey kodunda üretilir.
+- Yağmur çizgisi pikselden ince olduğu için saydamlığı eksiye düşüp siyah benek bırakıyordu; kıvılcımda da aynı açık vardı. İkisi de sıfırda kesilir.
 - Sokak lambaları kaportada, camda ve ıslak yerde parlar. Parlaklığa tavan kondu: gece görülen beyaz lekeler geri gelmesin.
