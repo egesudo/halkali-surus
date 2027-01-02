@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Eylem, YayaTuru } from "./ag";
+import { cevir, ikiKemik } from "./ik";
 import { baglama, ustEsya, type Baglama, type UstEsya } from "./yuk";
 
 type Bilgi = Record<string, { hiz: number; sure: number }>;
@@ -12,7 +13,10 @@ const v1 = new THREE.Vector3(),
   v2 = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
-  /** Oturanin kalca yuksekligi; oturak 0,46 m iken. */ KALCA = 0.56;
+  KALCA = 0.56;
+/** Oturanin kalca yuksekligi; oturak 0,46 m iken. */
+export const OTURAN_KALCA = KALCA;
+const sinirla = (v: number, e: number) => Math.max(-e, Math.min(e, v));
 const bacakBoyu = (k: THREE.Object3D) => {
   k.updateMatrixWorld(true);
   let t = 0;
@@ -216,6 +220,13 @@ export class Insan {
   private w: Record<string, number> = {};
   private faz: number;
   private bos: number;
+  private ayaklar = (["L", "R"] as const).map((y) => ({
+    y,
+    /** Duz zemine gore yer farki ve egim, yumusatilmis. */ kay: 0,
+    egim: 0,
+    yer: new THREE.Vector3(),
+    ileri: new THREE.Vector3(),
+  }));
   private birikim = 0;
   private pay: number;
   private ozel: THREE.Material[] = [];
@@ -355,6 +366,46 @@ export class Insan {
     this.m.update(0);
     this.tut?.forEach((q, ad) => this.kemik(ad).quaternion.copy(q));
     if (this.esya.size) this.dik();
+  }
+  /**
+   * Ayaklari egime ve kaldirima bastirir: kalca alcak ayaga gore iner, yuksekteki ayak kalkar, taban yere yatar.
+   * yer: o noktadaki yerin yuksekligi; grup yerine konduktan sonra cagrilir. Duz yerde iskelete dokunmaz.
+   */
+  ayakBas(dt: number, yer: (x: number, z: number) => number) {
+    const { grup } = this,
+      olcek = grup.scale.y,
+      f = 1 - Math.exp(-dt * 14);
+    grup.updateWorldMatrix(true, true);
+    // Kat, basamak ya da oda zemini: haritanin yeri burasi degil, ayak kendi halinde kalir
+    const yerde = Math.abs(yer(grup.position.x, grup.position.z) - grup.position.y) < 0.15;
+    let alt = 0;
+    for (const a of this.ayaklar) {
+      const p = this.kemik(`Bip01_${a.y}_Foot`).getWorldPosition(v1),
+        u = this.kemik(`Bip01_${a.y}_Toe0`).getWorldPosition(v2);
+      a.ileri.copy(u).sub(p);
+      const kot = yer(p.x, p.z),
+        k = yerde ? sinirla(kot - grup.position.y, 0.3) : 0,
+        // Parmak ucuna dogru yerin egimi; basamak kenarinda taban kirilmaz
+        g = yerde ? sinirla((yer(u.x, u.z) - kot) / Math.max(0.05, Math.hypot(a.ileri.x, a.ileri.z)), 0.35) : 0;
+      a.kay += (k - a.kay) * f;
+      a.egim += (g - a.egim) * f;
+      a.yer.copy(p);
+      alt = Math.min(alt, a.kay);
+    }
+    if (this.ayaklar.every((a) => Math.abs(a.kay) < 0.006 && Math.abs(a.egim) < 0.02)) return;
+    this.ic.position.y += alt / olcek;
+    for (const a of this.ayaklar) {
+      const basan = Math.max(0, Math.min(1, 1 - (a.yer.y - grup.position.y - 0.12 * olcek) / (0.14 * olcek)));
+      a.yer.y += a.kay;
+      // Diz ileri bakar
+      v2.set(Math.sin(grup.rotation.y), 0.3, Math.cos(grup.rotation.y)).add(a.yer);
+      ikiKemik(this.kemik(`Bip01_${a.y}_Thigh`), this.kemik(`Bip01_${a.y}_Calf`), this.kemik(`Bip01_${a.y}_Foot`), a.yer, v2);
+      const ayak = this.kemik(`Bip01_${a.y}_Foot`),
+        simdi = this.kemik(`Bip01_${a.y}_Toe0`).getWorldPosition(v2).sub(ayak.getWorldPosition(v1)).normalize();
+      // Havadaki ayak kendi hareketinde kalir, basan ayak egime yatar
+      a.ileri.y += Math.hypot(a.ileri.x, a.ileri.z) * a.egim * basan;
+      cevir(ayak, simdi, a.ileri.normalize());
+    }
   }
   kapat() {
     this.m.stopAllAction();

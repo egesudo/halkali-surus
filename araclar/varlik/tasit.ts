@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { Accessor, Document, NodeIO, type Primitive } from "@gltf-transform/core";
 import { dedup, meshopt, prune, simplifyPrimitive, weldPrimitive } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
-import { PARCALAR } from "../../src/oyun/arac/hasar";
+import { MODEL_PARCALARI } from "../../src/oyun/arac/hasar";
 import { io } from "./insan";
 import { yaz } from "./ortak";
 
@@ -15,11 +15,11 @@ type Seviye = "yuksek" | "dusuk" | "uzak";
 const HEDEF: Record<Seviye, { opak: number; teker: number; hata: number }> = {
   yuksek: { opak: 38500, teker: 3200, hata: 0.0012 },
   dusuk: { opak: 7000, teker: 640, hata: 0.025 },
-  uzak: { opak: 1300, teker: 72, hata: 0.3 },
+  uzak: { opak: 1200, teker: 72, hata: 0.3 },
 };
 /** Oyuncunun ana araci hep yakindan gorunur: daha cok ucgen alir. */
 const BUTCE: Record<string, Partial<Record<Seviye, { opak: number; teker: number }>>> = {
-  deville: { yuksek: { opak: 56000, teker: 6500 }, dusuk: { opak: 14600, teker: 1100 }, uzak: { opak: 1550, teker: 72 } },
+  deville: { yuksek: { opak: 55000, teker: 6500 }, dusuk: { opak: 14450, teker: 1100 }, uzak: { opak: 1200, teker: 72 } },
 };
 interface Yigin {
   p: number[];
@@ -45,7 +45,7 @@ function topla(d: Document, palet: string[]) {
       M = n.getWorldMatrix();
     if (T) teker.set(n.getName(), n.getWorldTranslation() as [number, number, number]);
     if (T && n.getName() !== "WheelFrontL") continue;
-    const kopan = PARCALAR.findIndex((a) => n.getName().startsWith(`parca-${a}`)) + 1;
+    const kopan = MODEL_PARCALARI.findIndex((a) => n.getName().startsWith(`parca-${a}`)) + 1;
     if (/^parca-/.test(n.getName()) && !kopan) throw new Error(`bilinmeyen parca: ${n.getName()}`);
     for (const pr of g.listPrimitives()) {
       const ad = pr.getMaterial()?.getName() ?? "plastik",

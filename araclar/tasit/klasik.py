@@ -210,19 +210,32 @@ def deville():
     for yn in (1, -1):
         p.boru([C(yn * 1.0, t / 8) for t in range(9)], [0.024] * 8 + [0.020], 'boya', 10); p.boru([(a, b, c + 0.016) for a, b, c in (C(yn * 0.985, t / 8) for t in range(9))], 0.008, 'krom', 6)
         a, b, c = C(yn, 0.0), C(yn, 0.80), (yn * 0.812, 0.955, 0.335); d = (yn * 0.765, 1.292, 0.335); q = [(yn * 0.806, 0.97, a[2] - 0.03), (b[0], b[1] - 0.02, b[2] - 0.02), d, c]; r = [p.bm.verts.new(B(*w)) for w in q]; p.bm.faces.new(r if yn > 0 else r[::-1]).material_index = M('cam'); p.boru([c, d, q[1]], 0.007, 'krom', 6)
-        p.boru([(yn * 0.10 - 0.02, 1.012, 1.005), (yn * 0.10 + 0.36 * yn, 1.04, 0.955)], [0.006, 0.004], 'metal', 6); p.kutu(0.30, 0.10, 0.012, yn * 0.34, 1.352, 0.455, 'deri', 0.004, don=(0, 0.55, 0))
+        p.boru([(yn * 0.10 - 0.02, 1.012, 1.005), (yn * 0.10 + 0.36 * yn, 1.04, 0.955)], [0.006, 0.004], 'metal', 6); p.kure(0.027, *[(a, b + 0.010, c - 0.004) for a, b, c in [C(yn, 1.0)]][0], 'boya', n=12); p.kutu(0.30, 0.10, 0.012, yn * 0.34, 1.392, 0.405, 'deri', 0.004, don=(1.42, 0, 0))
     p.kutu(0.22, 0.055, 0.02, 0, 1.312, 0.50, 'krom', 0.008); p.kutu(0.20, 0.042, 0.004, 0, 1.312, 0.488, 'mercek'); p.boru([(0, 1.335, 0.50), (0, 1.392, 0.47)], 0.006, 'krom', 6)
     # Ic: gogus, direksiyon, iki sira koltuk, kapi dosemesi, katlanmis tente
     p.kutu(1.58, 0.05, 2.06, 0, 0.455, -0.44, 'ic'); p.kutu(1.60, 0.13, 0.34, 0, 0.932, 0.72, 'deri', 0.05); p.kutu(1.58, 0.20, 0.24, 0, 0.80, 0.66, 'ic', 0.04); p.kutu(1.46, 0.030, 0.012, 0, 0.855, 0.552, 'krom', 0.004); p.kutu(0.50, 0.085, 0.012, 0.40, 0.79, 0.545, 'fitil', 0.004)
+    # Hiz gostergesinin yuvasi: yuzunu oyun cizer (src/oyun/arac/kadran.ts). Cam dibindeki yumusak fitil gogsun kenarini orter
+    p.kutu(0.47, 0.095, 0.02, 0.40, 0.925, 0.545, 'krom', 0.006, don=(0.35, 0, 0)); p.kutu(0.45, 0.075, 0.02, 0.40, 0.926, 0.541, 'fitil', don=(0.35, 0, 0))
+    p.boru([(a * 0.985, 0.992, c - 0.045) for a, b, c in (C(i * 2 / N - 1, 0) for i in range(N + 1))], 0.030, 'deri', 10)
+    s = [(p.bm.verts.new(B(a * 0.98, 1.003, 0.66)), p.bm.verts.new(B(a * 0.985, 1.006, c - 0.045))) for a, b, c in (C(i * 2 / N - 1, 0) for i in range(N + 1))]
+    for (a, b), (c, d) in zip(s, s[1:]): p.bm.faces.new((a, b, d, c)).material_index = M('deri')
     for x in (0.28, 0.40, 0.52): p.torna([(0.034, 0), (0.034, -0.012), (0.029, -0.012), (0.028, -0.006), (0, -0.006)], (x, 0.79, 0.540), 'z', ['krom', 'krom', 'krom', 'beyaz'], 18)
     def koltuk(z, w, yas, yuk):
-        p.kutu(w, 0.20, 0.56, 0, 0.56, z, 'deri', 0.07, seg=3); p.kutu(w, yuk, 0.17, 0, 0.60 + yuk / 2, z - 0.33, 'deri', 0.065, don=(0, -yas, 0), seg=3); p.boru([(-w / 2 + 0.06, 0.575 + yuk, z - 0.35 - yas * 0.25), (w / 2 - 0.06, 0.575 + yuk, z - 0.35 - yas * 0.25)], 0.014, 'krom', 8)
+        p.kutu(w, 0.20, 0.56, 0, 0.56, z, 'deri', 0.07, seg=3); p.kutu(w, yuk, 0.17, 0, 0.60 + yuk / 2, z - 0.33, 'deri', 0.065, don=(-yas, 0, 0), seg=3); p.boru([(-w / 2 + 0.06, 0.575 + yuk, z - 0.35 - yas * 0.25), (w / 2 - 0.06, 0.575 + yuk, z - 0.35 - yas * 0.25)], 0.014, 'krom', 8)
         for i in range(-9, 10): x = i * w / 20; p.boru([(x, 0.668, z + 0.24), (x, 0.672, z - 0.16)], 0.007, 'koltuk', 5); p.boru([(x, 0.69, z - 0.235 + 0.005), (x, 0.54 + yuk, z - 0.245 - yas * 0.24)], 0.007, 'koltuk', 5)
     koltuk(0.08, 1.46, 0.20, 0.36); koltuk(-0.86, 1.40, 0.22, 0.34)
     for yn in (1, -1): p.kutu(0.025, 0.30, 1.34, yn * 0.79, 0.72, -0.10, 'deri', 0.01); p.kutu(0.07, 0.05, 0.55, yn * 0.765, 0.725, -0.05, 'deri', 0.02); p.kutu(0.012, 0.018, 1.20, yn * 0.772, 0.80, -0.10, 'krom')
-    c = (0.40, 0.885, 0.385); d = math.radians(24)
-    bas = len(p.bm.verts); p.torna([(0.198 + 0.0105 * math.cos(t), 0.0105 * math.sin(t)) for t in [i * math.pi / 4 for i in range(9)]], (0, 0, 0), 'z', 'deri', 36); p.torna([(0.145, -0.004), (0.150, 0.004), (0.155, -0.004), (0.145, -0.004)], (0, 0, 0.012), 'z', 'krom', 30); p.boru([(-0.195, 0.0, 0), (0, 0, 0.03), (0.195, 0.0, 0)], [0.009, 0.014, 0.009], 'krom', 8); p.torna([(0.045, 0.03), (0.04, -0.004), (0, -0.012)], (0, 0, 0), 'z', 'krom', 20)
-    p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(-d, 4, 'X'), verts=p.bm.verts[bas:]); p.boru([(0.40, 0.88, 0.40), (0.40, 0.79, 0.62)], 0.026, 'ic', 12)
+    c = (0.40, 0.94, 0.37); d = math.radians(24)
+    with p.parca('direksiyon'):
+        bas = len(p.bm.verts); p.torna([(0.198 + 0.0105 * math.cos(t), 0.0105 * math.sin(t)) for t in [i * math.pi / 4 for i in range(9)]], (0, 0, 0), 'z', 'deri', 36); p.torna([(0.145, -0.004), (0.150, 0.004), (0.155, -0.004), (0.145, -0.004)], (0, 0, 0.012), 'z', 'krom', 30); p.boru([(-0.195, 0.0, 0), (0, 0, 0.03), (0.195, 0.0, 0)], [0.009, 0.014, 0.009], 'krom', 8); p.torna([(0.045, 0.03), (0.04, -0.004), (0, -0.012)], (0, 0, 0), 'z', 'krom', 20)
+        p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(-d, 4, 'X'), verts=p.bm.verts[bas:])
+    p.boru([(0.40, 0.93, 0.40), (0.40, 0.79, 0.66)], 0.026, 'ic', 12)
+    # Vites kolu direksiyonun saginda, sinyal kolu solunda; pedallar: gaz ve genis fren
+    p.boru([(0.40, 0.905, 0.45), (0.30, 0.94, 0.43), (0.205, 0.97, 0.41)], [0.007, 0.006, 0.006], 'krom', 8); p.kure(0.014, 0.20, 0.972, 0.409, 'deri', n=10)
+    p.boru([(0.40, 0.905, 0.45), (0.58, 0.94, 0.43)], 0.005, 'krom', 8)
+    p.kutu(0.075, 0.20, 0.018, 0.255, 0.58, 0.94, 'deri', 0.006, don=(0.75, 0, 0)); p.kutu(0.20, 0.085, 0.018, 0.42, 0.61, 0.91, 'deri', 0.006, don=(0.6, 0, 0)); p.boru([(0.42, 0.62, 0.925), (0.42, 0.76, 0.96)], 0.009, 'metal', 6)
+    # Ayak boslugu: taban ve one yukselen esik
+    p.kutu(1.58, 0.05, 0.36, 0, 0.455, 0.76, 'ic'); p.kutu(1.56, 0.30, 0.02, 0, 0.58, 0.985, 'ic', don=(0.35, 0, 0))
     supur(p, iki(ara([(0, 0.985, -1.46), (0.45, 0.985, -1.45), (0.69, 0.98, -1.38), (0.78, 0.970, -1.20), (0.795, 0.955, -0.95)])), [(-0.10, -0.05), (-0.085, 0.035), (-0.03, 0.075), (0.04, 0.070), (0.10, 0.025), (0.11, -0.05)], 'tente')
     for a in (-0.02, 0.05): supur(p, iki(ara([(0, 1.060 - abs(a) * 0.3, -1.50 - a), (0.45, 1.060 - abs(a) * 0.3, -1.49 - a), (0.70 + a, 1.052, -1.40 - a), (0.80 + a, 1.037, -1.20)])), dikdortgen(0.018, 0.014, 0.004, 1), 'tente')
     for x in (-0.55, -0.18, 0.18, 0.55): p.torna([(0.010, 0), (0.008, 0.006), (0, 0.007)], (x, 0.975, -1.615), 'y', 'krom', 8)

@@ -121,6 +121,7 @@ export class Arac {
   readonly motor: Motor;
   direksiyon = 0;
   frende = false;
+  /** Ayagin o anki basisi, 0-1; geri giderken pedallar yer degistirmis haliyle. */ readonly pedal = { gaz: 0, fren: 0 };
   /** Tekerin altindaki yuzey; teker: kacinci teker. */ zemin: (x: number, z: number, y: number, teker: number) => Zemin = () =>
     ASFALT;
   /** Carpmada yamulan tekerler; yoksa hepsi saglam. */ bozuk?: readonly TekerBozuklugu[];
@@ -303,6 +304,8 @@ export class Arac {
       kalkis = this.yardim.yokus && gaz >= 0.02 && mutlak < 1 && (this.geri ? hiz > 0.02 : hiz < -0.02),
       fren = this.geri ? g.gaz : g.fren;
     this.frende = fren > 0.05;
+    this.pedal.gaz = gaz;
+    this.pedal.fren = fren;
     // Direksiyon: hizla kucuk aci ve yavas donus
     const sinir = Math.min(a.maksAci, 0.115 + 6.2 / Math.max(6, mutlak * mutlak)),
       hedef = g.direksiyon * sinir,

@@ -9,9 +9,12 @@ def ortak_ic(p, on, arka, taban, bel, tavan, w=0.66, direksiyon=True):
     """Koltuk, gogus ve direksiyon: camdan gorunen kaba ic."""
     p.kutu(w * 2, 0.05, on - arka + 1.5, 0, taban + 0.06, (on + arka) / 2 + 0.3, 'ic')
     p.kutu(w * 2, 0.24, 0.42, 0, bel - 0.1, on + 0.72, 'ic', 0.06)
-    for x in (w * 0.52, -w * 0.52): p.kutu(0.5, 0.16, 0.5, x, taban + 0.3, on, 'koltuk', 0.05); p.kutu(0.48, 0.6, 0.13, x, taban + 0.62, on - 0.27, 'koltuk', 0.05, don=(0, -0.22, 0)); p.kutu(0.26, 0.17, 0.09, x, taban + 1.02, on - 0.36, 'koltuk', 0.04)
-    p.kutu(w * 1.9, 0.16, 0.5, 0, taban + 0.3, arka, 'koltuk', 0.05); p.kutu(w * 1.9, 0.56, 0.13, 0, taban + 0.6, arka - 0.28, 'koltuk', 0.05, don=(0, -0.25, 0))
-    if direksiyon: c = (w * 0.52, bel + 0.0, on + 0.42); p.torna([(0.185, -0.014), (0.2, 0), (0.185, 0.014), (0.17, 0), (0.185, -0.014)], c, 'z', 'plastik', 26); p.kutu(0.34, 0.05, 0.03, *c, 'plastik'); p.boru([c, (c[0], c[1] - 0.12, c[2] + 0.35)], 0.03, 'plastik')
+    for x in (w * 0.52, -w * 0.52): p.kutu(0.5, 0.16, 0.5, x, taban + 0.3, on, 'koltuk', 0.05); p.kutu(0.48, 0.6, 0.13, x, taban + 0.62, on - 0.27, 'koltuk', 0.05, don=(-0.22, 0, 0)); p.kutu(0.26, 0.17, 0.09, x, taban + 1.02, on - 0.36, 'koltuk', 0.04)
+    p.kutu(w * 1.9, 0.16, 0.5, 0, taban + 0.3, arka, 'koltuk', 0.05); p.kutu(w * 1.9, 0.56, 0.13, 0, taban + 0.6, arka - 0.28, 'koltuk', 0.05, don=(-0.25, 0, 0))
+    if direksiyon:
+        c = (w * 0.52, bel + 0.0, on + 0.34)
+        with p.parca('direksiyon'): p.torna([(0.185, -0.014), (0.2, 0), (0.185, 0.014), (0.17, 0), (0.185, -0.014)], c, 'z', 'plastik', 26); p.kutu(0.34, 0.05, 0.03, *c, 'plastik')
+        p.boru([c, (c[0], c[1] - 0.12, c[2] + 0.43)], 0.03, 'plastik')
 
 def ayna(p, x, y, z, ad='boya', b=1.0):
     for yn in (1, -1):
@@ -55,7 +58,7 @@ def sedan():
     p.kutu(1.36, 0.1, 3.3, 0, 0.19, 0, 'plastik')
     p.levha(A, 'plaka', 0, 0.415, 0.52, 0.112, 1); p.levha(A, 'plaka', 0, 0.565, 0.52, 0.112, -1)
     p.kutu(0.50, 0.035, 0.17, 0, 1.475, -0.12, 'taksi_kutu', 0.012); p.kutu(0.46, 0.13, 0.10, 0, 1.55, -0.12, 'taksi_kutu', 0.022); [p.levha(A, 'taksi', 0, 1.553, 0.40, 0.095, y, z=-0.12 + y * 0.0505, m='taksi_yazi', cerceve=None) for y in (1, -1)]; surucu(0.343, 0.56, 0.06, (0.96, 0.46))
-    return g.bitir(), p.tek(), dict(lev=p.levhalar, on=(0.775, 0.318, 1.37), arka=(0.775, 0.318, -1.27), r=0.318, en=0.205, jr=0.205, jant='alasim', kol=5)
+    return g.bitir(), bol(p.tek()), dict(lev=p.levhalar, on=(0.775, 0.318, 1.37), arka=(0.775, 0.318, -1.27), r=0.318, en=0.205, jr=0.205, jant='alasim', kol=5)
 
 def hatchback():
     g = Govde(t=[(-1.98, 0.86), (-1.93, 1.02), (-1.82, 1.17), (-1.62, 1.33), (-1.35, 1.435), (-0.9, 1.48), (-0.2, 1.505), (0.15, 1.49), (0.45, 1.41), (0.78, 1.19), (1.05, 1.02), (1.22, 0.975), (1.6, 0.89), (1.88, 0.78), (2.0, 0.68), (2.05, 0.58)],
@@ -76,4 +79,4 @@ def hatchback():
     kol(p, A, 0.09, 0.83); kol(p, A, -0.72, 0.85); ayna(p, 0.845, 1.02, 0.70); ortak_ic(p, 0.12, -0.72, 0.2, 0.95, 1.5, 0.64); p.boru([(0.05, 1.01, 1.02), (0.43, 1.02, 0.99)], 0.007, 'plastik', 6); p.boru([(-0.42, 1.01, 1.02), (-0.04, 1.02, 0.99)], 0.007, 'plastik', 6); p.boru([(0, 1.03, -1.965), (0.3, 1.06, -1.95)], 0.007, 'plastik', 6)
     p.kutu(1.34, 0.1, 3.0, 0, 0.19, 0, 'plastik')
     p.levha(A, 'plaka', 0, 0.485, 0.52, 0.112, 1); p.levha(A, 'plaka', 0, 0.80, 0.52, 0.112, -1); surucu(0.333, 0.57, 0.06, (0.99, 0.46))
-    return g.bitir(), p.tek(), dict(lev=p.levhalar, on=(0.765, 0.31, 1.27), arka=(0.765, 0.31, -1.24), r=0.31, en=0.195, jr=0.195, jant='alasim', kol=6)
+    return g.bitir(), bol(p.tek()), dict(lev=p.levhalar, on=(0.765, 0.31, 1.27), arka=(0.765, 0.31, -1.24), r=0.31, en=0.195, jr=0.195, jant='alasim', kol=6)

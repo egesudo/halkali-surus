@@ -192,8 +192,12 @@ export class SokakSistemi {
     kisi.grup.visible = !!y && !b.yolculuk.icinde && b.takip.gorunum !== 2;
     if (!y) return;
     kisi.grup.position.copy(y.araKonum(b.saat.oran));
-    kisi.grup.rotation.y = y.yon;
+    kisi.grup.rotation.set(0, y.yon, 0);
     b.etkilesim.guncelle(dt);
     kisi.guncelle(dt, b.oturma ? 0 : y.gercek, 0);
+    if (b.oturma) return;
+    const { cevre } = b,
+      kat = kisi.grup.position.y - cevre.arazi.oku(kisi.grup.position.x, kisi.grup.position.z);
+    kisi.ayakBas(dt, (x, z) => cevre.katta(x, z, kat));
   }
 }

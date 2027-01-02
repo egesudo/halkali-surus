@@ -327,3 +327,15 @@ Ayrıntı: `docs/rapor-paket-b.md`.
 - Yalnız DeVille'in parçaları ayrıldı — oyuncunun ana aracı, yakından görünen o; tasarım da önce onu istiyor — yanlışsa aynı araçla ötekiler de ayrılır
 - Kapı kopunca aynası da gider — ayna kapıya bağlı
 - Ayrı kar katmanı (kabarık kar) yapılmadı — tasarım önce bu halin canlıda beğenilmesini istiyor
+
+## Yeni nesil, Paket C (sürücü)
+
+Ayrıntı: `docs/rapor-paket-c.md`.
+
+- İçeriden görünüm yalnız DeVille'de — öteki araçların içi kaba, yakından ucuz görünürdü — yanlışsa `kamera.ic` noktası verilip iç döşeme modellenir
+- Kaynaşmış sürücü silinmedi, oyuncunun aracında gizleniyor — trafikteki araçlar onu kullanıyor, kemikli sürücü her araç için pahalı
+- Direksiyon tekerden 4 kat çok dönüyor; 1964'ün gerçek oranı bunun birkaç katı — klavyeyle kollar çark gibi dönerdi — yanlışsa `surucu.ts` içinde tek sayı
+- Vites, teker darbesi ve zemin için olay eklenmedi — sürücü durumu doğrudan okuyor, dinleyensiz olay ölü koddur
+- Koltuk, direksiyon ve pedal yerleri modelin yanında değil `tasitlar.ts` içinde — ayarların hepsi orada; modelle uyuşmasını sınama tutuyor
+- Ayak yalnız yer düz değilse ve kişi gerçekten haritanın yerinde duruyorsa oynatılır — katta, basamakta ve odada yer bilgisi haritadan gelmez — yanlışsa oralarda ayak eskisi gibi kalır
+- Bazı koltuk ve göğüs parçaları yanlış eksende eğikti, düzeltildi

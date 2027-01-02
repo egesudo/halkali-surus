@@ -125,7 +125,8 @@ class Govde:
     def bitir(s): s.bm.to_mesh(s.o.data); s.bm.free(); return puruzsuz(s.o)
 
 # Carpinca kopan parcalar; sira src/oyun/arac/hasar.ts PARCALAR ile aynidir, ag adi 'parca-<ad>' olur.
-KOPAN = ['onTampon', 'arkaTampon', 'kaput', 'solKapi', 'sagKapi', 'solAyna', 'sagAyna']
+# Sirasi src/oyun/arac/hasar.ts MODEL_PARCALARI ile ayni
+KOPAN = ['onTampon', 'arkaTampon', 'kaput', 'solKapi', 'sagKapi', 'solAyna', 'sagAyna', 'direksiyon']
 def isaretle(bm, yuzler, ad):
     k = bm.faces.layers.int['parca']
     for f in yuzler: f[k] = KOPAN.index(ad) + 1
