@@ -405,7 +405,7 @@ c=mix(c,vec3(l)*.42,smoothstep(.64,.80,fb(p*.55+9.))*.5);diffuseColor.rgb=c;}`,
   ekle(
     S("toprak"),
     "toprak",
-    "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),n=smoothstep(.45,.65,fb(p*.23+31.)),i=gr(p*vec2(47.,9.))*.5+gr(p*vec2(8.,53.))*.5;diffuseColor.rgb*=(.62+.35*(b*1.1+o*.7))*mix(1.08,.74,n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.070,.035)*(.6+.9*i),smoothstep(.38,.62,fb(p*.19+8.))*smoothstep(.45,.62,i)*.7);vec2 h=cakil(p,.10+.30*(1.-n),19.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.245,.205)*h.y,h.x);}",
+    "{vec2 p=vDunya.xz;float b=fb(p*.12),o=fb(p*1.3),n=smoothstep(.45,.65,fb(p*.23+31.)),i=gr(p*vec2(47.,9.))*.5+gr(p*vec2(8.,53.))*.5;diffuseColor.rgb*=(.44+.30*(b*1.1+o*.7))*mix(1.05,.72,n);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.056,.030)*(.55+.9*i),smoothstep(.30,.56,fb(p*.19+8.))*(.45+.4*smoothstep(.40,.62,i)));vec2 h=cakil(p,.06+.20*(1.-n),19.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.15,.125)*h.y,h.x*.8);}",
   );
   // Bos arsa: kuru ot, toprak ve moloz lekeleri
   ekle(

@@ -438,9 +438,9 @@ export class Esyalar {
     this.turKur(CINS.servi, mt, r, [
       {
         govde: [[servi.govde, kabuk, birim]],
-        tac: tacGeo(servi.nokta, { boy: 1.25, sayi: 250, goz: [3], dik: 1.5, koyu: 0.62 }),
+        tac: tacGeo(servi.nokta, { boy: 1.05, sayi: 430, goz: [3], dik: 1.9, koyu: 0.6 }),
       },
-      { govde: [[servi.govde, kabuk, birim]], tac: tacGeo(servi.nokta, { boy: 1.9, sayi: 84, goz: [3], dik: 1.5, koyu: 0.62 }) },
+      { govde: [[servi.govde, kabuk, birim]], tac: tacGeo(servi.nokta, { boy: 1.7, sayi: 130, goz: [3], dik: 1.8, koyu: 0.6 }) },
     ]);
     this.turKur(CINS.cali, mt, r, [
       { govde: [], tac: tacGeo(cali, { boy: 0.72, sayi: 90, goz: [0, 1, 2] }) },

@@ -91,6 +91,7 @@ export class Aynalar {
       const levha = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: hedef.texture, color: 0xdfe5e8, fog: false }));
       levha.position.set(...a.yer);
       levha.name = "ayna";
+      levha.userData.hedef = hedef;
       k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false;
       k.layers.enable(AYNA_KATMANI);
       this.grup.add(levha);

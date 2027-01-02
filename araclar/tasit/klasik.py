@@ -228,7 +228,7 @@ def deville():
     c = (0.40, 0.94, 0.37); d = math.radians(24)
     with p.parca('direksiyon'):
         bas = len(p.bm.verts); p.torna([(0.198 + 0.0105 * math.cos(t), 0.0105 * math.sin(t)) for t in [i * math.pi / 4 for i in range(9)]], (0, 0, 0), 'z', 'deri', 36); p.torna([(0.145, -0.004), (0.150, 0.004), (0.155, -0.004), (0.145, -0.004)], (0, 0, 0.012), 'z', 'krom', 30); p.boru([(-0.195, 0.0, 0), (0, 0, 0.03), (0.195, 0.0, 0)], [0.009, 0.014, 0.009], 'krom', 8); p.torna([(0.045, 0.03), (0.04, -0.004), (0, -0.012)], (0, 0, 0), 'z', 'krom', 20)
-        p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(-d, 4, 'X'), verts=p.bm.verts[bas:])
+        p.bm.verts.ensure_lookup_table(); bmesh.ops.transform(p.bm, matrix=Matrix.Translation(B(*c)) @ Matrix.Rotation(d, 4, 'X'), verts=p.bm.verts[bas:])
     p.boru([(0.40, 0.93, 0.40), (0.40, 0.79, 0.66)], 0.026, 'ic', 12)
     # Vites kolu direksiyonun saginda, sinyal kolu solunda; pedallar: gaz ve genis fren
     p.boru([(0.40, 0.905, 0.45), (0.30, 0.94, 0.43), (0.205, 0.97, 0.41)], [0.007, 0.006, 0.006], 'krom', 8); p.kure(0.014, 0.20, 0.972, 0.409, 'deri', n=10)

@@ -6,7 +6,7 @@ export type AgacKaydi = [x: number, z: number, olcek: number, aci: number, cins?
 /** Agac cinsleri, esya.ts'teki modellerin sirasi. */
 export const CINS = { genis: 0, cam: 1, servi: 2, cali: 3 } as const;
 /** Dikim araligi, m. */
-const ARA = { 1: 8.4, 2: 5.6 } as const;
+const ARA = { 1: 8.4, 2: 4.8 } as const;
 
 /** Parca karesine dusen agaclar; `uygun` bina, yol ve dolu yerleri eler (q, bosluk). */
 export function ormanPlani(

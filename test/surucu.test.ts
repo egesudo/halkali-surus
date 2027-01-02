@@ -171,6 +171,14 @@ test("modeldeki direksiyon parcasi, ellerin sandigi yerde ve boydadir; baska ara
     expect(kutu.isEmpty()).toBe(!K);
     if (!K) continue;
     const { yer, r } = K.direksiyon;
+    // Simidin ustu one egiktir: donus eksenine dik durmazsa donerken yalpalar
+    let ust = new THREE.Vector3(0, -9, 0);
+    for (let i = 0; i < a.attributes.uv.count; i++)
+      if (Math.floor(a.attributes.uv.getY(i) * 16) === MODEL_PARCALARI.length) {
+        p.fromBufferAttribute(a.attributes.position as THREE.BufferAttribute, i).applyMatrix4(M);
+        if (p.y > ust.y) ust = p.clone();
+      }
+    expect(Math.atan2(ust.z - K.direksiyon.yer[2], ust.y - K.direksiyon.yer[1])).toBeCloseTo(K.direksiyon.egim, 1);
     expect(kutu.getCenter(p).distanceTo(new THREE.Vector3(...yer))).toBeLessThan(0.03);
     expect(Math.abs(kutu.max.x - yer[0] - r)).toBeLessThan(0.02);
   }

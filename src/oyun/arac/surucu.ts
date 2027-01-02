@@ -35,7 +35,8 @@ const ORAN = 4,
   /** El degistirme suresi: parmaklar acilir, el simitte kayar, parmaklar sirayla kapanir. */ KAVRAMA = 0.3,
   /** Kayan elin simitten uzaklasmasi, m: avuc degmeyi surdurur. */ KALKIS = 0.014,
   /** Elin simide egikligi: isaret parmagi yukari, bilek asagida. */ EL_EGIMI = 0.36,
-  /** Tutan parmagin bogum basina kapanisi, radyan. */ KAPANIS = 0.88,
+  /** Tutan parmagin bogumlarinin kapanisi, radyan: 2,6 cm'lik simidi sarar. */ KAPANIS = [0.95, 1.4, 1.15],
+  /** El kemikleri simidin ortasindan bu kadar disarida gecer: simit avucun etine oturur, m. */ AVUC_PAYI = 0.011,
   VITES_SURESI = 0.55,
   CARPMA_SURESI = 0.4,
   DER = Math.PI / 180;
@@ -190,12 +191,12 @@ export class SurucuIk {
     const { yer, egim, r } = this.k.direksiyon,
       s = Math.sin(egim),
       c = Math.cos(egim),
-      x = Math.cos(faz) * (r - 0.008),
-      y = Math.sin(faz) * (r - 0.008),
-      a = this.avucBoyu * 0.95,
+      x = Math.cos(faz) * (r + AVUC_PAYI),
+      y = Math.sin(faz) * (r + AVUC_PAYI),
+      a = this.avucBoyu,
       // Parmaklar eldeki egimle one bakar: bilek o kadar geride ve asagida kalir
       dik = y - a * ys,
-      g = a * yc + 0.012 + kalk;
+      g = a * yc - 0.004 + kalk;
     return o.set(yer[0] + x - a * this.parmakYonu(faz)[0], yer[1] + dik * c + g * s, yer[2] + dik * s - g * c);
   }
   /** Parmaklarin simit duzlemindeki yonu: x, y (duzlemde yukari) ve duzleme dik, surucuden uzaga. */
@@ -294,18 +295,14 @@ export class SurucuIk {
       .lerp(w.set(0, -1, 0), vites)
       .transformDirection(arac);
     kutup.set(px, py * cs - pz * sn, py * sn + pz * cs).lerp(w.set(0, 0, 1), vites);
-    this.kavra(e.y, kutup.transformDirection(arac), v, (p) => KAPANIS * (vites ? 0.8 : parmak(e.t, p, e.kay)));
+    this.kavra(e.y, kutup.transformDirection(arac), v, (p) => (vites ? 0.72 : parmak(e.t, p, e.kay)));
   }
   /** Eli cevirir: parmaklar `ileri`, avuc `avuc` yonune bakar; sonra parmaklar kapanir. */
   private kavra(y: Yan, ileri: THREE.Vector3, avuc: THREE.Vector3, kapan: (p: number) => number) {
+    this.burk(y, avuc);
     const el = this.kemik(`Bip01_${y}_Hand`),
       f = this.yon(`Bip01_${y}_Hand`, `Bip01_${y}_Finger2`, new THREE.Vector3()),
-      yana = this.yon(`Bip01_${y}_Finger1`, `Bip01_${y}_Finger4`, new THREE.Vector3()),
-      // Avuc normali: sag ve sol el ayna goruntusudur
-      n = new THREE.Vector3()
-        .crossVectors(f, yana)
-        .multiplyScalar(y === "L" ? 1 : -1)
-        .normalize();
+      n = this.avucYonu(y);
     M1.makeBasis(f, n, u.crossVectors(f, n)).invert();
     const ileri0 = ileri.clone(),
       a = avuc.clone().addScaledVector(ileri, -avuc.dot(ileri)).normalize();
@@ -313,13 +310,13 @@ export class SurucuIk {
     dondur(el, q.setFromRotationMatrix(M2));
     const eksen = u.crossVectors(ileri, a);
     for (const p of [1, 2, 3, 4])
-      for (const b of ["", "1", "2"]) {
+      for (const [i, b] of ["", "1", "2"].entries()) {
         const k = this.kemik(`Bip01_${y}_Finger${p}${b}`);
-        if (k) dondur(k, q.setFromAxisAngle(eksen, kapan(p) * (b ? 1 : 0.8)));
+        if (k) dondur(k, q.setFromAxisAngle(eksen, kapan(p) * KAPANIS[i]));
       }
     // Basparmak simidin surucuye bakan yanindan, oteki parmaklarin karsisindan dolanir
     const yukari = this.yon(`Bip01_${y}_Finger4`, `Bip01_${y}_Finger1`, new THREE.Vector3()),
-      s = kapan(1) / KAPANIS;
+      s = kapan(1);
     for (const [b, c, yk, ic] of [
       ["", "1", 0.85, 0.5 * s],
       ["1", "2", 0.55, 1.05 * s],
@@ -332,6 +329,23 @@ export class SurucuIk {
           kutup.copy(yukari).multiplyScalar(yk).addScaledVector(a, ic).addScaledVector(ileri0, 0.2).normalize(),
         );
     }
+  }
+  /** Avucun baktigi yon; sag ve sol el ayna goruntusudur. */
+  private avucYonu(y: Yan) {
+    return this.yon(`Bip01_${y}_Hand`, `Bip01_${y}_Finger2`, new THREE.Vector3())
+      .cross(this.yon(`Bip01_${y}_Finger1`, `Bip01_${y}_Finger4`, new THREE.Vector3()))
+      .multiplyScalar(y === "L" ? 1 : -1)
+      .normalize();
+  }
+  /** Bilegin burkulmasinin cogunu onkol ustlenir: donusu tek eklem tasiyinca deri bogulur. */
+  private burk(y: Yan, avuc: THREE.Vector3) {
+    const d = this.yon(`Bip01_${y}_Forearm`, `Bip01_${y}_Hand`, new THREE.Vector3()),
+      n = this.avucYonu(y),
+      a = avuc.clone().addScaledVector(d, -avuc.dot(d));
+    n.addScaledVector(d, -n.dot(d));
+    if (a.lengthSq() < 0.02 || n.lengthSq() < 0.02) return;
+    const aci = Math.atan2(u.crossVectors(n, a).dot(d), n.dot(a));
+    dondur(this.kemik(`Bip01_${y}_Forearm`), q.setFromAxisAngle(d, sinir(aci, -2.2, 2.2) * 0.62));
   }
   private yon(a: string, b: string, o: THREE.Vector3) {
     return o

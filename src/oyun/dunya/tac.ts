@@ -52,11 +52,13 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
     const derin = Math.min(1, dis.length());
     if (dis.lengthSq() < 1e-4) dis.set(0, 1, 0);
     dis.normalize();
+    // Servinin surgunu tepede de yukari bakar, yatik yaprak tabagi olusmaz
+    const yuz = a.dik ? new THREE.Vector3(dis.x, dis.y * 0.15, dis.z).normalize() : dis;
     // Yuz disari bakar ama her biri baska egik: hangi yonden bakilsa dolu gorunur
     q.setFromUnitVectors(
       Z,
       v
-        .copy(dis)
+        .copy(yuz)
         .add(new THREE.Vector3(r(1) - 0.5, r(2) - 0.5, r(3) - 0.5).multiplyScalar(a.dik ? 0.8 : 1.7))
         .normalize(),
     ).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (r(4) - 0.5) * (a.dik ? 0.5 : 2.4)));
@@ -66,6 +68,8 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
       // Icte ve altta golge birikir
       ao = (0.42 + 0.58 * derin ** 1.5) * (0.74 + 0.26 * Math.min(1, Math.max(0, (dis.y + 0.7) / 1.2))),
       ton = r(8),
+      // Dik surgunler birbirinin ustunde pul gibi durmasin: her biri baska koyulukta
+      golge = a.dik ? 0.66 + 0.5 * r(9) : 1,
       K0 = a.koyu ?? 1;
     [
       [-0.5, -0.5],
@@ -82,7 +86,10 @@ export function tacGeo(noktalar: THREE.Vector3[], a: TacAyari): THREE.BufferGeom
       v.y += 0.25;
       v.normalize();
       N.set([v.x, v.y, v.z], o);
-      C.set([ao * (0.94 + ton * 0.14) * K0, ao * K0, ao * (1.02 - ton * 0.16) * K0 * (a.dik ? 1.25 : 1)], o);
+      C.set(
+        [ao * (0.94 + ton * 0.14) * K0 * golge, ao * K0 * golge, ao * (1.02 - ton * 0.16) * K0 * golge * (a.dik ? 1.25 : 1)],
+        o,
+      );
       K[i * 4 + j] = g === 3 ? 1 : 0;
       U.set([((g % 2) + (ters ? 0.5 - x : x + 0.5)) / 2, 1 - (Math.floor(g / 2) + 0.5 - y) / 2], i * 8 + j * 2);
     });
@@ -277,7 +284,7 @@ export function serviKur(): { govde: THREE.BufferGeometry; nokta: THREE.Vector3[
       // Altta dar, ucte birde en genis, ucu sivri; yuzeyi dalgali
       e = Math.min(1, 0.5 + t * 2) * (1 - t ** 2.6),
       r = 1.28 * e * (0.86 + 0.2 * Math.sin(a * 3 + t * 9)) * (0.72 + 0.28 * sabitRastgele(i, 6));
-    nokta.push(new THREE.Vector3(Math.cos(a) * r, 1.7 + t * 9.9, Math.sin(a) * r));
+    nokta.push(new THREE.Vector3(Math.cos(a) * r, 1.35 + t * 10.3, Math.sin(a) * r));
   }
   return { govde, nokta };
 }
