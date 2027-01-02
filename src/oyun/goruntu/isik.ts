@@ -1,10 +1,8 @@
 import { N8AOPostPass } from "n8ao";
 import {
   BloomEffect,
-  BrightnessContrastEffect,
   EffectComposer,
   EffectPass,
-  HueSaturationEffect,
   type Pass,
   RenderPass,
   SMAAEffect,
@@ -22,6 +20,7 @@ import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
 import { Keskinlik } from "./keskin";
 import { Alisma, IsikOlcer } from "./pozlama";
+import { RenkAyari } from "./renk";
 import { golgeKatmaniAc } from "../dunya/orten";
 import { ISLAK, YANSIMA_KATMANI } from "./yansima/islak";
 import { KupYansima } from "./yansima/kup";
@@ -186,8 +185,7 @@ export class Isik {
           : []),
         this.keskin,
         new ToneMappingEffect({ mode: ToneMappingMode.AGX }),
-        new BrightnessContrastEffect({ brightness: 0.035, contrast: 0.2 }),
-        new HueSaturationEffect({ saturation: 0.1 }),
+        new RenkAyari(),
         new SMAAEffect({ preset: a.ao ? SMAAPreset.HIGH : SMAAPreset.MEDIUM }),
         new VignetteEffect({ darkness: 0.32, offset: 0.35 }),
       ),

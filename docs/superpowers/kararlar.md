@@ -369,3 +369,9 @@ Ayrıntı: `docs/rapor-karadut.md`.
 - Kulenin dükkân camları zemin kattan 1,5 m aşağı indi — yol orada alçakta, kapı kaldırımda başlıyor
 - Bu alanda rastgele ağaç, direk, masa ve çöp kutusu üretilmez, eşyanın hepsi elle konur
 - 1. Karadut trafikte tek şerit ve boş yana kayık — iki şerit sığıyor görünüyordu, ama biri park etmiş araçların içinden geçiyordu
+
+## Meydan ve gerçeklik, adım 1: beyaz lekeler
+
+- Neden: kontrast adımı en karanlık noktaları sıfırın altına indiriyordu. Sonraki renk dönüşümü eksi sayının kuvvetini alınca gerçek ekran kartı "sayı değil" üretir ve nokta bembeyaz çizilir. Yazılımla çizimde görünmüyordu.
+- Kontrast ve doygunluk hazır iki etki yerine tek adımda (`src/oyun/goruntu/renk.ts`): bütün kanallar her aşamada sıfır ile bir arasında kalır, karanlık uç kesilmez, yumuşar. Öteki tonlar eskisiyle aynıdır.
+- `e2e/renk.spec.ts` son işlemin çıktısını sayı olarak okur; eski hâlde -0,034 ile kalıyordu.
