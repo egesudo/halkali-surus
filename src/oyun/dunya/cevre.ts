@@ -1,6 +1,7 @@
 // Haritadan akan dunya: yakin parcalar iscide hesaplanir, kucuk islere bolunup eklenir; uzaklasan silinir.
 import type { ZeminSinifi } from "../fizik/zemin";
 import * as THREE from "three";
+import { anaKatman, Orten } from "./orten";
 import { PARCA, parcaAdi, type Parca, type Temel } from "../../ortak/bicim";
 import { uzaklik, type Nokta } from "../../ortak/geo";
 import type { FizikDunya } from "../fizik/dunya";
@@ -184,6 +185,11 @@ export class Cevre {
   readonly esya: Esyalar;
   readonly ag: CanliAg;
   readonly arazi: Arazi;
+  readonly orten = new Orten();
+  private bak = new Uint32Array(2);
+  /** Ekran kartina henuz gitmemis aglar; karede ikisi gorunmese de cizilir ki kose donunce hepsi birden yuklenmesin. */
+  private yuklenecek: THREE.Object3D[] = [];
+  private zorlu: THREE.Object3D[] = [];
   readonly parcalar = new Map<string, Yuklu>();
   private yolda = new Map<string, number>();
   private isler: { ad: string; f: () => void }[] = [];
@@ -199,8 +205,8 @@ export class Cevre {
     private saat = () => performance.now(),
   ) {
     this.arazi = new Arazi(temel.kaba);
-    this.binalar = new BinaKatmani(m);
-    this.esya = new Esyalar(m);
+    this.binalar = new BinaKatmani(m, this.orten);
+    this.esya = new Esyalar(m, this.orten);
     this.grup.add(this.binalar.grup, this.esya.grup);
     this.ag = new CanliAg(
       new Map(temel.parcalar.map((ad, i) => [ad, i])),
@@ -344,6 +350,8 @@ export class Cevre {
     is(() => {
       this.yolda.delete(ad);
       v.mesh = [];
+      this.yuklenecek.push(...grup.children);
+      this.orten.ekle(ad, v.orten, Math.max(0, ...v.planlar.map((p) => p.kot0 + p.h)));
       const ac = () => void (grup.visible = true),
         p = this.isit?.(grup);
       if (p) void p.finally(ac);
@@ -354,6 +362,7 @@ export class Cevre {
     if (this.yolda.has(ad)) return;
     const y = this.parcalar.get(ad)!;
     this.parcalar.delete(ad);
+    this.orten.cikar(ad);
     this.arazi.cikar(ad);
     this.fizikSil(y);
     this.binalar.cikar(ad);
@@ -590,7 +599,37 @@ export class Cevre {
             : (o as THREE.Mesh).geometry.boundingSphere;
           if (b) o.visible = b.center.distanceTo(k.position) - b.radius < yakin * (o.userData.ic ? 1 : 3);
         }
-    this.esya.guncelle(k.position, yakin);
+    this.esya.guncelle(k, yakin);
+  }
+  /** Her karede, cizilecekler secilmeden once: binalarin arkasinda kalanlari ayirir. */
+  ortenAdimi(k: THREE.PerspectiveCamera, yakin: number) {
+    k.updateMatrixWorld();
+    this.orten.hesapla(k.position);
+    const bak = this.bak,
+      { surum } = this.orten;
+    this.orten.bakis(k, bak);
+    for (const g of [this.binalar.grup, ...[...this.parcalar.values()].map((y) => y.grup)])
+      for (const o of g.children) {
+        const b = o.userData as { blok?: Float32Array; yon?: Uint32Array; golgeli?: boolean; surum?: number };
+        // Uzaklik yuzunden zaten kapali aga bakilmaz; acilinca sirasi gelir
+        if (!b.blok || !o.visible) continue;
+        b.yon ??= new Uint32Array(2);
+        if (b.surum !== surum) {
+          b.surum = surum;
+          this.orten.yonler(b.blok, b.yon);
+          // Binanin, minarenin golgesi uzaga duser: kendisi gizliyken de golgesi kalir
+          b.golgeli =
+            o.castShadow && (g === this.binalar.grup || o.name.startsWith("simge-") || this.orten.gorunur(b.blok, true));
+        }
+        anaKatman(o, ((b.yon[0] & bak[0]) | (b.yon[1] & bak[1])) !== 0, b.golgeli);
+      }
+    for (const o of this.zorlu) o.frustumCulled = true;
+    this.zorlu = this.yuklenecek.splice(0, 2);
+    for (const o of this.zorlu) {
+      o.frustumCulled = false;
+      o.layers.enable(0);
+    }
+    this.esya.guncelle(k, yakin);
   }
   private sokaklar(x: number, z: number, pay: number) {
     return this.yanlar(x, z, pay).flatMap((y) => y.v.sokaklar);

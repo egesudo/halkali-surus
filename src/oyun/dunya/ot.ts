@@ -1,4 +1,5 @@
-// Cimin uzerindeki ot kumeleri: kameranin cevresinde kayan kare izgara, tek cizim. Kare basina az sayida hucre yenilenir.
+// Cimin uzerindeki ot kumeleri: kameranin cevresinde kayan kare izgara. Kare basina az sayida hucre yenilenir.
+// Izgara obeklere bolunur: otu olmayan ya da gorus disinda kalan obek cizilmez.
 import * as THREE from "three";
 import { sabitRastgele } from "../../ortak/geo";
 import { CIM_GLSL, ekle, matYap } from "./malzeme";
@@ -6,7 +7,8 @@ import { CIM_GLSL, ekle, matYap } from "./malzeme";
 /** Hucre kenari, metre. */
 const HUCRE = 2;
 /** Bir karede yenilenen en cok hucre. */
-const BUTCE = 28;
+const BUTCE = 28,
+  /** Izgaranin bir kenarindaki obek. */ OBEK = 4;
 
 /** Alti yapraktan bir ot kumesi; yaprak dibi genis, ucu sivri ve disa egik. */
 function kume(): THREE.BufferGeometry {
@@ -44,13 +46,30 @@ function kume(): THREE.BufferGeometry {
   return g;
 }
 
+const KUTU = new THREE.Box3(),
+  N = new THREE.Vector3();
+/** Obegin gercek otlarini saran kure; hic ot yoksa obek kapanir. */
+function sinirla(o: THREE.InstancedMesh) {
+  const m = o.instanceMatrix.array;
+  KUTU.makeEmpty();
+  for (let i = 0; i < m.length; i += 16) if (m[i + 5]) KUTU.expandByPoint(N.set(m[i + 12], m[i + 13], m[i + 14]));
+  o.visible = !KUTU.isEmpty();
+  if (!o.visible) return;
+  KUTU.getBoundingSphere(o.boundingSphere!);
+  // Yaprak boyu ve ruzgarda yatma
+  o.boundingSphere!.radius += 0.6;
+}
+
 export interface OtAyari {
   /** Gorunen yaricap, metre. */ r: number;
   /** Hucre basina kume. */ n: number;
 }
 
 export class Otlar {
-  readonly mesh: THREE.InstancedMesh;
+  readonly grup = new THREE.Group();
+  readonly obekler: THREE.InstancedMesh[] = [];
+  /** Obegin bir kenarindaki hucre. */ private m: number;
+  private mt: THREE.Material;
   private yuva: string[];
   private kenar: number;
   private zaman = { value: 0 };
@@ -61,7 +80,8 @@ export class Otlar {
     private kot: (x: number, z: number) => number | undefined,
     private hazir: (x: number, z: number) => boolean,
   ) {
-    this.kenar = Math.ceil((a.r * 2) / HUCRE);
+    this.m = Math.ceil((a.r * 2) / HUCRE / OBEK);
+    this.kenar = this.m * OBEK;
     this.yuva = new Array<string>(this.kenar * this.kenar).fill("");
     this.menzil.value = a.r;
     const m = new THREE.MeshStandardMaterial({ name: "ot", roughness: 0.8, side: THREE.DoubleSide });
@@ -86,12 +106,19 @@ float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.3
         "#include <normal_fragment_begin>\nnormal = normalize(vNormal);",
       );
     };
-    this.mesh = new THREE.InstancedMesh(kume(), m, this.yuva.length * a.n);
-    for (let i = 0; i < this.mesh.count; i++) this.mesh.setMatrixAt(i, this.bos);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
-    this.mesh.receiveShadow = true;
-    this.mesh.name = "otlar";
+    this.mt = m;
+    const g = kume();
+    for (let b = 0; b < OBEK * OBEK; b++) {
+      const o = new THREE.InstancedMesh(g, m, this.m * this.m * a.n);
+      for (let i = 0; i < o.count; i++) o.setMatrixAt(i, this.bos);
+      o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      o.boundingSphere = new THREE.Sphere();
+      o.visible = false;
+      o.receiveShadow = true;
+      o.name = "otlar";
+      this.obekler.push(o);
+      this.grup.add(o);
+    }
   }
   guncelle(dt: number, k: THREE.Vector3, hepsi = false) {
     this.zaman.value = (this.zaman.value + dt) % 1000;
@@ -99,7 +126,8 @@ float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.3
       cx = Math.floor(k.x / HUCRE) - (K >> 1),
       cz = Math.floor(k.z / HUCRE) - (K >> 1),
       kat = (v: number) => ((v % K) + K) % K,
-      o = new THREE.Object3D();
+      o = new THREE.Object3D(),
+      degisen = new Set<THREE.InstancedMesh>();
     let kalan = hepsi ? Infinity : BUTCE;
     for (let i = cx; i < cx + K && kalan; i++)
       for (let j = cz; j < cz + K && kalan; j++) {
@@ -108,29 +136,36 @@ float e=position.y*position.y*.16;transformed.xz+=e*vec2(sin(otZaman*1.7+ip.x*.3
         if (this.yuva[y] === ad || !this.hazir(i * HUCRE, j * HUCRE)) continue;
         this.yuva[y] = ad;
         kalan--;
+        const a = kat(i),
+          b = kat(j),
+          M = this.m,
+          obek = this.obekler[Math.floor(a / M) * OBEK + Math.floor(b / M)],
+          bas = ((a % M) * M + (b % M)) * this.a.n;
+        degisen.add(obek);
         const t = ((i * 73856093) ^ (j * 19349663)) >>> 0;
         for (let q = 0; q < this.a.n; q++) {
           const x = (i + sabitRastgele(t, q * 4)) * HUCRE,
             z = (j + sabitRastgele(t, q * 4 + 1)) * HUCRE,
             h = this.kot(x, z);
-          if (h === undefined) this.mesh.setMatrixAt(y * this.a.n + q, this.bos);
+          if (h === undefined) obek.setMatrixAt(bas + q, this.bos);
           else {
             const b = 0.07 + 0.13 * sabitRastgele(t, q * 4 + 2) ** 2;
             o.position.set(x, h - 0.01, z);
             o.rotation.y = sabitRastgele(t, q * 4 + 3) * 6.283;
             o.scale.set(0.8 + b * 2.2, b, 0.8 + b * 2.2);
             o.updateMatrix();
-            this.mesh.setMatrixAt(y * this.a.n + q, o.matrix);
+            obek.setMatrixAt(bas + q, o.matrix);
           }
         }
-        this.mesh.instanceMatrix.addUpdateRange(y * this.a.n * 16, this.a.n * 16);
-        this.mesh.instanceMatrix.needsUpdate = true;
+        obek.instanceMatrix.addUpdateRange(bas * 16, this.a.n * 16);
+        obek.instanceMatrix.needsUpdate = true;
       }
+    degisen.forEach(sinirla);
   }
   kapat() {
-    this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-    this.mesh.dispose();
+    this.grup.removeFromParent();
+    this.obekler[0].geometry.dispose();
+    this.mt.dispose();
+    this.obekler.forEach((o) => o.dispose());
   }
 }

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { DURAKLAR, metin, Olcum, ozetle } from "../src/oyun/olcum";
+import { DURAKLAR, gpuOrt, metin, Olcum, ozetle } from "../src/oyun/olcum";
 
 test("ozet: ortalama, en yavas yuzde bir, en uzun; bos listede sayi bozulmaz", () => {
   expect(ozetle([...Array<number>(99).fill(10), 100])).toEqual({ ort: 91.7, dusuk: 10, enUzun: 100 });
@@ -38,4 +38,17 @@ test("iptal: sonuc bos, eski hal bir kez geri gelir, sonraki kareler bir sey yap
   expect(await o.bitis).toBeUndefined();
   expect(kapi.geriKoy).toHaveBeenCalledTimes(1);
   expect(kapi.durakta).toHaveBeenCalledTimes(1);
+});
+test("ekran karti suresi is is ortalanir ve yazilir; kart bildirmiyorsa satirda gecmez", () => {
+  const g = gpuOrt([
+    ["dünya ve gölge", 4],
+    ["son işlem", 1],
+    ["dünya ve gölge", 5],
+  ]);
+  expect(g).toEqual({ gpu: { "dünya ve gölge": 4.5, "son işlem": 1 } });
+  expect(gpuOrt([])).toEqual({});
+  const d = { ad: "Meydan", ort: 60, dusuk: 40, enUzun: 30, cagri: 200, ucgen: 1e6 },
+    yaz = (q: object) => metin({ kart: "", kalite: "Yüksek", oran: 1, ekran: [1, 1], duraklar: [{ ...d, ...q }] });
+  expect(yaz(g)).toContain("ekran kartı 5,5 ms (dünya ve gölge 4,5 + son işlem 1)");
+  expect(yaz({})).not.toContain(" ms (");
 });

@@ -5,10 +5,11 @@ import { Otlar } from "../src/oyun/dunya/ot";
 const dolu = (o: Otlar) => {
   const m = new THREE.Matrix4();
   const l: THREE.Vector3[] = [];
-  for (let i = 0; i < o.mesh.count; i++) {
-    o.mesh.getMatrixAt(i, m);
-    if (m.elements[0] || m.elements[2]) l.push(new THREE.Vector3().setFromMatrixPosition(m));
-  }
+  for (const b of o.obekler)
+    for (let i = 0; i < b.count; i++) {
+      b.getMatrixAt(i, m);
+      if (m.elements[0] || m.elements[2]) l.push(new THREE.Vector3().setFromMatrixPosition(m));
+    }
   return l;
 };
 const K = new THREE.Vector3(100, 5, -40);
@@ -58,6 +59,30 @@ test("harita parcasi inmeden hucre kurulmus sayilmaz", () => {
   expect(dolu(o).length).toBe(0);
   hazir = true;
   o.guncelle(0.016, K, true);
-  expect(dolu(o).length).toBe(36);
+  expect(dolu(o).length).toBe(64);
+  o.kapat();
+});
+test("otu olmayan obek cizilmez, olanin kuresi butun otlarini sarar", () => {
+  let yari = false;
+  const o = new Otlar(
+    { r: 20, n: 4 },
+    (x) => (yari && x > 100 ? 3 : undefined),
+    () => true,
+  );
+  o.guncelle(0.016, K, true);
+  expect(o.obekler.filter((b) => b.visible).length).toBe(0);
+  yari = true;
+  o.guncelle(0.016, new THREE.Vector3(500, 5, 0), true);
+  o.guncelle(0.016, K, true);
+  const acik = o.obekler.filter((b) => b.visible),
+    m = new THREE.Matrix4(),
+    p = new THREE.Vector3();
+  expect(acik.length).toBeGreaterThan(4);
+  expect(acik.length).toBeLessThan(13);
+  for (const b of acik)
+    for (let i = 0; i < b.count; i++) {
+      b.getMatrixAt(i, m);
+      if (m.elements[5]) expect(b.boundingSphere!.containsPoint(p.setFromMatrixPosition(m))).toBe(true);
+    }
   o.kapat();
 });

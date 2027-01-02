@@ -5,6 +5,7 @@ import {
   EffectComposer,
   EffectPass,
   HueSaturationEffect,
+  type Pass,
   RenderPass,
   SMAAEffect,
   SMAAPreset,
@@ -20,6 +21,7 @@ import { GOLGE, UzakGolge } from "./golge";
 import { Gokyuzu } from "./gokyuzu";
 import { Keskinlik } from "./keskin";
 import { Alisma, IsikOlcer } from "./pozlama";
+import { golgeKatmaniAc } from "../dunya/orten";
 import { ISLAK, YANSIMA_KATMANI } from "./yansima/islak";
 import { KupYansima } from "./yansima/kup";
 import { YerYansimasi } from "./yansima/yer";
@@ -36,6 +38,7 @@ export const GUNES = new THREE.Vector3(0.553, 0.743, 0.377).normalize();
 export class Isik {
   readonly gunes = new THREE.DirectionalLight(0xffe9c4, 4.1);
   private birlesim?: EffectComposer;
+  /** Hiz olcumunde her gecisin basinda cagrilir. */ gecis?: (ad: string) => void;
   private alan = 100;
   private boyut = 2048;
   private uzak?: UzakGolge;
@@ -57,6 +60,7 @@ export class Isik {
     private k: THREE.PerspectiveCamera,
   ) {
     r.shadowMap.enabled = true;
+    golgeKatmaniAc(r);
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     // Kare icinde sahne birkac kez cizilir (yansima kupu, uzak golge); golge haritasi yalniz ana cizimde yenilenir
     r.shadowMap.autoUpdate = false;
@@ -142,7 +146,9 @@ export class Isik {
     const b = (this.birlesim = new EffectComposer(this.r, { frameBufferType: THREE.HalfFloatType, multisampling: a.ornek }));
     const w = this.r.domElement.clientWidth || 1,
       h = this.r.domElement.clientHeight || 1;
-    b.addPass(new RenderPass(this.s, this.k));
+    const sahne = new RenderPass(this.s, this.k),
+      adlar = new Map<Pass, string>([[sahne, "dünya ve gölge"]]);
+    b.addPass(sahne);
     if (a.ao) {
       const n = new N8AOPostPass(this.s, this.k, w, h);
       Object.assign(n.configuration, {
@@ -157,12 +163,16 @@ export class Isik {
       // Saydam nesne gorunce kendiliginden acilan kip butun sahneyi her karede iki kez daha cizer
       (n as unknown as { autoDetectTransparency: boolean }).autoDetectTransparency = false;
       n.configuration.transparencyAware = false;
+      adlar.set(n, "köşe gölgesi");
       b.addPass(n);
     }
     this.kup?.kapat();
     this.kup = a.yansima ? new KupYansima(this.s) : undefined;
     this.yer = a.yansima ? new EffectPass(this.k, new YerYansimasi(this.k)) : undefined;
-    if (this.yer) b.addPass(this.yer);
+    if (this.yer) {
+      adlar.set(this.yer, "yer yansıması");
+      b.addPass(this.yer);
+    }
     b.addPass(
       new EffectPass(
         this.k,
@@ -177,6 +187,13 @@ export class Isik {
         new VignetteEffect({ darkness: 0.32, offset: 0.35 }),
       ),
     );
+    for (const p of b.passes) {
+      const ciz = p.render;
+      p.render = (...q) => {
+        this.gecis?.(adlar.get(p) ?? "son işlem");
+        ciz.apply(p, q);
+      };
+    }
     b.setSize(w, h, false);
   }
   /** Sahnenin cizildigi tampon. */

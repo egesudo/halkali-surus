@@ -66,6 +66,7 @@ export function varliklariYukle(b: Baglam, sinyal: AbortSignal, hazir: Promise<u
     const g = await TasitModelleri.yukle(kok, d, sinyal);
     if (b.kapaliMi()) return g.kapat();
     b.cizer = new TasitCizer(g);
+    b.cizer.gorunur = b.cevre.orten.nesne;
     b.s.add(b.cizer.grup);
     const govde = g.geo.get("minibus-opak-dusuk");
     if (govde) {

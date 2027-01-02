@@ -1,5 +1,6 @@
 // Butun tasitlarin cizimi: her model ve ayrinti icin tek agda cok ornek. Renk, plaka, lamba ve surucu ornekten ornege degisir.
 import * as THREE from "three";
+import { GOLGE_KATMANI } from "../dunya/orten";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Arac } from "../fizik/arac";
@@ -496,6 +497,8 @@ function kabuk(ad: TasitAdi, no: (ad: string) => number): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
+/** Kadraj disindaki aracin golgesinin erisebilecegi uzaklik, metre. */
+const GOLGE_BOYU = 7;
 export class TasitCizer {
   readonly grup = new THREE.Group();
   private kume = new Map<string, Kume>();
@@ -510,13 +513,18 @@ export class TasitCizer {
   private e = new THREE.Euler(0, 0, 0, "YXZ");
   private kure = new THREE.Sphere();
   cizilen = 0;
+  /** Binalarin ardinda kalan arac cizilmez; verilmezse hepsi cizilir. */ gorunur?: (
+    x: number,
+    z: number,
+    tepe: number,
+  ) => boolean;
   constructor(readonly m: TasitModelleri) {
     this.grup.name = "tasitlar";
   }
-  private olustur(model: string, s: Seviye, boy: number): Kume {
+  private olustur(model: string, s: Seviye | "golge", boy: number): Kume {
     const cam = model === "deville" ? this.m.duruCam : this.m.cam;
     const mk = (parca: string, mal: THREE.Material, n: number, golge: boolean) => {
-      const g0 = this.m.geo.get(`${model}-${parca}-${s}`);
+      const g0 = this.m.geo.get(`${model}-${parca}-${s === "golge" ? "dusuk" : s}`);
       if (!g0) return undefined;
       const g = new THREE.BufferGeometry();
       if (g0.index) g.setIndex(g0.index);
@@ -536,6 +544,8 @@ export class TasitCizer {
       o.receiveShadow = !camli;
       if (golge) o.customDepthMaterial = this.m.golge;
       if (camli) o.renderOrder = 2;
+      // En yakindaki aracin golgesi orta ayrintidan duser: 42 bin yerine 7 bin ucgen
+      if (s === "golge") o.layers.set(GOLGE_KATMANI);
       o.count = 0;
       o.visible = false;
       this.grup.add(o);
@@ -544,9 +554,9 @@ export class TasitCizer {
     const T = TASITLAR[model as TasitAdi].ayar.tekerler.length,
       op = this.m.opak(model);
     return {
-      opak: mk("opak", op, boy, s !== "kutu")!,
-      cam: mk("cam", cam, boy, false),
-      teker: mk("teker", op, boy * T, s === "yuksek"),
+      opak: mk("opak", op, boy, s !== "kutu" && s !== "yuksek")!,
+      cam: s === "golge" ? undefined : mk("cam", cam, boy, false),
+      teker: mk("teker", op, boy * T, s === "golge"),
       n: 0,
       t: 0,
       boy,
@@ -563,8 +573,8 @@ export class TasitCizer {
   /** Butun modelleri bastan kurar: surus sirasinda ilk kez gorunen tasit kareyi durdurmaz. */
   hazirla() {
     for (const { model } of Object.values(TASITLAR))
-      for (const s of ["yuksek", "dusuk", "uzak", "kutu"] as const)
-        if (this.m.geo.has(`${model}-opak-${s}`) && !this.kume.has(`${model}-${s}`))
+      for (const s of ["yuksek", "golge", "dusuk", "uzak", "kutu"] as const)
+        if (this.m.geo.has(`${model}-opak-${s === "golge" ? "dusuk" : s}`) && !this.kume.has(`${model}-${s}`))
           this.kume.set(`${model}-${s}`, this.olustur(model, s, 8));
   }
   private yakinda = 0;
@@ -588,7 +598,12 @@ export class TasitCizer {
       u = (d.duruyor ? u0 * (this.m.doku === "yuksek" ? 1.75 : 1.3) : u0) * this.sikma;
     this.kure.center.copy(d.konum);
     this.kure.radius = T.olcu.boy * 0.75;
-    if (u0 > 45 && !this.kesit.intersectsSphere(this.kure)) return;
+    const icinde = this.kesit.intersectsSphere(this.kure);
+    if (u0 < (icinde ? 70 : 45)) this.yakinda++;
+    // Kadraj disindaki yakin aracin yalniz golgesi cizilir
+    this.kure.radius += GOLGE_BOYU;
+    if (!icinde && (u0 > 45 || !this.kesit.intersectsSphere(this.kure))) return;
+    if (u0 > 8 && this.gorunur?.(d.konum.x, d.konum.z, d.konum.y + T.olcu.yuk + 0.5) === false) return;
     const ek = T.olcu.boy * 0.6,
       yk = this.m.doku === "yuksek",
       s: Seviye =
@@ -599,6 +614,15 @@ export class TasitCizer {
             : u < (yk ? 125 : 48) + ek || d.ad === "motosiklet"
               ? "uzak"
               : "kutu",
+      M = this.a.compose(d.konum, d.donus, birim),
+      satir = this.m.hasar.al(d.hasar) * 128;
+    if (d.yatis) M.multiply(this.b.makeRotationZ(-d.yatis));
+    if (icinde) this.cizilen++;
+    if (icinde) this.koy(d, s, M, satir);
+    if (icinde ? s === "yuksek" : s !== "kutu") this.koy(d, "golge", M, satir);
+  }
+  private koy(d: TasitCizimi, s: Seviye | "golge", M: THREE.Matrix4, satir: number) {
+    const T = TASITLAR[d.ad],
       ad = `${T.model}-${s}`;
     let k = this.kume.get(ad);
     if (!k) this.kume.set(ad, (k = this.olustur(T.model, s, 8)));
@@ -617,13 +641,8 @@ export class TasitCizer {
       this.sil(k);
       this.kume.set(ad, (k = y));
     }
-    this.cizilen++;
-    if (u0 < 70) this.yakinda++;
-    const M = this.a.compose(d.konum, d.donus, birim);
-    if (d.yatis) M.multiply(this.b.makeRotationZ(-d.yatis));
     const i = k.n++,
       yanar = this.zaman % 0.8 < 0.42 ? d.sinyal : 0;
-    const satir = this.m.hasar.al(d.hasar) * 128;
     const yaz = (o: THREE.InstancedMesh, j: number, no = d.no % PLAKA_SAYISI) => {
       const g = o.geometry.attributes,
         r = g.aRenk.array,

@@ -1,6 +1,7 @@
 // Yuruyen kalabalik: modelleri yukler, yuruyusu goruntuye baglar.
 import type { Cevre } from "../dunya/cevre";
 import * as THREE from "three";
+import type { Orten } from "../dunya/orten";
 import { sabitRastgele } from "../../ortak/geo";
 import { json, model } from "../yukle";
 import type { Poz } from "../dunya/yasam-plani";
@@ -81,7 +82,7 @@ export class Insanlar {
   private constructor(
     readonly yuruyus: Yayalar,
     private modeller: InsanModeli[],
-    private yer: Pick<Cevre, "yukseklik" | "arazi">,
+    private yer: Pick<Cevre, "yukseklik" | "arazi"> & { orten?: Orten },
   ) {
     // Gorunmeyen kisinin 80 kemigi bosuna hesaplanmaz; grup yerinden oynamaz
     this.grup.updateMatrixWorld = (zorla) => {
@@ -284,7 +285,7 @@ export class Insanlar {
         return;
       } // Goz onundeki yaya kaybolmaz: once uzaklasir
       // Arkada kalan yakindakinin yalniz golgesi gorunebilir
-      p.grup.visible = gor && (icinde || u < 7);
+      p.grup.visible = gor && (icinde || u < 7) && this.yer.orten?.nesne(y.x, y.z, p.grup.position.y + 2.2) !== false;
       // Semsiye goz onunde acilip kapanmaz: yaya kapidan cikarken ya da uzaktayken
       if (!p.grup.visible || u > 30) this.semsiyeAc(i, this.yagmur > SEMSIYE && y.tur !== "cocuk" && sabitRastgele(i, 23) < 0.62);
       if (!p.grup.visible) return;

@@ -303,3 +303,15 @@ Ayrıntı: `docs/rapor-faz-8.md`.
 - Sıfır noktası taşınmaz, iğne bugünkü düzende durur — kayıtlı konumlar, düzeltmeler ve sınamalar ona bağlı — yanlışsa bütün konumlar yeniden hesaplanır
 - Overpass'a ulaşılamayınca OpenStreetMap'in kendi sunucusu kullanılır ve çıktıda söylenir — aynı veritabanı — yanlışsa `npm run osm` Overpass açılınca kendiliğinden ona döner
 - Alan olarak çizilmiş yaya meydanına havuz ve saat konmaz, bank ve ağaç kasası bina duvarından 5 m uzakta durur — orada ne olduğunu harita söyler, cami kapısı açık kalmalı — yanlışsa yalnız eşya eksilir
+
+## Yeni nesil, Paket A (yer açma)
+
+Ayrıntı ve sayılar: `docs/rapor-paket-a.md`.
+
+- Görünürlük derlemede değil, oyun sırasında hesaplanır — harita dosyası büyümez, derleme uzamaz, kamera yükselince de geçerli kalır — yanlışsa bedeli kamera 2,5 m ilerledikçe birkaç ms işlemci süresi
+- Kapatıcı bina izleri 2 m daraltılır, zemin 0,5 m alçak sayılır — yanılma hep fazla çizmekten yana olsun — yanlışsa biraz daha az şey gizlenir
+- Karonun görünen karelerinin yönü 64 dilimde tutulur, bakılmayan yöndeki karo çizilmez — dönerken yeniden hesap gerekmez
+- Binanın ve minarenin gölgesi, kendisi gizliyken de çizilir — uzağa düşen gölge kaybolmasın — yanlışsa gölge haritasında birkaç fazla çizim
+- Yakın aracın ve ağaç gövdesinin gölgesi orta ayrıntıdan düşer — gölgede fark görünmüyor, araç başına 42 bin yerine 7 bin üçgen
+- Tabela atlası, karo birleştirme ve saklanan gölge haritası yapılmadı — eleme sonrası kalan kazanç 6–8 çizim, buna karşı yeni doku ve bellek yönetimi gerekir — yanlışsa Paket D'de dokular elden geçerken eklenir
+- Yeni gelen karonun ağları karede ikişer yüklenir, görünmeseler de — köşeyi dönünce hepsi birden yüklenip kare donmasın

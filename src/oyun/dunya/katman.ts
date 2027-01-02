@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { kutuKareleri, type Orten } from "./orten";
 import { YANSIMA_KATMANI } from "../goruntu/yansima/islak";
 import { DEGISIM, UZAK_KATMAN } from "../goruntu/golge";
 import type { Malzemeler } from "./malzeme";
@@ -33,7 +34,8 @@ export function binaGorseli(planlar: BinaPlani[], m: Malzemeler, a: "yakin" | "u
   return g;
 }
 
-const PAY = 8;
+const PAY = 8,
+  /** Kadrajin bu kadar disindaki binanin balkonu, korkulugu golgesi icin cizilir, metre. */ GOLGE_PAYI = 30;
 interface Yakin {
   duvar: THREE.Mesh;
   T: Map<string, { m: Float32Array; c: Float32Array }>;
@@ -48,6 +50,7 @@ interface Tur {
 interface Kayit {
   p: BinaPlani;
   kure: THREE.Sphere;
+  /** Izinin sinirlari: x0, x1, z0, z1. */ kutu: [number, number, number, number];
   cephe: THREE.BatchedMesh;
   no: number;
 }
@@ -69,7 +72,10 @@ export class BinaKatmani {
   private sayac = 0;
   private no = 0;
   /** Telefonda ince parcalar golge dusurmez: secilmez, ama iki kat cizim yuku olur. */ sade = false;
-  constructor(private m: Malzemeler) {}
+  constructor(
+    private m: Malzemeler,
+    private orten?: Orten,
+  ) {}
   ekle(ad: string, p: BinaPlani[]) {
     if (!p.length || this.parcalar.has(ad)) return;
     const g = p.map((b) => {
@@ -113,12 +119,14 @@ export class BinaKatmani {
         p: b,
         cephe,
         no: n,
+        kutu: [0, 1].flatMap((e) => [Math.min, Math.max].map((f) => f(...b.ust.map((q) => q[e])))) as Kayit["kutu"],
         kure: new THREE.Sphere(
           new THREE.Vector3(b.orta[0], b.kot0 + (b.h - alt) / 2, b.orta[1]),
           Math.hypot((b.h + alt) / 2 + 2, Math.max(...b.ust.map((q) => Math.hypot(q[0] - b.orta[0], q[1] - b.orta[1]))) + 1.5),
         ),
       });
     });
+    cephe.userData.blok = kiremit.userData.blok = Float32Array.from(kayitlar.flatMap((k) => [...this.kareler(k)]));
     cephe.computeBoundingSphere();
     kiremit.computeBoundingSphere();
     this.parcalar.set(ad, { kayitlar, cephe, kiremit });
@@ -147,12 +155,23 @@ export class BinaKatmani {
   yakinMi(kimlik: number) {
     return [...this.acik].some((i) => this.b.get(i)!.p.i === kimlik);
   }
+  /** Binanin dokundugu 10 m'lik kareler; tepesine cati ve anten payi eklenir. */
+  private kareler(i: number) {
+    const { p, kutu } = this.b.get(i)!;
+    return kutuKareleri(...kutu, p.kot0 + p.h + 3);
+  }
+  private gorunur(i: number) {
+    const { p, kutu } = this.b.get(i)!;
+    return !this.orten || this.orten.kutu(...kutu, p.kot0 + p.h + 3);
+  }
   private kur(i: number) {
     const y = yakinParcala([this.b.get(i)!.p]),
       duvar = new THREE.Mesh(y.siva.geo(), this.m.siva);
     duvar.castShadow = duvar.receiveShadow = true;
     duvar.layers.enable(UZAK_KATMAN);
     duvar.layers.enable(YANSIMA_KATMANI);
+    duvar.visible = false;
+    duvar.userData.blok = this.kareler(i);
     this.grup.add(duvar);
     this.yakin.set(i, {
       duvar,
@@ -193,8 +212,9 @@ export class BinaKatmani {
         if (hak-- <= 0) continue;
         this.kur(i);
       }
-      yeni.add(i);
       this.yakin.get(i)!.son = this.sayac;
+      // Arkada kalan bina hazir bekler ama uzak haliyle durur: gorunecegi an yakini acilir
+      if (this.gorunur(i)) yeni.add(i);
     }
     for (const i of this.acik)
       if (!yeni.has(i)) {
@@ -204,10 +224,14 @@ export class BinaKatmani {
     for (const i of yeni)
       if (!this.acik.has(i)) {
         this.goster(i, false);
-        this.yakin.get(i)!.duvar.visible = true;
+        // Ortme durumu eski olabilir: uzak hali kapanan bina ayni karede gorunsun
+        const { duvar } = this.yakin.get(i)!;
+        duvar.visible = true;
+        duvar.layers.enable(0);
+        duvar.userData.surum = -1;
       }
     this.acik = yeni;
-    // Kucuk parcalar yalniz gorus alanindaki binalar icin; golge dusurenler hepsi icin
+    // Kucuk parcalar yalniz gorus alanindaki binalar icin; golge dusurenler biraz disindakiler icin de
     const f = new THREE.Frustum(),
       genis = k.clone();
     genis.fov = Math.min(150, k.fov * 1.35);
@@ -216,8 +240,17 @@ export class BinaKatmani {
     f.setFromProjectionMatrix(
       new THREE.Matrix4().multiplyMatrices(genis.projectionMatrix, k.matrixWorldInverse.copy(k.matrixWorld).invert()),
     );
-    const gor = new Set([...yeni].filter((i) => f.intersectsSphere(this.b.get(i)!.kure))),
-      imza = [...yeni].join() + "|" + [...gor].join();
+    const s = new THREE.Sphere(),
+      icinde = (pay: number) =>
+        new Set(
+          [...yeni].filter((i) => {
+            const { kure } = this.b.get(i)!;
+            return f.intersectsSphere(s.set(kure.center, kure.radius + pay));
+          }),
+        ),
+      gor = icinde(0),
+      golgeli = icinde(GOLGE_PAYI),
+      imza = [yeni, gor, golgeli].map((q) => [...q].join()).join("|");
     if (imza !== this.imza) this.levhalar = this.adLevhalari(yeni);
     this.m.adTabela.iste(this.levhalar);
     if (imza === this.imza) return;
@@ -226,7 +259,7 @@ export class BinaKatmani {
     for (const i of yeni)
       for (const [ad, l] of this.yakin.get(i)!.T) {
         if (!this.tur.has(ad)) this.turKur(ad, 64);
-        if (this.tur.get(ad)!.golge || gor.has(i)) say.set(ad, (say.get(ad) ?? 0) + l.m.length / 16);
+        if ((this.tur.get(ad)!.golge ? golgeli : gor).has(i)) say.set(ad, (say.get(ad) ?? 0) + l.m.length / 16);
       }
     for (const [ad, t] of this.tur) {
       const n = say.get(ad) ?? 0;
@@ -240,7 +273,7 @@ export class BinaKatmani {
       if (!n) continue;
       for (const i of yeni) {
         const l = this.yakin.get(i)!.T.get(ad);
-        if (!l || !(t.golge || gor.has(i))) continue;
+        if (!l || !(t.golge ? golgeli : gor).has(i)) continue;
         (o.instanceMatrix.array as Float32Array).set(l.m, o.count * 16);
         (o.instanceColor!.array as Float32Array).set(l.c, o.count * 3);
         o.count += l.m.length / 16;
