@@ -84,8 +84,12 @@ test("serit ve baslangic yeri park etmis araclarin disinda", () => {
     );
   let n = 0;
   for (const { p } of s)
-    for (let i = 0; i < p.length; i += 2) {
-      const [a, e] = koseye([p[i] / 10, p[i + 1] / 10]);
+    for (let i = 2; i < p.length * 5 - 10; i++) {
+      // Nokta araliklari uzun: her parca onda bire bolunur
+      const j = Math.floor(i / 10) * 2,
+        t = (i % 10) / 10,
+        ara = (k: number) => (p[k] * (1 - t) + p[k + 2] * t) / 10,
+        [a, e] = koseye([ara(j), ara(j + 1)]);
       if (a < 16 || a > 58 || Math.abs(e) > 3.4) continue;
       n++;
       expect(e).toBeCloseTo(0.85, 0);
