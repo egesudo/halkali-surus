@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, expect, test } from "vitest";
 import type { Parca, Temel } from "../src/ortak/bicim";
-import { ELLE, elleAlanda, koseden, koseye, KARADUT_YOL, PARK_EDEN } from "../src/ortak/elle";
+import { SOKAK, ELLE, elleAlanda, koseden, koseye, KARADUT_YOL, PARK_EDEN } from "../src/ortak/elle";
 import { icinde, type Nokta } from "../src/ortak/geo";
 import { parkTarafi } from "../src/oyun/arac/park";
+import { seritYeri } from "../src/oyun/dunya/cevre";
 import { LEVHA_BOY, LEVHA_YERI } from "../src/oyun/dunya/elle/levha";
 import { ParcaKurucu, type ParcaVerisi } from "../src/oyun/dunya/parca-kur";
 
@@ -74,6 +75,29 @@ test("1. Karadut'ta araclar yalniz bati kaldirimina yanasir", () => {
       expect(e).toBeLessThan(-2);
     }
   expect(n).toBeGreaterThanOrEqual(PARK_EDEN.length);
+});
+test("serit ve baslangic yeri park etmis araclarin disinda", () => {
+  const { s } = JSON.parse(readFileSync("public/harita/trafik.json", "utf8")) as { s: { p: number[] }[] },
+    sokaklar = Object.values(v).flatMap((q) => q.sokaklar),
+    park = Object.values(v).flatMap(({ park: { arac: a } }) =>
+      Array.from({ length: a.length / 6 }, (_, i) => koseye([a[i * 6], a[i * 6 + 1]])),
+    );
+  let n = 0;
+  for (const { p } of s)
+    for (let i = 0; i < p.length; i += 2) {
+      const [a, e] = koseye([p[i] / 10, p[i + 1] / 10]);
+      if (a < 16 || a > 58 || Math.abs(e) > 3.4) continue;
+      n++;
+      expect(e).toBeCloseTo(0.85, 0);
+    }
+  expect(n).toBeGreaterThan(0);
+  for (const a of [20, 30, 40, 50, 61]) {
+    const y = seritYeri(sokaklar, () => 0, ...koseden(a, 2), 0),
+      [b, e] = koseye([y.x, y.z]);
+    // Sokak tek yon, kavsaga dogru
+    expect(Math.sin(y.yon) * SOKAK[0] + Math.cos(y.yon) * SOKAK[1]).toBeLessThan(-0.99);
+    for (const [c, f] of park) if (Math.abs(c - b) < 6 && Math.abs(f) < 4) expect(e - f).toBeGreaterThan(2.1);
+  }
 });
 test("tabela dokusunda gozler ust uste binmez ve tasmaz", () => {
   const l = Object.entries(LEVHA_YERI);

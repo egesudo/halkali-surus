@@ -18,7 +18,7 @@ import { elleMesh } from "./elle/mesh";
 import { odaAcisi, odaCiz, odaKur, odaYeri } from "./ic-mekan";
 import { bosMalzemeler, type Malzemeler } from "./malzeme";
 import { binaPlani, type BinaPlani } from "./plan";
-import { parkPlani, type ParkPlani } from "../arac/park";
+import { parkPlani, type ParkPlani, parkTarafi, SERIT_KAYMA } from "../arac/park";
 import { avlular, banklar, duraklar, kapilar } from "../yaya/ugrak";
 import { bulvarKur } from "./bulvar";
 import { levhaKur } from "./levhalar";
@@ -50,7 +50,11 @@ export interface ParcaVerisi {
   duvar: { kose: Float32Array; sira: Uint32Array };
   esya: EsyaPlani;
   yasam: YasamPlani;
-  sokaklar: { ad: string; p: Nokta[] }[];
+  /** bos: tek yana park edilen tek yonlu sokakta bos seridin ortasi, yolun yonune gore saga arti. */ sokaklar: {
+    ad: string;
+    p: Nokta[];
+    bos?: number;
+  }[];
   yaya: Pick<YayaAgi, "dugum" | "gecit" | "ugrak">;
 }
 
@@ -298,7 +302,12 @@ export class ParcaKurucu {
       duvar: duvarEkle(duvarEkle(binaCarpisma(planlar), simge.duvar), elle.duvar),
       esya,
       yasam,
-      sokaklar: p.y.filter((y) => y.ad !== undefined && y.s <= 5).map((y) => ({ ad: this.temel.adlar[y.ad!], p: noktalar(y.p) })),
+      sokaklar: p.y
+        .filter((y) => y.ad !== undefined && y.s <= 5)
+        .map((y) => {
+          const t = y.t ? parkTarafi({ i: y.i, s: y.s, t: true, g: y.g / 10, k: y.k ?? 0 }) : 0;
+          return { ad: this.temel.adlar[y.ad!], p: noktalar(y.p), ...(Math.abs(t) === 1 && { bos: -t * SERIT_KAYMA }) };
+        }),
       yaya: { dugum: ag.dugum, gecit: ag.gecit, ugrak: ag.ugrak },
     };
   }

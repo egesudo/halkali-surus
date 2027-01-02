@@ -118,9 +118,10 @@ export function trafikKur(
   // Yol parcalari: iki kavsak arasi; duz devam eden ayri yollar sonra eklenir
   for (const y of l) {
     let i0 = 0;
-    const w = y.tekYon ? 0 : parkTarafi({ i: y.kimlik, s: y.sinif, t: y.tekYon, g: y.g, k: y.kot }),
+    const w = parkTarafi({ i: y.kimlik, s: y.sinif, t: y.tekYon, g: y.g, k: y.kot }),
       kay = w === 1 ? -SERIT_KAYMA : w === -1 ? SERIT_KAYMA : 0;
-    const n = y.tekYon ? Math.max(1, Math.floor(y.g / 3.1)) : Math.max(1, Math.floor(y.g / 2 / 3.1));
+    // Tek yonde bir yana park edilen dar sokakta tek serit kalir
+    const n = y.tekYon ? (kay ? 1 : Math.max(1, Math.floor(y.g / 3.1))) : Math.max(1, Math.floor(y.g / 2 / 3.1));
     for (let i = 1; i < y.p.length; i++)
       if (ucmu(y.dugum[i], y)) {
         const p = y.p.slice(i0, i + 1);
@@ -292,7 +293,7 @@ export function trafikKur(
           y = ileri ? k.y : [...k.y].reverse(),
           w = k.tek ? k.g / k.n : k.g / 2 / k.n,
           o = k.tek
-            ? k.g / 2 - (i + 0.5) * w
+            ? k.kay || k.g / 2 - (i + 0.5) * w
             : k.kay
               ? (ileri ? k.kay : -k.kay) + SERIT_YARI
               : Math.max(k.g / 2 - (i + 0.5) * w, 1.15),

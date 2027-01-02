@@ -81,7 +81,7 @@ test("ic mekanlar butceye sigar", async ({ page }, bilgi) => {
   test.skip(bilgi.project.name === "telefon");
   await ac(page, "&kalite=yuksek&saat=20&hava=acik");
   for (const [ad, x, z] of [
-    ["pastane", 1371, -978],
+    ["pastane", 1368, -964],
     ["cay ocagi", 757, -1091],
   ] as const) {
     await page.evaluate(`(${git.toString()})(${x},${z})`);

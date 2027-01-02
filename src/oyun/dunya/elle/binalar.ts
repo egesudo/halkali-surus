@@ -158,7 +158,7 @@ function kepenk(b: Yuz, m0: number, m1: number, y0: number, y1: number, o: numbe
   const n = Math.round((y1 - 0.32 - y0) / 0.16),
     h = (y1 - 0.32 - y0) / n;
   for (let i = 0; i < n; i++) b.kutu(m0, m1, y0 + i * h + 0.018, y0 + (i + 1) * h, o - 0.06, o, renk);
-  b.yuz(m0, m1, y0, y1, sivali(0x6d6248), o - 0.055);
+  b.yuz(m0, m1, y0, y1, sivali(0xa3926c), o - 0.055);
   for (const m of [m0 - 0.05, m1 - 0.03]) b.kutu(m, m + 0.08, y0, y1, o - 0.05, o + 0.05, 0xbfb08c);
 }
 /** Dogramali buyuk vitrin; arkasinda derinlikli oda goruntusu. */

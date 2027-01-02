@@ -376,8 +376,8 @@ test("yer aranir, yol tarifi alinir, pastanede oturulur, kalkilir", async ({ pag
     .poll(
       () =>
         o((q) => {
-          for (let i = 0; i < 12; i++) q.cevre.akit(1371, -978, 5);
-          return q.cevre.hazir(1371, -978) && q.b.cevre.etkiYerleri(1371, -978, 12).some((y) => y.oda === "pastane");
+          for (let i = 0; i < 12; i++) q.cevre.akit(1368, -964, 5);
+          return q.cevre.hazir(1368, -964) && q.b.cevre.etkiYerleri(1368, -964, 12).some((y) => y.oda === "pastane");
         }),
       { timeout: 30_000 },
     )
@@ -401,14 +401,14 @@ test("yer aranir, yol tarifi alinir, pastanede oturulur, kalkilir", async ({ pag
   });
   await expect(page.getByRole("button", { name: "Tarifi bırak" })).toBeVisible();
   await o((q) => {
-    q.git(1371, -978);
+    q.git(1368, -964);
     q.ilerlet(0.5);
   });
   // Iner, iceri girer, bos sandalyeye oturur
   await page.keyboard.press("KeyE");
   await expect.poll(() => o((q) => !q.oy.arac)).toBe(true);
   await o((q) => {
-    const y = q.b.cevre.etkiYerleri(1371, -978, 12).find((k) => k.oda === "pastane" && k.tur === "otur")!;
+    const y = q.b.cevre.etkiYerleri(1368, -964, 12).find((k) => k.oda === "pastane" && k.tur === "otur")!;
     q.oy.yuruyen!.yerlestir(new q.THREE.Vector3(y.x + Math.sin(y.yon) * 0.5, y.y + 0.05, y.z + Math.cos(y.yon) * 0.5));
     q.ilerlet(0.3);
     // Ekrandaki oneri birkac karede bir yenilenir
