@@ -23,6 +23,7 @@ const HASTANE = [
 ];
 export class SokakSistemi {
   private hiz = new THREE.Vector3();
+  private bakis = new THREE.Vector3();
   /** Cevredeki yollarin tasidigi arac payi. */ private yol = 0;
   /** Tasitin durdugu sure, sn. */ private duran = 0;
   private yolVer?: YolVer;
@@ -196,6 +197,10 @@ export class SokakSistemi {
     b.etkilesim.guncelle(dt);
     kisi.guncelle(dt, b.oturma ? 0 : y.gercek, 0);
     if (b.oturma) return;
+    // Bas kameranin baktigi yere doner
+    k.getWorldDirection(this.bakis).multiplyScalar(20).add(kisi.grup.position);
+    this.bakis.y += 1.6;
+    kisi.canlan(dt, y.gercek, this.bakis);
     const { cevre } = b,
       kat = kisi.grup.position.y - cevre.arazi.oku(kisi.grup.position.x, kisi.grup.position.z);
     kisi.ayakBas(dt, (x, z) => cevre.katta(x, z, kat));

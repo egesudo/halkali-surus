@@ -72,6 +72,8 @@ export class Insanlar {
   readonly grup = new THREE.Group();
   private kisi: Insan[] = [];
   private kare = 0;
+  private bakis = new THREE.Vector3();
+  private bakisAni = 0;
   private surum = 0;
   private dusen = new Map<number, Dusus>();
   private olcek: number[] = [];
@@ -241,8 +243,27 @@ export class Insanlar {
       .sort((a, b) => puan[a] - puan[b])
       .forEach((i, k) => (this.sira[i] = puan[i] > 90 * liste.length ? 1e3 : k));
   }
+  /** Kisinin o an baktigi yer: gecit basinda yolun iki yani, yanindaki arkadasi ya da yaklasan oyuncu. */
+  private bakilan(i: number, merkez: { x: number; z: number }): THREE.Vector3 | undefined {
+    const l = this.yuruyus.liste,
+      y = l[i],
+      r = sabitRastgele(i, 41),
+      // Bakislar kisacik ve herkeste baska andadir
+      an = (this.bakisAni * 0.16 + r) % 1,
+      kot = (y.kot ?? y.zemin ?? 0) + 1.55;
+    if (y.eylem === "telefon" || y.eylem === "telefonda") return;
+    if (y.bekliyor || y.hal === "bekle") {
+      const a = y.yon + (an % 0.5 < 0.25 ? 1 : -1) * 0.95;
+      return this.bakis.set(y.x + Math.sin(a) * 8, kot - 0.4, y.z + Math.cos(a) * 8);
+    }
+    const es = y.es ?? y.lider;
+    if (es !== undefined && !l[es].uyku && an < 0.4) return this.bakis.set(l[es].x, kot, l[es].z);
+    const u = Math.hypot(merkez.x - y.x, merkez.z - y.z);
+    if (u > 0.6 && u < 5.5 && an > 0.5 && an < 0.5 + 0.35 * r + 0.1) return this.bakis.set(merkez.x, kot - 0.1, merkez.z);
+  }
   guncelle(dt: number, araclar: AracDurumu[], merkez: { x: number; z: number }, k: THREE.PerspectiveCamera, sayi: number) {
     this.kare++;
+    this.bakisAni = (this.bakisAni + dt) % 1e4;
     const l = this.yuruyus.liste,
       surum = (this.yuruyus.ag as Partial<CanliAg>).surum ?? 0;
     if (surum !== this.surum) {
@@ -294,6 +315,7 @@ export class Insanlar {
       if (!p.grup.visible) return;
       if ((this.kare + i) % 6 === 0 || this.kare < 3) this.donat(i, p);
       p.guncelle(dt, y.gercek / this.olcek[i], u > 45 ? 2 : u > AYAK_UZAGI ? 1 : 0, this.kare + i, y.eylem);
+      if (u < AYAK_UZAGI && y.eylem !== "otur") p.canlan(dt, y.gercek, this.bakilan(i, merkez));
       if (u < AYAK_UZAGI && y.eylem !== "otur" && y.kot === undefined) p.ayakBas(dt, this.yer.yukseklik);
     });
   }

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Eylem, YayaTuru } from "./ag";
+import { Beden } from "./beden";
 import { cevir, ikiKemik } from "./ik";
 import { baglama, ustEsya, type Baglama, type UstEsya } from "./yuk";
 
@@ -13,7 +14,9 @@ const v1 = new THREE.Vector3(),
   v2 = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
-  KALCA = 0.56;
+  KALCA = 0.56,
+  /** Duran ayak yerinden bu kadar sapinca adim atilir, m; adimin suresi, sn. */ ADIM_ESIGI = 0.09,
+  ADIM_SURESI = 0.3;
 /** Oturanin kalca yuksekligi; oturak 0,46 m iken. */
 export const OTURAN_KALCA = KALCA;
 const sinirla = (v: number, e: number) => Math.max(-e, Math.min(e, v));
@@ -226,7 +229,17 @@ export class Insan {
     egim: 0,
     yer: new THREE.Vector3(),
     ileri: new THREE.Vector3(),
+    /** Duran kiside ayagin yere bastigi nokta ve baktigi yon; gecis 0-1. */ kilit: 0,
+    nokta: new THREE.Vector3(),
+    taban: new THREE.Vector3(),
+    /** Yerini duzelten adim: 1'de ayak basilidir. */ t: 1,
+    ilk: new THREE.Vector3(),
+    ilkTaban: new THREE.Vector3(),
+    uzun: 0,
   }));
+  private beden?: Beden;
+  /** Ayaklarin son basis yeri biliniyor. */ private basti = false;
+  /** Ayakta ve yerinde duruyor. */ private duran = false;
   private birikim = 0;
   private pay: number;
   private ozel: THREE.Material[] = [];
@@ -322,6 +335,9 @@ export class Insan {
     if (atla && sira % (atla + 1)) return;
     dt = this.birikim;
     this.birikim = 0;
+    this.beden?.geriAl();
+    if (atla) this.basti = false;
+    this.duran = v < 0.06 && eylem !== "otur";
     const { klip, oran, cins } = this.model,
       b = klip.bilgi,
       y = `${cins}_yuru`,
@@ -367,6 +383,56 @@ export class Insan {
     this.tut?.forEach((q, ad) => this.kemik(ad).quaternion.copy(q));
     if (this.esya.size) this.dik();
   }
+  /** Govdenin hizlanma, donus ve bakisa uymasi; guncelle'den sonra, ayakBas'tan once, her kare. */
+  canlan(dt: number, v: number, bak?: THREE.Vector3) {
+    (this.beden ??= new Beden((ad) => this.kemik(ad))).guncelle(dt, this.grup, v, bak);
+  }
+  /**
+   * Duran kisinin ayagi bastigi yerde kalir. Govde donunce ya da durunca ayak geride kalirsa
+   * once biri, sonra oteki kalkip yerine basar; havada kayan ayak olmaz.
+   */
+  private bastir(dt: number, olcek: number) {
+    // Ilk karede ya da uzaktan yakina gelince onceki basis yeri yoktur
+    if (!this.basti)
+      for (const a of this.ayaklar) {
+        a.nokta.copy(a.yer);
+        a.taban.copy(a.ileri);
+      }
+    this.basti = true;
+    for (const [i, a] of this.ayaklar.entries()) {
+      const oteki = this.ayaklar[1 - i],
+        u = Math.hypot(a.yer.x - a.nokta.x, a.yer.z - a.nokta.z),
+        sapma = Math.abs(a.ileri.x * a.taban.z - a.ileri.z * a.taban.x) / (a.ileri.length() * a.taban.length() || 1);
+      if (!this.duran || u > 0.9) {
+        // Yuruyen ayak kendi hareketindedir; son yeri durunca kilitlenecek yerdir
+        a.kilit = u > 0.9 ? 0 : a.kilit * Math.exp(-dt * 14);
+        if (a.kilit < 0.02) a.kilit = 0;
+        a.t = 1;
+        if (!a.kilit) {
+          a.nokta.copy(a.yer);
+          a.taban.copy(a.ileri);
+        }
+        continue;
+      }
+      a.kilit = 1;
+      if (a.t >= 1 && oteki.t >= 1 && (u > ADIM_ESIGI * olcek || sapma > 0.3)) {
+        const o = Math.hypot(oteki.yer.x - oteki.nokta.x, oteki.yer.z - oteki.nokta.z);
+        // Once yerinden en uzakta kalan ayak kalkar
+        if (u + sapma * 0.1 >= o || oteki.kilit < 1) {
+          a.t = 0;
+          a.uzun = Math.max(u, sapma * 0.15);
+          a.ilk.copy(a.nokta);
+          a.ilkTaban.copy(a.taban);
+        }
+      }
+      if (a.t < 1) {
+        a.t = Math.min(1, a.t + dt / ADIM_SURESI);
+        const e = a.t * a.t * (3 - 2 * a.t);
+        a.nokta.lerpVectors(a.ilk, a.yer, e);
+        a.taban.lerpVectors(a.ilkTaban, a.ileri, e);
+      }
+    }
+  }
   /**
    * Ayaklari egime ve kaldirima bastirir: kalca alcak ayaga gore iner, yuksekteki ayak kalkar, taban yere yatar.
    * yer: o noktadaki yerin yuksekligi; grup yerine konduktan sonra cagrilir. Duz yerde iskelete dokunmaz.
@@ -392,10 +458,19 @@ export class Insan {
       a.yer.copy(p);
       alt = Math.min(alt, a.kay);
     }
-    if (this.ayaklar.every((a) => Math.abs(a.kay) < 0.006 && Math.abs(a.egim) < 0.02)) return;
+    this.bastir(dt, olcek);
+    if (this.ayaklar.every((a) => !a.kilit && Math.abs(a.kay) < 0.006 && Math.abs(a.egim) < 0.02)) return;
     this.ic.position.y += alt / olcek;
     for (const a of this.ayaklar) {
       const basan = Math.max(0, Math.min(1, 1 - (a.yer.y - grup.position.y - 0.12 * olcek) / (0.14 * olcek)));
+      if (a.kilit) {
+        const kalk = a.t < 1 ? Math.sin(Math.PI * a.t) * Math.min(0.09, 0.03 + a.uzun * 0.2) * olcek : 0;
+        a.yer.x += (a.nokta.x - a.yer.x) * a.kilit;
+        a.yer.z += (a.nokta.z - a.yer.z) * a.kilit;
+        a.yer.y += kalk;
+        a.ileri.x += (a.taban.x - a.ileri.x) * a.kilit;
+        a.ileri.z += (a.taban.z - a.ileri.z) * a.kilit;
+      }
       a.yer.y += a.kay;
       // Diz ileri bakar
       v2.set(Math.sin(grup.rotation.y), 0.3, Math.cos(grup.rotation.y)).add(a.yer);
