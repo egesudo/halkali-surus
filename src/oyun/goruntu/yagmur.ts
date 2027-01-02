@@ -40,9 +40,10 @@ void main(){vec3 v=vec3(1.1,-(8.5+2.5*tohum.w),.7);vec3 c=mod(tohum.xyz*kutu+v*z
  vec3 b=v-hiz*.75;vec3 d=normalize(b)*(.26+.2*tohum.w+length(hiz)*.012);vec3 g=normalize(cameraPosition-c),s=normalize(cross(d,g));
  float u=distance(c,cameraPosition);vec3 p=c+d*position.y+s*position.x*(.0022+.00055*u);x=position.x;
  a=smoothstep(.6,2.2,u)*(1.-smoothstep(9.,13.,u));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      // Cizgi pikselden ince: kenar ornegi cizginin disina duser, x 1'i asar; kisilmazsa saydamlik eksiye gecip siyah benek birakir
       fragmentShader: kar
         ? KAR_RENK
-        : `uniform vec3 renk;uniform float guc;varying float a;varying float x;void main(){gl_FragColor=vec4(renk,guc*a*(1.-x*x));}`,
+        : `uniform vec3 renk;uniform float guc;varying float a;varying float x;void main(){gl_FragColor=vec4(renk,guc*a*clamp(1.-x*x,.3,1.));}`,
     });
     this.mesh = new THREE.Mesh(this.g, this.m);
     this.mesh.name = kar ? "kar" : "yagmur";

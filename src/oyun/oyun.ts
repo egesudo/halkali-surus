@@ -161,6 +161,7 @@ export async function oyunBaslat(
     sinamaKapisi(b, {
       git: (x: number, z: number) => denetim.git(x, z),
       sokak,
+      etki,
       trafikAdimi: sokak.trafikAdimi,
       isikAdimi: gorunum.isikAdimi,
       tasitlariCiz: gorunum.tasitlariCiz,

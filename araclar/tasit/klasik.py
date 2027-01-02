@@ -199,7 +199,11 @@ def deville():
         for a, b in ((0.0, 0.085), (0.0, -0.085)): p.boru([(a, 0.926, 2.772), (b, 0.952, 2.690)], [0.006, 0.004], 'krom', 8)
     for yn in (1, -1):
         h = A.ray_cast(B(2 * yn, 0.80, -0.62), B(-yn, 0, 0))[0]; x = abs(h.x); p.boru([(yn * (x - 0.004), 0.80, -0.50), (yn * (x + 0.024), 0.803, -0.53), (yn * (x + 0.026), 0.802, -0.66), (yn * (x - 0.002), 0.80, -0.70)], [0.011, 0.013, 0.012, 0.009], 'krom', 10); p.torna([(0.016, 0), (0.014, 0.014), (0, 0.016)], (yn * x, 0.80, -0.801) if yn > 0 else (-x - 0.014, 0.80, -0.801), 'x', 'krom', 14)
-        with p.parca('solAyna' if yn > 0 else 'sagAyna'): p.boru([(yn * 0.885, 0.94, 0.60), (yn * 0.905, 1.025, 0.585)], [0.014, 0.008], 'krom', 8); p.kure(0.058, yn * 0.910, 1.045, 0.590, 'krom', (1.15, 0.80, 0.55), 20); p.kutu(0.112, 0.072, 0.006, yn * 0.910, 1.045, 0.557, 'mercek', 0.002)
+        with p.parca('solAyna' if yn > 0 else 'sagAyna'):
+            p.boru([(yn * 0.885, 0.94, 0.60), (yn * 0.905, 1.025, 0.585)], [0.014, 0.008], 'krom', 8); bas = len(p.bm.verts); p.kure(0.058, yn * 0.910, 1.045, 0.590, 'krom', (1.15, 0.80, 0.55), 20); p.bm.verts.ensure_lookup_table()
+            # Camin yuzu duz ve oval: kurenin arkaya bakan ucu kesilir
+            for v in p.bm.verts[bas:]: v.co.y = min(v.co.y, -0.574)
+            p.kure(0.05, yn * 0.910, 1.045, 0.5745, 'mercek', (1.08, 0.75, 0.01), 20)
     p.boru([(-0.86, 0.94, 1.35), (-0.87, 1.62, 1.28)], [0.0035, 0.0015], 'krom', 6)
     # On cam: kavisli, yatik; krom cerceve, boyali ust cubuk ve kelebek camlari
     C = lambda a, t, d=0.0: ((0.800 - 0.105 * t) * a, 0.985 + 0.415 * t - 0.012 * a * a * t, 0.965 - 0.47 * t - (0.235 - 0.07 * t) * abs(a) ** 2.4 + d)

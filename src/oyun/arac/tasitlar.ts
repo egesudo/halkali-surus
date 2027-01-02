@@ -122,8 +122,8 @@ export const TASITLAR: Record<TasitAdi, TasitTanimi> = {
       vites: [0.2, 0.972, 0.409],
       aynalar: [
         { yer: [0, 1.312, 0.483], en: 0.198, boy: 0.04, bakis: [0.1, -0.02, -1], bombe: 1.75 },
-        { yer: [0.91, 1.045, 0.546], en: 0.104, boy: 0.064, bakis: [0.13, -0.05, -1], bombe: 1.9, parca: "solAyna" },
-        { yer: [-0.91, 1.045, 0.546], en: 0.104, boy: 0.064, bakis: [-0.1, -0.05, -1], bombe: 2.6, parca: "sagAyna" },
+        { yer: [0.91, 1.045, 0.5715], en: 0.104, boy: 0.07, bakis: [0.13, -0.05, -1], bombe: 1.9, parca: "solAyna" },
+        { yer: [-0.91, 1.045, 0.5715], en: 0.104, boy: 0.07, bakis: [-0.1, -0.05, -1], bombe: 2.6, parca: "sagAyna" },
       ],
       pedal: {
         gaz: { yer: [0.255, 0.58, 0.94], egim: 0.82 },

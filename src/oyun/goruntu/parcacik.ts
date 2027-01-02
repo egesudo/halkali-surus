@@ -39,7 +39,7 @@ void main(){float y=zaman-aP.w;o=y/max(aV.w,.001);u=position.xy;alfa=aE.y;tur=in
   else{float q=aP.x*7.+y*17.;vec3 s=sag;sag=s*cos(q)+yuk*sin(q);yuk=yuk*cos(q*.7)-s*sin(q*.7);}}
  gl_Position=projectionMatrix*viewMatrix*vec4(c+(sag*u.x+yuk*u.y)*b,1.);}`,
       fragmentShader: `uniform vec3 isik;varying vec2 u;varying float o;varying float alfa;flat varying int tur;
-void main(){if(tur==3){float k=(1.-abs(u.x))*(1.-o);gl_FragColor=vec4(mix(vec3(9.,4.2,1.3),vec3(4.,.7,.08),o)*k*alfa,0.);return;}
+void main(){if(tur==3){float k=max(0.,1.-abs(u.x))*max(0.,1.-o);gl_FragColor=vec4(mix(vec3(9.,4.2,1.3),vec3(4.,.7,.08),o)*k*alfa,0.);return;}
  vec3 r=${RENK}[tur]*isik;if(tur>3){gl_FragColor=vec4(r,1.);return;}
  float d=dot(u,u);if(d>1.)discard;float a=alfa*(1.-d)*(1.-d)*(1.-o)*smoothstep(0.,.08,o);gl_FragColor=vec4(r*a,a);}`,
     });
