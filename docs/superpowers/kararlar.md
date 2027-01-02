@@ -368,3 +368,4 @@ Ayrıntı: `docs/rapor-karadut.md`.
 - Batı kaldırımına park eden altı araç elle yerleştirildi, doğu kaldırımına araç yanaşmıyor — fotoğrafta öyle
 - Kulenin dükkân camları zemin kattan 1,5 m aşağı indi — yol orada alçakta, kapı kaldırımda başlıyor
 - Bu alanda rastgele ağaç, direk, masa ve çöp kutusu üretilmez, eşyanın hepsi elle konur
+- 1. Karadut trafikte tek şerit ve boş yana kayık — iki şerit sığıyor görünüyordu, ama biri park etmiş araçların içinden geçiyordu

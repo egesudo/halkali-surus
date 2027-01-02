@@ -28,6 +28,12 @@ Kavşak dört sokak görüntüsüne göre baştan kuruldu. Önce bina yerleri ve
 
 ## Nasıl sınandı
 
-- Yeni sınama `test/elle.test.ts`: beş binanın yeri, yönü ve katı; yol genişliği; çizim yükü; park yönü; tabela resimlerinin çakışmaması; kapıların kaldırıma açılması.
-- Birim sınamaları: ilk koşuda üç sınama yeni kavşağa takıldı. İkisi "zincir marka yok" kuralıydı, biri üretilen binaların zemin kuralıydı; üçüne yalnız bu kavşak için istisna yazıldı, sonra geçtiler.
-- Tarayıcı sınamaları: bu satır yazılırken koşuyordu, sonuç buraya eklenecek.
+- Yeni sınama `test/elle.test.ts`: beş binanın yeri ve katı, yol genişliği, çizim yükü, park yönü, trafik şeridi ve başlangıç yeri, tabela resimlerinin çakışmaması, kapıların kaldırıma açılması.
+- Birim sınamaları: son hâlde 408 sınamanın hepsi geçti. Üç eski sınamaya ("zincir marka yok" kuralını tutan iki, üretilen binaların zemin kuralını tutan bir) yalnız bu kavşak için istisna yazıldı.
+- Tarayıcı sınamaları: son hâlde 80 sınamanın 50'si geçti, kalan yok; 30'u o ekran boyu için zaten atlananlar. Pastane sınamalarındaki nokta, pastanenin düzelen yerine taşındı.
+
+## Yolda bulunup düzeltilenler
+
+- Oyun aracı park etmiş bir arabanın arkasında başlatıyordu, araç ilerleyemiyordu. Trafiğin bir şeridi de park etmiş arabaların içinden geçiyordu. 1. Karadut artık tek şerit, araç ve trafik boş yandan gidiyor.
+- İki araç fazla sıkışık park etmişti; park yerinden çıkan araç öndekine değiyordu. Araları açıldı.
+- Kulenin dükkân camları ve kapısı kaldırımdan 1,5 m yukarıda duruyordu, kaldırıma indirildi.

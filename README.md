@@ -5,6 +5,7 @@ Gerçek Halkalı haritasında tarayıcıda oynanan serbest sürüş oyunu. Next.
 - Tasarım: `docs/superpowers/specs/`
 - Yapım planı: `docs/superpowers/plans/`
 - Alınan kararlar: `docs/superpowers/kararlar.md`
+- 1. Karadut – Arifbey kavşağı gerçek görünümüyle elle modellendi: `docs/rapor-karadut.md`
 - Yeni kopyada önce `npm install`, `npm run harita` (harita dosyaları git dışında, `veri/` içinden üretilir). Doku ve modeller `public/varlik` içinde hazırdır; yeniden üretmek için `npm run varlik`, `npm run tasit`, `npm run yasam`, ardından `npm run sikistir` (ekran kartı biçimi KTX2)
 - Vercel, `vercel.json` ile her yayında haritayı da üretir
 - `npm run osm` verilen kutunun OSM verisini `veri/osm/` altına indirir ve GeoJSON'a çevirir (`docs/rapor-osm-paketi.md`)
