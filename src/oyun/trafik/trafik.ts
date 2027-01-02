@@ -327,7 +327,8 @@ export class Trafik {
         })
       )
         continue;
-      this.koy(ad, s, u);
+      // Durma cizgisinden once rahatca durabilecegi hizla baslar
+      this.koy(ad, s, u, Math.min(h.hiz(u) * 0.8, Math.sqrt(4 * (S.dur / 10 - u))));
     }
   }
   /** Ortasi, yonu ve olculeri: arka dingil on dingilin izinden gelir. */
@@ -1009,6 +1010,13 @@ export class Trafik {
     if (a.engel && a.bekle > 3.5 && a.korna <= 0) a.korna = 5 + this.r() * 7;
     else a.korna -= dt;
   }
+  /** Arac bu kavsagin icinde ya da oraya girme izni elinde mi. */
+  private izinliMi(a: TrafikAraci, k: number): boolean {
+    if (a.hat.tur === "donus" && a.hat.kavsak === k) return true;
+    return a.rota.some(
+      (h, i) => h.tur === "donus" && h.kavsak === k && ((a.rezerve && !i) || (i > 0 && a.zincir.includes(a.rota[i - 1]))),
+    );
+  }
   private ilerle(a: TrafikAraci, dt: number) {
     a.v = Math.max(0, a.v + a.a * dt);
     if (a.v < 0.02 && a.a <= 0) a.v = 0;
@@ -1045,7 +1053,8 @@ export class Trafik {
       if (h.tur === "donus") {
         let k = a.s;
         for (let j = 0; j < i; j++) k += a.gecmis[j].boy;
-        if (k > a.boy + 0.4) this.kavsak[h.kavsak].icinde.delete(a);
+        // Donup ayni kavsaga yeniden girecek aracin yeni izni, eski gecisiyle silinmez
+        if (k > a.boy + 0.4 && !this.izinliMi(a, h.kavsak)) this.kavsak[h.kavsak].icinde.delete(a);
       }
     const h = a.s - a.onCikinti,
       y0 = this.yonu(a, h),
