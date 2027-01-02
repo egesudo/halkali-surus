@@ -73,6 +73,7 @@ export const MEYDAN_YERI = {
   kafes: [0, 1910, 138, 138],
   adHalkali: [146, 1910, 350, 130],
   adOkul: [504, 1910, 256, 130],
+  camlik: [768, 1932, 460, 114],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type MeydanLevha = keyof typeof MEYDAN_YERI;
 export type TumLevha = LevhaAdi | MeydanLevha;

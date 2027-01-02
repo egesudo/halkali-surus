@@ -82,6 +82,7 @@ const RENK = {
   meydan: "#a39d90",
   su: "#4a5f63",
   yesil: "#6d7a4d",
+  orman: "#4a5638",
   saha: "#5c7f57",
   otopark: "#6f6e6b",
   toprak: "#8d7f66",

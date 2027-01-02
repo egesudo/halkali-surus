@@ -3,7 +3,7 @@ import type { Koridor } from "./koridor";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noktalar, PARCA, parcaAdi, type Temel } from "../../ortak/bicim";
-import { alan, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
+import { alan, cizgiye, icinde, ortalama, uzaklik, type Nokta } from "../../ortak/geo";
 import { camiGirisi } from "../yaya/ugrak";
 import type { UgrakYeri } from "../yaya/ag";
 import { cizgiKur, gecitAc, meydanKur } from "./cizgi";
@@ -758,13 +758,6 @@ function ray(
   if (k.b.length) tas.push(geo(k));
   if (r.b.length) celik.push(geo(r));
 }
-export const cizgiye = (q: Nokta, a: Nokta, b: Nokta) => {
-  const dx = b[0] - a[0],
-    dz = b[1] - a[1],
-    t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(a[0] + dx * t - q[0], a[1] + dz * t - q[1]);
-};
-
 /** Peron: 1 metre yuksek tabliye, sari cizgi, orta bolumde sacak, HALKALI levhalari. */
 function peron(
   p: AdliParca,

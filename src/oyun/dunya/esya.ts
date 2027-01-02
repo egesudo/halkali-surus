@@ -7,12 +7,13 @@ import { kolAcisi } from "./bulvar";
 import type { Koridor } from "./koridor";
 import * as THREE from "three";
 import { GOLGE_KATMANI, type Orten } from "./orten";
-import { camKur, tacGeo, tacGolgesi, tacMalzemesi, tacSaati } from "./tac";
+import { camKur, caliKur, serviKur, tacGeo, tacGolgesi, tacMalzemesi, tacSaati } from "./tac";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { noktalar } from "../../ortak/bicim";
+import { noktalar, type AlanKaydi } from "../../ortak/bicim";
 import { elleAlanda } from "../../ortak/elle";
-import { sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
+import { cizgiye, icinde, sabitRastgele, uzaklik, type Nokta } from "../../ortak/geo";
 import type { Malzemeler } from "./malzeme";
+import { CINS, ormanPlani, type AgacKaydi } from "./orman";
 import type { BinaPlani } from "./plan";
 import { boy, ornekle } from "./serit";
 import type { AdliParca } from "./yol";
@@ -26,14 +27,7 @@ export interface Engel {
 export interface EsyaPlani {
   /** y: ayagin mutlak kotu; yoksa zemin. */ direk: [x: number, z: number, aci: number, y?: number][];
   /** Ayni sokagin ardisik direkleri. */ hat: number[][];
-  /** cins: 0 genis yaprakli, 1 fistik cami; boy: yukseklik carpani. */ agac: [
-    x: number,
-    z: number,
-    olcek: number,
-    aci: number,
-    cins?: number,
-    boy?: number,
-  ][];
+  /** cins: orman.ts CINS; boy: yukseklik carpani. */ agac: AgacKaydi[];
   konteyner: [x: number, z: number, aci: number][];
   kasa: [x: number, z: number, aci: number][];
   masa: [x: number, z: number, aci: number][];
@@ -66,6 +60,7 @@ export function esyaPlani(
   icerde: (q: Nokta) => boolean,
   /** Noktadan arac gecer mi: esya oraya konmaz. */ arac: Koridor = () => false,
   /** Yerin mutlak yuksekligi: merdivenle cikilan dukkanin onune esya konmaz. */ yukseklik?: (x: number, z: number) => number,
+  /** Haritadaki alanlar; agaclik olanlara orman dikilir. */ alanlar: AlanKaydi[] = [],
 ): EsyaPlani {
   const e: EsyaPlani = {
       direk: [],
@@ -149,18 +144,32 @@ export function esyaPlani(
       }
     }
   // Yesil alanlar
+  const orman = alanlar.filter((a) => a.orman).map((a) => noktalar(a.p)),
+    /** Yaya yollarinin uzerine agac dikilmez. */ patika = parcalar.flatMap((p) =>
+      p.y.filter((y) => y.s > 4 && !y.y).map((y) => ({ l: noktalar(y.p), g: y.g / 20 })),
+    );
   for (const p of parcalar) {
     const [X, Z] = p.ad.split("_").map((v) => Number(v) * 250);
+    for (const a of ormanPlani(alanlar, [X, Z, 250], (q, r) => {
+      const yol = patika.some(({ l, g }) => l.some((b, i) => i > 0 && cizgiye(q, l[i - 1], b) < g + 0.7));
+      return !yol && kaldirim(q, r) && bos(q, 2.6) && !arac(q[0], q[1], 0.25, 9);
+    })) {
+      e.agac.push(a);
+      const cali = a[4] === CINS.cali;
+      tut([a[0], a[1]], cali ? 0 : 0.17 * a[2], 5);
+    }
     for (const z of p.z ?? [])
       if (z.m === "cim" || z.m === "arsa")
         for (let i = 0; i < z.r[0].length; i += 3 * 5) {
           const q: Nokta = [X + z.r[0][i] / 100, Z + z.r[0][i + 1] / 100],
             r = sabitRastgele(Math.round(q[0] * 13 + q[1] * 7), 5);
-          if (r > (z.m === "cim" ? 0.45 : 0.13)) continue;
+          if (r > (z.m === "cim" ? 0.45 : 0.13) || orman.some((o) => icinde(q, o))) continue;
           const k: Nokta = [q[0] + (r - 0.2) * 14, q[1] + (sabitRastgele(Math.round(q[1] * 31), 6) - 0.5) * 7];
           if (kaldirim(k, 2.4) && bos(k, 6) && !arac(k[0], k[1], 0.18, 7)) {
-            e.agac.push([k[0], k[1], 1.05 + r, r * 20, sabitRastgele(Math.round(q[0] * 3 + q[1]), 8) < 0.3 ? 1 : 0]);
-            tut(k, 0.18, 5);
+            const t = sabitRastgele(Math.round(q[0] * 3 + q[1]), 8),
+              cins = t < 0.26 ? CINS.cam : t < 0.34 ? CINS.servi : t < 0.52 ? CINS.cali : CINS.genis;
+            e.agac.push([k[0], k[1], cins === CINS.genis || cins === CINS.cam ? 1.05 + r : 0.85 + r, r * 20, cins]);
+            tut(k, cins === CINS.cali ? 0 : 0.18, 5);
           }
         }
   }
@@ -222,17 +231,19 @@ function tahtaGeo() {
 }
 const KUCUK = ["direk", "konteyner", "kasa", "masa", "ayak"] as const,
   EN_COK = { direk: 700, konteyner: 80, kasa: 160, masa: 160, ayak: 120 },
-  AGAC_EN_COK = [90, 420, 2600];
+  /** Yakin, orta ve uzak ayrintida ayni anda cizilen agac. */ AGAC_EN_COK = [90, 420, 3200],
+  /** Cinslerin boyu, m: orman.ts CINS sirasiyla. */ CINS_BOYU = [9, 9, 15, 2],
+  /** Cinslerin gorundugu uzaklik, m. */ CINS_ERIM = [420, 420, 420, 110];
 type Kucuk = (typeof KUCUK)[number];
 /** Kamera bu kadar donunce (5 derece) liste yenilenir; kadraj disinda da golgesi icin cizilen cevre ve agac boyu, metre. */
 const DONUS = Math.cos(0.087),
-  GOLGE_YAKIN = 16,
-  AGAC_BOYU = 9;
+  GOLGE_YAKIN = 16;
 interface Agac {
   x: number;
   y: number;
   z: number;
   olcek: number;
+  boy: number;
   cins: number;
   /** Yesilinin tonu, 0-1. */ ton: number;
   m: THREE.Matrix4;
@@ -245,7 +256,7 @@ export class Esyalar {
   readonly grup = new THREE.Group();
   private yaprakGolge?: THREE.Material;
   /** Uzak agac resmini yeniden ceker. */ private resimler: (() => void)[] = [];
-  private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; cins: 0 | 1; yerel: THREE.Matrix4; renkli: boolean }[] = [];
+  private agac: { ornek: THREE.InstancedMesh; tur: 0 | 1 | 2; cins: number; yerel: THREE.Matrix4; renkli: boolean }[] = [];
   private kucuk: { o: THREE.InstancedMesh; ad: Kucuk; kat: number }[] = [];
   private parcalar = new Map<string, { m: Record<Kucuk, THREE.Matrix4[]>; agac: Agac[] }>();
   private son = new THREE.Vector3(1e9, 0, 0);
@@ -367,6 +378,7 @@ export class Esyalar {
           y,
           z,
           olcek,
+          boy,
           cins: cins ?? 0,
           ton: sabitRastgele(Math.round(x * 7 + z * 3), 41),
           m: new THREE.Matrix4()
@@ -420,6 +432,19 @@ export class Esyalar {
       { govde: [[cam.govde, kabuk, birim]], tac: tacGeo(cam.nokta, { boy: 1.1, sayi: 230, goz: [3] }) },
       { govde: [[cam.govde, kabuk, birim]], tac: tacGeo(cam.nokta, { boy: 1.6, sayi: 90, goz: [3] }) },
     ]);
+    const servi = serviKur(),
+      cali = caliKur();
+    this.turKur(CINS.servi, mt, r, [
+      {
+        govde: [[servi.govde, kabuk, birim]],
+        tac: tacGeo(servi.nokta, { boy: 1.25, sayi: 250, goz: [3], dik: 1.5, koyu: 0.62 }),
+      },
+      { govde: [[servi.govde, kabuk, birim]], tac: tacGeo(servi.nokta, { boy: 1.9, sayi: 84, goz: [3], dik: 1.5, koyu: 0.62 }) },
+    ]);
+    this.turKur(CINS.cali, mt, r, [
+      { govde: [], tac: tacGeo(cali, { boy: 0.72, sayi: 90, goz: [0, 1, 2] }) },
+      { govde: [], tac: tacGeo(cali, { boy: 0.95, sayi: 34, goz: [0, 1, 2] }) },
+    ]);
     this.son.x = 1e9;
   }
   /** Mevsim degisince uzaktaki agaclarin resmi yenilenir. */
@@ -427,7 +452,7 @@ export class Esyalar {
     this.resimler.forEach((f) => f());
   }
   private turKur(
-    cins: 0 | 1,
+    cins: number,
     mt: THREE.Material,
     r: THREE.WebGLRenderer,
     l: { govde: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4][]; tac: THREE.BufferGeometry }[],
@@ -442,13 +467,13 @@ export class Esyalar {
           i.customDepthMaterial = this.yaprakGolge;
         }
         // Yakin agacin govdesi ayrintili, golgesi orta ayrintidandir
-        if (!tur && g !== tac && l[1].govde[0][0] !== g) i.castShadow = false;
+        if (!tur && g !== tac && l[1].govde[0]?.[0] !== g) i.castShadow = false;
         this.agac.push({ ornek: i, tur: tur as 0 | 1, cins, yerel, renkli: g === tac });
         this.grup.add(i);
         this.atik.push(i, ...(g === tac ? [tac] : []));
       }
     });
-    if (l[1].govde[0][0] !== l[0].govde[0][0])
+    if (l[1].govde[0]?.[0] !== l[0].govde[0]?.[0])
       for (const [g, m, yerel] of l[1].govde) {
         const i = new THREE.InstancedMesh(g, m, AGAC_EN_COK[0]);
         i.castShadow = true;
@@ -552,24 +577,37 @@ export class Esyalar {
       o.visible = n > 0;
       o.instanceMatrix.needsUpdate = true;
     }
-    const l: Agac[][] = Array.from({ length: 6 }, () => []),
-      /** Yakin agaclardan kadrajda olanlar; otekilerin yalniz golgesi cizilir. */ gorunen: Agac[][] = [[], []];
+    /** Cins x ayrinti; u: kameraya uzaklik. */
+    const l: { a: Agac; u: number }[][] = Array.from({ length: CINS_BOYU.length * 3 }, () => []),
+      /** Yakin agaclardan kadrajda olanlar; otekilerin yalniz golgesi cizilir. */ gorunen: { a: Agac; u: number }[][] =
+        CINS_BOYU.map(() => []);
     for (const p of this.parcalar.values())
       for (const a of p.agac) {
         const u = Math.hypot(a.x - K.x, a.z - K.z);
-        if (u > 420) continue;
-        const t = u < yakin * 0.42 ? 0 : u < yakin * 1.35 ? 1 : 2,
-          i = a.cins * 3 + t;
-        if (l[i].length < AGAC_EN_COK[t] && cizilir(a.x, a.y, a.z, AGAC_BOYU * a.olcek, u)) {
-          l[i].push(a);
-          if (!t && this.kesit.intersectsSphere(this.kure)) gorunen[a.cins].push(a);
-        }
+        if (u > CINS_ERIM[a.cins]) continue;
+        const t = u < yakin * 0.42 ? 0 : u < yakin * 1.35 ? 1 : 2;
+        if (cizilir(a.x, a.y, a.z, CINS_BOYU[a.cins] * a.olcek * a.boy, u)) l[a.cins * 3 + t].push({ a, u });
       }
+    // Sik ormanda sigmayan en uzaktakiler bir alt ayrintiya iner, kaybolmaz
+    l.forEach((q, i) => {
+      const t = i % 3;
+      if (q.length <= AGAC_EN_COK[t]) return;
+      q.sort((a, b) => a.u - b.u);
+      const artan = q.splice(AGAC_EN_COK[t]);
+      if (t < 2) l[i + 1].push(...artan);
+    });
+    gorunen.forEach((g, c) => {
+      for (const q of l[c * 3]) {
+        this.kure.center.set(q.a.x, q.a.y + (CINS_BOYU[c] * q.a.olcek * q.a.boy) / 2, q.a.z);
+        this.kure.radius = (CINS_BOYU[c] * q.a.olcek * q.a.boy) / 2 + 3;
+        if (this.kesit.intersectsSphere(this.kure)) g.push(q);
+      }
+    });
     const t = new THREE.Matrix4(),
       c = new THREE.Color();
     for (const a of this.agac) {
       const j = a.tur || a.ornek.castShadow ? l[a.cins * 3 + a.tur] : gorunen[a.cins];
-      j.forEach((q, i) => {
+      j.forEach(({ a: q }, i) => {
         a.ornek.setMatrixAt(i, t.multiplyMatrices(q.m, a.yerel));
         // Her agacin yesili biraz baska: sarimsi, koyu, soluk
         const k = q.ton;
