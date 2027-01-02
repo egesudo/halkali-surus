@@ -339,3 +339,17 @@ Ayrıntı: `docs/rapor-paket-c.md`.
 - Koltuk, direksiyon ve pedal yerleri modelin yanında değil `tasitlar.ts` içinde — ayarların hepsi orada; modelle uyuşmasını sınama tutuyor
 - Ayak yalnız yer düz değilse ve kişi gerçekten haritanın yerinde duruyorsa oynatılır — katta, basamakta ve odada yer bilgisi haritadan gelmez — yanlışsa oralarda ayak eskisi gibi kalır
 - Bazı koltuk ve göğüs parçaları yanlış eksende eğikti, düzeltildi
+
+## Yeni nesil, Paket D (yol ve dokular)
+
+Ayrıntı: `docs/rapor-paket-d.md`.
+
+- Eğri, bir binanın içine girecekse o yol eski çizgisinde kalır — haritadaki bina yeri kesin, yolun kıvrımı tahmin — yanlışsa o köşe kırık görünür
+- Kasis yalnız OSM kaydı olan yerde — master istemi gerçekmiş gibi uydurmayı yasaklıyor — kayıt eklenince `npm run osm` ile gelir
+- Kazı izi, yama ve çizgi solgunluğu sokağın sabit sayısından üretilir — yerleri gerçek değil, görünüş için; raporda yazıyor
+- Bütün dokular ETC1S, kabartma da — planda kabartma UASTC idi; indirmeyi altı kat büyütüyordu, ölçülen açı farkı 1,5–5,6 derece — yanlışsa `sikistir.ts` içinde tek satır
+- `toktx` yerine `ktx2-encoder` paketi — npm ile sürümü kilitli geliyor, ayrı program kurulmuyor
+- Webp dosyaları duruyor — sıkışık doku açılamazsa oyun onlarla sürer
+- Işık probu yerine gök payı haritası: 4 metrede bir, birinci derece, tek doku — binalar değişmiyor, yüzey başına bir okuma yetiyor — yanlışsa aynı dokuya ikinci derece eklenir
+- Gök payı açık alanda ışığı hiç değiştirmez — önceki ayarlar korunur
+- Doku belleği hedefi (180 MB) tutmadı, raporda yazıldı — kalan, oyun sırasında çizilen yazı dokuları
